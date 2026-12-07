@@ -1,0 +1,400 @@
+"""End-to-end multi-task Chinese tone model (emotions, sarcasm, implied hostility).
+
+Zero regex post-processing layers: all pragmatic reasoning is learned directly
+in the neural encoder and coupled multi-task heads.
+"""
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+import numpy as np
+import torch
+from safetensors.torch import load_file
+from scipy.special import expit, softmax
+from torch import nn
+from transformers import BertConfig, BertModel, BertTokenizerFast
+
+from .data import LABELS
+
+MAX_LEN = 160
+
+EMOJI_SPECS = [
+    ("[EMO_IRONIC_SMILE]", ("🙂", "[微笑]")),
+    ("[EMO_WARM_SMILE]", ("😊", "😄", "😃", "😁", "🥰", "☺️", "[开心]", "[嘻嘻]", "[愉快]")),
+    ("[EMO_DOGE]", ("🙃", "🐶", "[狗头]", "[doge]", "[二哈]")),
+    ("[EMO_ROLL_EYE]", ("🙄", "[白眼]")),
+    ("[EMO_CELEBRATE]", ("🎉", "🎊", "🥳", "[庆祝]", "[撒花]")),
+    ("[EMO_ANGRY]", ("😡", "😠", "🤬", "[怒]", "[愤怒]")),
+    ("[EMO_DISGUST]", ("🤢", "🤮", "[吐]", "[恶心]")),
+    ("[EMO_SAD]", ("😢", "😭", "😞", "😔", "[泪]", "[悲伤]", "[大哭]")),
+    ("[EMO_FEAR]", ("😨", "😱", "😰", "[害怕]", "[惊恐]")),
+    ("[EMO_SURPRISE]", ("😲", "😮", "🤯", "[吃惊]", "[惊讶]")),
+]
+SPECIAL_EMOJI_TOKENS = [tok for tok, _ in EMOJI_SPECS]
+MODE_EVENT_TOKEN = "[MODE_EVENT]"
+SPECIAL_TOKENS_V3 = SPECIAL_EMOJI_TOKENS + [MODE_EVENT_TOKEN]
+SYMBOL_TO_TOKEN = {sym.lower(): tok for tok, syms in EMOJI_SPECS for sym in syms}
+EMOJI_RE = re.compile(
+    "|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN, key=len, reverse=True)),
+    re.IGNORECASE,
+)
+
+
+def normalize_text(text: str, *, keep_emoji_tokens: bool = True) -> str:
+    """General text normalization: preserve known affective symbols as special tokens, strip OOV Unicode."""
+    if not isinstance(text, str):
+        return ""
+    if len(text) > 8000:
+        text = text[:4000] + " " + text[-4000:]
+
+    def _replace(m):
+        return f" {SYMBOL_TO_TOKEN[m.group().lower()]} " if keep_emoji_tokens else ""
+
+    text = EMOJI_RE.sub(_replace, text)
+    # Strip unmapped supplementary Unicode (unmapped emojis, Ext-B CJK) & variation selectors so [UNK] never leaks.
+    cleaned = []
+    for ch in text:
+        cp = ord(ch)
+        if cp in (0xFE0E, 0xFE0F, 0x200D):
+            continue
+        if cp >= 0x10000:
+            continue
+        if 0x2600 <= cp <= 0x27BF or 0x2300 <= cp <= 0x23FF:
+            continue
+        cleaned.append(ch)
+    out = unicodedata.normalize("NFKC", "".join(cleaned))
+    out = re.sub(r"\s+", " ", out).strip()
+    return out
+
+
+def clip_head_tail(ids, limit: int):
+    if len(ids) <= limit:
+        return ids
+    if limit <= 0:
+        return []
+    head = limit // 3
+    return ids[:head] + ids[-(limit - head) :]
+
+
+def pack_batch_inputs(
+    tok,
+    replies,
+    contexts,
+    earlier_list=None,
+    max_len: int = MAX_LEN,
+    keep_emoji_tokens: bool = True,
+    is_event=None,
+):
+    """Pack (reply/event, previous/context, earlier) with segment IDs and guaranteed tail preservation."""
+    n = len(replies)
+    if earlier_list is None:
+        earlier_list = [() for _ in range(n)]
+    if is_event is None:
+        ev_flags = [False] * n
+    elif isinstance(is_event, bool):
+        ev_flags = [is_event] * n
+    else:
+        ev_flags = [bool(x) for x in is_event]
+
+    ev_tok_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
+    has_ev_tok = ev_tok_id is not None and ev_tok_id != tok.unk_token_id
+
+    r_texts = [normalize_text(r, keep_emoji_tokens=keep_emoji_tokens) or "。" for r in replies]
+    p_texts = [normalize_text(p or "", keep_emoji_tokens=keep_emoji_tokens) for p in contexts]
+    e1_texts = [normalize_text(ts[-1], keep_emoji_tokens=keep_emoji_tokens) if ts else "" for ts in earlier_list]
+    e2_texts = [normalize_text(ts[-2], keep_emoji_tokens=keep_emoji_tokens) if len(ts) > 1 else "" for ts in earlier_list]
+
+    def _enc(texts):
+        return tok(texts, add_special_tokens=False, verbose=False)["input_ids"]
+
+    rs, ps, h1s, h2s = _enc(r_texts), _enc(p_texts), _enc(e1_texts), _enc(e2_texts)
+    out = []
+    for r, p, h1, h2, ev_flag in zip(rs, ps, h1s, h2s, ev_flags):
+        ev_prefix = [ev_tok_id] if (ev_flag and has_ev_tok) else []
+        budget = max_len - 3 - len(ev_prefix)
+        ctx_reserve = min(len(p), budget // 2) if p else 0
+        hist_reserve = min(len(h1) + len(h2), budget // 6) if h1 else 0
+        r_budget = max(24, budget - ctx_reserve - hist_reserve)
+        r_ids = clip_head_tail(r, r_budget)
+
+        rem = budget - len(r_ids)
+        hist_budget = min(rem // 3, len(h1) + len(h2) + 2) if h1 else 0
+        p_ids = clip_head_tail(p, max(0, rem - hist_budget))
+
+        free = rem - len(p_ids)
+        hist_ids = []
+        for hh, alloc in ((h1, free * 2 // 3 if h2 else free), (h2, free)):
+            take = min(alloc, free - len(hist_ids)) - 1
+            if hh and take > 0:
+                hist_ids = [*clip_head_tail(hh, take), tok.sep_token_id, *hist_ids]
+
+        tail = ev_prefix + hist_ids + p_ids
+        has_ctx = 1.0 if len(tail) > 0 else 0.0
+        if tail:
+            ids = [tok.cls_token_id] + r_ids + [tok.sep_token_id] + tail + [tok.sep_token_id]
+            types = [0] * (len(r_ids) + 2) + [1] * (len(tail) + 1)
+        else:
+            ids = [tok.cls_token_id] + r_ids + [tok.sep_token_id]
+            types = [0] * (len(r_ids) + 2)
+        out.append((ids, types, has_ctx))
+    return out
+
+
+def collate_packed(items, device):
+    w = max(len(x[0]) for x in items)
+    b = len(items)
+    ids = np.zeros((b, w), dtype=np.int64)
+    types = np.zeros((b, w), dtype=np.int64)
+    mask = np.zeros((b, w), dtype=np.int64)
+    has_ctx = np.zeros((b, 1), dtype=np.float32)
+    for i, (a, t, hc) in enumerate(items):
+        L = len(a)
+        ids[i, :L] = a
+        types[i, :L] = t
+        mask[i, :L] = 1
+        has_ctx[i, 0] = hc
+    return (
+        torch.from_numpy(ids).to(device),
+        torch.from_numpy(types).to(device),
+        torch.from_numpy(mask).to(device),
+        torch.from_numpy(has_ctx).to(device),
+    )
+
+
+class GeminiToneNet(nn.Module):
+    """Multi-task Chinese tone encoder with coupled sarcasm -> hostility -> true-emotion heads."""
+
+    def __init__(
+        self,
+        config: BertConfig,
+        head_dim: int = 384,
+        dropout: float = 0.2,
+        feature_version: int = 1,
+    ):
+        super().__init__()
+        config.output_hidden_states = True
+        self.feature_version = int(feature_version)
+        self.bert = BertModel(config, add_pooling_layer=False)
+        self.layer_weights = nn.Parameter(torch.zeros(4))
+        h = config.hidden_size
+        # v1: cls, r_mean, r_max, c_mean, r*c, |r-c|, has_ctx (6h + 1), 2 sarc, 1 host
+        # v2: cls, r_mean, r_max, c_mean, c_max, r*c, r-c (signed!), |r-c|, has_ctx (8h + 1), 2 sarc, 1 host
+        # v3: same 8h + 1 pooling + [MODE_EVENT] token + dedicated event heads (3 sarc, 2 host)
+        in_dim = h * (8 if self.feature_version >= 2 else 6) + 1
+        self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
+        self.num_host_heads = 2 if self.feature_version >= 3 else 1
+
+        self.feat_norm = nn.LayerNorm(in_dim)
+        self.sarc_proj = nn.Sequential(
+            nn.Linear(in_dim, head_dim),
+            nn.LayerNorm(head_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+        # sarcasm logits: [0]=standalone, [1]=contextual (social/dialogue), ([2]=event in v3+)
+        self.sarc_head = nn.Linear(head_dim, self.num_sarc_heads)
+
+        self.host_proj = nn.Sequential(
+            nn.Linear(in_dim + head_dim, head_dim),
+            nn.LayerNorm(head_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+        # hostility logits: [0]=general implicit hostility, ([1]=event implicit hostility in v3+)
+        self.host_head = nn.Linear(head_dim, self.num_host_heads)
+
+        self.emo_proj = nn.Sequential(
+            nn.Linear(in_dim + head_dim * 2, head_dim),
+            nn.LayerNorm(head_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+        )
+        self.emo_head = nn.Linear(head_dim, len(LABELS))
+
+    def forward(self, ids, types, mask, has_ctx):
+        out = self.bert(
+            input_ids=ids,
+            token_type_ids=types,
+            attention_mask=mask,
+            output_hidden_states=True,
+        )
+        # Weighted combination of the last 4 transformer layers
+        last4 = torch.stack(out.hidden_states[-4:], dim=0)  # [4, B, L, H]
+        lw = torch.softmax(self.layer_weights, dim=0).view(4, 1, 1, 1)
+        h = (last4 * lw).sum(dim=0)  # [B, L, H]
+
+        words = mask.bool() & (ids != 101) & (ids != 102)
+        r_mask = words & (types == 0)
+        c_mask = words & (types == 1)
+
+        def _mean(m):
+            mf = m.unsqueeze(-1).to(h.dtype)
+            return (h * mf).sum(1) / mf.sum(1).clamp(min=1.0)
+
+        def _max(m):
+            # Fallback to CLS if reply has no non-special tokens
+            has_any = m.any(dim=1, keepdim=True)
+            safe_m = torch.where(has_any, m, mask.bool())
+            masked = h.masked_fill(~safe_m.unsqueeze(-1), -1e4)
+            return masked.max(dim=1).values
+
+        cls_vec = h[:, 0]
+        r_mean = _mean(r_mask)
+        r_max = _max(r_mask)
+        hc = has_ctx.to(h.dtype)
+        c_mean = _mean(c_mask) * hc
+        prod = (r_mean * c_mean) * hc
+        signed_diff = (r_mean - c_mean) * hc
+        abs_diff = signed_diff.abs()
+
+        if self.feature_version >= 2:
+            c_max = _max(c_mask) * hc
+            feats = torch.cat(
+                [cls_vec, r_mean, r_max, c_mean, c_max, prod, signed_diff, abs_diff, hc], dim=-1
+            )
+        else:
+            feats = torch.cat([cls_vec, r_mean, r_max, c_mean, prod, abs_diff, hc], dim=-1)
+        base = self.feat_norm(feats)
+
+        sarc_h = self.sarc_proj(base)
+        sarc_logits = self.sarc_head(sarc_h)  # [B, 2]
+
+        host_h = self.host_proj(torch.cat([base, sarc_h], dim=-1))
+        host_logit = self.host_head(host_h)  # [B, 1] or [B, 2]
+
+        emo_h = self.emo_proj(torch.cat([base, sarc_h, host_h], dim=-1))
+        emo_logits = self.emo_head(emo_h)  # [B, 7]
+
+        host_out = host_logit.squeeze(-1) if self.num_host_heads == 1 else host_logit
+        return emo_logits, sarc_logits, host_out
+
+
+class GeminiPredictor:
+    """Drop-in Predictor for end-to-end GeminiToneNet checkpoints."""
+
+    def __init__(self, folder, device="auto"):
+        self.folder = Path(folder)
+        if device == "auto":
+            device = "mps" if torch.backends.mps.is_available() else "cpu"
+        self.device = torch.device(device)
+        self.meta = json.loads((self.folder / "metadata.json").read_text(encoding="utf-8"))
+        self.tok = BertTokenizerFast.from_pretrained(str(self.folder))
+        cfg = BertConfig.from_json_file(str(self.folder / "config.json"))
+        self.net = GeminiToneNet(
+            cfg,
+            head_dim=self.meta.get("head_dim", 384),
+            dropout=0.0,
+            feature_version=self.meta.get("feature_version", 1),
+        )
+        self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
+        self.net.to(self.device).eval()
+
+    def _domain_for(self, domain, previous):
+        if domain is not None:
+            return domain
+        if previous is None or not str(previous).strip():
+            return "standalone"
+        return "social"
+
+    @torch.inference_mode()
+    def score_batch(self, replies, contexts, domain=None, earlier=None, batch_size=64):
+        n = len(replies)
+        if earlier is None:
+            earlier = [() for _ in range(n)]
+        domains = [self._domain_for(domain, contexts[i]) for i in range(n)]
+        ev_flags = [d == "event" for d in domains]
+        packed = pack_batch_inputs(
+            self.tok,
+            replies,
+            contexts,
+            earlier,
+            max_len=self.meta["max_length"],
+            is_event=ev_flags,
+        )
+        num_s = self.net.num_sarc_heads
+        num_h = self.net.num_host_heads
+        emo_all = np.empty((n, 7), dtype=np.float64)
+        sarc_all = np.empty((n, num_s), dtype=np.float64)
+        host_all = np.empty((n, num_h), dtype=np.float64)
+
+        order = np.argsort([len(x[0]) for x in packed])
+        for start in range(0, n, batch_size):
+            idx = order[start : start + batch_size]
+            batch_tensors = collate_packed([packed[i] for i in idx], self.device)
+            el, sl, hl = self.net(*batch_tensors)
+            emo_all[idx] = el.cpu().float().numpy()
+            sarc_all[idx] = sl.cpu().float().numpy()
+            hn = hl.cpu().float().numpy()
+            host_all[idx] = hn[:, None] if hn.ndim == 1 else hn
+
+        cal = self.meta["calibration"]
+        e_probs = softmax(emo_all / cal["emotion_temperature"], axis=1)
+
+        s_probs = np.empty((n,), dtype=np.float64)
+        h_probs = np.empty((n,), dtype=np.float64)
+        for i in range(n):
+            d = domains[i]
+            if d in ("standalone", "weibo-irony"):
+                s_idx = 0
+            elif d == "event" and num_s >= 3:
+                s_idx = 2
+            else:
+                s_idx = 1
+            h_idx = 1 if (d == "event" and num_h >= 2) else 0
+            sc = cal["sarcasm"].get(d, cal["sarcasm"]["social"])
+            hc = cal["hostility"].get(d, cal["hostility"]["standalone"])
+            s_probs[i] = expit(sarc_all[i, s_idx] * sc[0] + sc[1])
+            h_probs[i] = expit(host_all[i, h_idx] * hc[0] + hc[1])
+        return e_probs, s_probs, h_probs
+
+    def predict(
+        self,
+        reply=None,
+        previous=None,
+        profile=None,
+        domain=None,
+        earlier=None,
+        *,
+        context=None,
+        event=None,
+    ):
+        if event is not None or context is not None:
+            if reply is None:
+                reply = event
+            if previous is None:
+                previous = context
+            if domain is None:
+                domain = "event"
+        if reply is None:
+            raise ValueError("Provide `reply` (or `event` for event mode).")
+        d = self._domain_for(domain, previous)
+        p_sarc = profile or self.meta["default_profiles"].get(d, "balanced")
+        p_host = profile or self.meta.get("default_hostility_profiles", {}).get(d, "balanced")
+        e, s, h = self.score_batch(
+            [reply],
+            ["" if previous is None else previous],
+            domain=d,
+            earlier=[() if earlier is None else tuple(earlier)],
+        )
+        s_th_map = self.meta["thresholds"]["sarcasm"].get(d, self.meta["thresholds"]["sarcasm"]["social"])
+        h_th_map = self.meta["thresholds"]["hostility"].get(d, self.meta["thresholds"]["hostility"]["standalone"])
+        th_s = s_th_map[p_sarc]
+        th_h = h_th_map[p_host]
+        s_key = "irony" if d == "weibo-irony" else "sarcasm"
+        return {
+            "emotions": dict(zip(LABELS, map(float, e[0]))),
+            f"{s_key}_probability": float(s[0]),
+            "implied_hostility_probability": float(h[0]),
+            "flags": {
+                s_key: bool(s[0] >= th_s),
+                "implied_hostility": bool(h[0] >= th_h),
+            },
+            "profile": profile or "domain-default",
+            "domain": d,
+            "profiles": {
+                s_key: p_sarc,
+                "implied_hostility": p_host,
+            },
+        }

@@ -1,0 +1,1263 @@
+{
+  "hash": "1374f5361d503d5ca506f908f482d8bd5dd02fc0d4676a3f8feebb394257c745",
+  "parameters": 8935372,
+  "comment1000": {
+    "v2": {
+      "n": 1000,
+      "prevalence": 0.419,
+      "brier": 0.2403218835251392,
+      "ece10": 0.038358836990362945,
+      "average_precision": 0.49247259789358366,
+      "roc_auc": 0.5771589597394008,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.5276595744680851,
+        "recall": 0.29594272076372313,
+        "f1": 0.37920489296636084,
+        "false_positive_rate": 0.19104991394148021,
+        "tp": 124,
+        "fp": 111,
+        "fn": 295,
+        "tn": 470
+      },
+      "default": {
+        "threshold": 0.8397785859709059,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 419,
+        "tn": 581
+      },
+      "balanced": {
+        "threshold": 0.8397785859709059,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 419,
+        "tn": 581
+      },
+      "sensitive": {
+        "threshold": 0.8005207680044425,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 419,
+        "tn": 581
+      }
+    },
+    "v3": {
+      "n": 1000,
+      "prevalence": 0.419,
+      "brier": 0.2542907968503071,
+      "ece10": 0.15576333820863159,
+      "average_precision": 0.5693873408368522,
+      "roc_auc": 0.6489141016846109,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.6095890410958904,
+        "recall": 0.21241050119331742,
+        "f1": 0.31504424778761064,
+        "false_positive_rate": 0.0981067125645439,
+        "tp": 89,
+        "fp": 57,
+        "fn": 330,
+        "tn": 524
+      },
+      "default": {
+        "threshold": 0.6654394802176479,
+        "precision": 0.7777777777777778,
+        "recall": 0.08353221957040573,
+        "f1": 0.15086206896551724,
+        "false_positive_rate": 0.01721170395869191,
+        "tp": 35,
+        "fp": 10,
+        "fn": 384,
+        "tn": 571
+      },
+      "balanced": {
+        "threshold": 0.6654394802176479,
+        "precision": 0.7777777777777778,
+        "recall": 0.08353221957040573,
+        "f1": 0.15086206896551724,
+        "false_positive_rate": 0.01721170395869191,
+        "tp": 35,
+        "fp": 10,
+        "fn": 384,
+        "tn": 571
+      },
+      "sensitive": {
+        "threshold": 0.5800179634005513,
+        "precision": 0.7195121951219512,
+        "recall": 0.14081145584725538,
+        "f1": 0.23552894211576847,
+        "false_positive_rate": 0.039586919104991396,
+        "tp": 59,
+        "fp": 23,
+        "fn": 360,
+        "tn": 558
+      }
+    }
+  },
+  "comment1000_unique_unseen": {
+    "v2": {
+      "n": 991,
+      "prevalence": 0.41876892028254287,
+      "brier": 0.2406381255652609,
+      "ece10": 0.03985646541756144,
+      "average_precision": 0.4907196106819078,
+      "roc_auc": 0.5748033801874163,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.5256410256410257,
+        "recall": 0.2963855421686747,
+        "f1": 0.3790446841294299,
+        "false_positive_rate": 0.19270833333333334,
+        "tp": 123,
+        "fp": 111,
+        "fn": 292,
+        "tn": 465
+      },
+      "default": {
+        "threshold": 0.8397785859709059,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 415,
+        "tn": 576
+      },
+      "balanced": {
+        "threshold": 0.8397785859709059,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 415,
+        "tn": 576
+      },
+      "sensitive": {
+        "threshold": 0.8005207680044425,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 415,
+        "tn": 576
+      }
+    },
+    "v3": {
+      "n": 991,
+      "prevalence": 0.41876892028254287,
+      "brier": 0.25430845759766113,
+      "ece10": 0.154798475031546,
+      "average_precision": 0.5677352088026253,
+      "roc_auc": 0.6475317938420349,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.6068965517241379,
+        "recall": 0.21204819277108433,
+        "f1": 0.3142857142857143,
+        "false_positive_rate": 0.09895833333333333,
+        "tp": 88,
+        "fp": 57,
+        "fn": 327,
+        "tn": 519
+      },
+      "default": {
+        "threshold": 0.6654394802176479,
+        "precision": 0.7727272727272727,
+        "recall": 0.0819277108433735,
+        "f1": 0.14814814814814814,
+        "false_positive_rate": 0.017361111111111112,
+        "tp": 34,
+        "fp": 10,
+        "fn": 381,
+        "tn": 566
+      },
+      "balanced": {
+        "threshold": 0.6654394802176479,
+        "precision": 0.7727272727272727,
+        "recall": 0.0819277108433735,
+        "f1": 0.14814814814814814,
+        "false_positive_rate": 0.017361111111111112,
+        "tp": 34,
+        "fp": 10,
+        "fn": 381,
+        "tn": 566
+      },
+      "sensitive": {
+        "threshold": 0.5800179634005513,
+        "precision": 0.7160493827160493,
+        "recall": 0.13975903614457832,
+        "f1": 0.23387096774193547,
+        "false_positive_rate": 0.03993055555555555,
+        "tp": 58,
+        "fp": 23,
+        "fn": 357,
+        "tn": 553
+      }
+    }
+  },
+  "short_comments_unique_unseen": {
+    "v2": {
+      "n": 850,
+      "prevalence": 0.4211764705882353,
+      "brier": 0.24019470415377445,
+      "ece10": 0.033623821381886465,
+      "average_precision": 0.4942901736753825,
+      "roc_auc": 0.5806479084343916,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.5578231292517006,
+        "recall": 0.22905027932960895,
+        "f1": 0.32475247524752476,
+        "false_positive_rate": 0.13211382113821138,
+        "tp": 82,
+        "fp": 65,
+        "fn": 276,
+        "tn": 427
+      },
+      "default": {
+        "threshold": 0.8397785859709059,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 358,
+        "tn": 492
+      },
+      "balanced": {
+        "threshold": 0.8397785859709059,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 358,
+        "tn": 492
+      },
+      "sensitive": {
+        "threshold": 0.8005207680044425,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 358,
+        "tn": 492
+      }
+    },
+    "v3": {
+      "n": 850,
+      "prevalence": 0.4211764705882353,
+      "brier": 0.2659318482974899,
+      "ece10": 0.18615971411598548,
+      "average_precision": 0.5457186214505603,
+      "roc_auc": 0.6406015805968116,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.5567010309278351,
+        "recall": 0.15083798882681565,
+        "f1": 0.23736263736263735,
+        "false_positive_rate": 0.08739837398373984,
+        "tp": 54,
+        "fp": 43,
+        "fn": 304,
+        "tn": 449
+      },
+      "default": {
+        "threshold": 0.6654394802176479,
+        "precision": 0.7307692307692307,
+        "recall": 0.05307262569832402,
+        "f1": 0.09895833333333333,
+        "false_positive_rate": 0.014227642276422764,
+        "tp": 19,
+        "fp": 7,
+        "fn": 339,
+        "tn": 485
+      },
+      "balanced": {
+        "threshold": 0.6654394802176479,
+        "precision": 0.7307692307692307,
+        "recall": 0.05307262569832402,
+        "f1": 0.09895833333333333,
+        "false_positive_rate": 0.014227642276422764,
+        "tp": 19,
+        "fp": 7,
+        "fn": 339,
+        "tn": 485
+      },
+      "sensitive": {
+        "threshold": 0.5800179634005513,
+        "precision": 0.6875,
+        "recall": 0.09217877094972067,
+        "f1": 0.1625615763546798,
+        "false_positive_rate": 0.03048780487804878,
+        "tp": 33,
+        "fp": 15,
+        "fn": 325,
+        "tn": 477
+      }
+    }
+  },
+  "toxicn": {
+    "v2": {
+      "n": 2247,
+      "prevalence": 0.16644414775255897,
+      "brier": 0.12481838988467114,
+      "ece10": 0.021725433137098522,
+      "average_precision": 0.367567548062717,
+      "roc_auc": 0.7327488001461809,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.6206896551724138,
+        "recall": 0.0481283422459893,
+        "f1": 0.08933002481389578,
+        "false_positive_rate": 0.0058729311265349705,
+        "tp": 18,
+        "fp": 11,
+        "fn": 356,
+        "tn": 1862
+      },
+      "default": {
+        "threshold": 0.21211090520025352,
+        "precision": 0.2974910394265233,
+        "recall": 0.6657754010695187,
+        "f1": 0.4112303881090008,
+        "false_positive_rate": 0.3139348638547784,
+        "tp": 249,
+        "fp": 588,
+        "fn": 125,
+        "tn": 1285
+      },
+      "balanced": {
+        "threshold": 0.23892301105417413,
+        "precision": 0.3183098591549296,
+        "recall": 0.6042780748663101,
+        "f1": 0.41697416974169743,
+        "false_positive_rate": 0.2584089695675387,
+        "tp": 226,
+        "fp": 484,
+        "fn": 148,
+        "tn": 1389
+      },
+      "sensitive": {
+        "threshold": 0.21211090520025352,
+        "precision": 0.2974910394265233,
+        "recall": 0.6657754010695187,
+        "f1": 0.4112303881090008,
+        "false_positive_rate": 0.3139348638547784,
+        "tp": 249,
+        "fp": 588,
+        "fn": 125,
+        "tn": 1285
+      }
+    },
+    "v3": {
+      "n": 2247,
+      "prevalence": 0.16644414775255897,
+      "brier": 0.124719566682712,
+      "ece10": 0.023993764681163734,
+      "average_precision": 0.37067781822062307,
+      "roc_auc": 0.72800363168128,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.5714285714285714,
+        "recall": 0.0748663101604278,
+        "f1": 0.13238770685579196,
+        "false_positive_rate": 0.011211959423384944,
+        "tp": 28,
+        "fp": 21,
+        "fn": 346,
+        "tn": 1852
+      },
+      "default": {
+        "threshold": 0.4244056393854468,
+        "precision": 0.5041322314049587,
+        "recall": 0.16310160427807488,
+        "f1": 0.24646464646464647,
+        "false_positive_rate": 0.03203416978109984,
+        "tp": 61,
+        "fp": 60,
+        "fn": 313,
+        "tn": 1813
+      },
+      "balanced": {
+        "threshold": 0.4244056393854468,
+        "precision": 0.5041322314049587,
+        "recall": 0.16310160427807488,
+        "f1": 0.24646464646464647,
+        "false_positive_rate": 0.03203416978109984,
+        "tp": 61,
+        "fp": 60,
+        "fn": 313,
+        "tn": 1813
+      },
+      "sensitive": {
+        "threshold": 0.31804799053893873,
+        "precision": 0.38636363636363635,
+        "recall": 0.36363636363636365,
+        "f1": 0.3746556473829201,
+        "false_positive_rate": 0.11532301121195943,
+        "tp": 136,
+        "fp": 216,
+        "fn": 238,
+        "tn": 1657
+      }
+    }
+  },
+  "toxicn_unique_unseen": {
+    "v2": {
+      "n": 2242,
+      "prevalence": 0.1663693131132917,
+      "brier": 0.12502112636568558,
+      "ece10": 0.021482483439657057,
+      "average_precision": 0.36356206681382697,
+      "roc_auc": 0.7316008187773708,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.6071428571428571,
+        "recall": 0.045576407506702415,
+        "f1": 0.08478802992518704,
+        "false_positive_rate": 0.005885500267522739,
+        "tp": 17,
+        "fp": 11,
+        "fn": 356,
+        "tn": 1858
+      },
+      "default": {
+        "threshold": 0.21211090520025352,
+        "precision": 0.2966507177033493,
+        "recall": 0.6648793565683646,
+        "f1": 0.41025641025641024,
+        "false_positive_rate": 0.3146067415730337,
+        "tp": 248,
+        "fp": 588,
+        "fn": 125,
+        "tn": 1281
+      },
+      "balanced": {
+        "threshold": 0.23892301105417413,
+        "precision": 0.31734837799717913,
+        "recall": 0.6032171581769437,
+        "f1": 0.41589648798521256,
+        "false_positive_rate": 0.25896201177100053,
+        "tp": 225,
+        "fp": 484,
+        "fn": 148,
+        "tn": 1385
+      },
+      "sensitive": {
+        "threshold": 0.21211090520025352,
+        "precision": 0.2966507177033493,
+        "recall": 0.6648793565683646,
+        "f1": 0.41025641025641024,
+        "false_positive_rate": 0.3146067415730337,
+        "tp": 248,
+        "fp": 588,
+        "fn": 125,
+        "tn": 1281
+      }
+    },
+    "v3": {
+      "n": 2242,
+      "prevalence": 0.1663693131132917,
+      "brier": 0.12492031583787619,
+      "ece10": 0.023856316934098197,
+      "average_precision": 0.36680424033105263,
+      "roc_auc": 0.7269388943636617,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.5625,
+        "recall": 0.07238605898123325,
+        "f1": 0.12826603325415678,
+        "false_positive_rate": 0.011235955056179775,
+        "tp": 27,
+        "fp": 21,
+        "fn": 346,
+        "tn": 1848
+      },
+      "default": {
+        "threshold": 0.4244056393854468,
+        "precision": 0.5,
+        "recall": 0.16085790884718498,
+        "f1": 0.2434077079107505,
+        "false_positive_rate": 0.03210272873194221,
+        "tp": 60,
+        "fp": 60,
+        "fn": 313,
+        "tn": 1809
+      },
+      "balanced": {
+        "threshold": 0.4244056393854468,
+        "precision": 0.5,
+        "recall": 0.16085790884718498,
+        "f1": 0.2434077079107505,
+        "false_positive_rate": 0.03210272873194221,
+        "tp": 60,
+        "fp": 60,
+        "fn": 313,
+        "tn": 1809
+      },
+      "sensitive": {
+        "threshold": 0.31804799053893873,
+        "precision": 0.38461538461538464,
+        "recall": 0.36193029490616624,
+        "f1": 0.3729281767955801,
+        "false_positive_rate": 0.11556982343499198,
+        "tp": 135,
+        "fp": 216,
+        "fn": 238,
+        "tn": 1653
+      }
+    }
+  },
+  "social_with_topic": {
+    "maximum_absolute_change": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "default_sarcasm": {
+      "threshold": 0.8397785859709059,
+      "precision": 0.8333333333333334,
+      "recall": 0.2247191011235955,
+      "f1": 0.35398230088495575,
+      "false_positive_rate": 0.08,
+      "tp": 140,
+      "fp": 28,
+      "fn": 483,
+      "tn": 322
+    }
+  },
+  "authored_checks": [
+    {
+      "kind": "trigger",
+      "text": "好了好了，这下好了",
+      "expected_sarcasm": null,
+      "expected_hostility": null,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3680848604601837,
+        "implied_hostility_probability": 0.039131072629980716,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.11438497921926165,
+        "implied_hostility_probability": 0.04088518182439567,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "needs_context",
+        "wording_reading": {
+          "reading": "ambiguous",
+          "possible_tones": [
+            "exasperation",
+            "sarcasm",
+            "sincere relief"
+          ],
+          "evidence": "Possible exasperation or sarcasm. The same words can express sincere relief. Wording alone does not resolve the tone.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "relief",
+      "text": "好啦好啦，这回可好了，手机终于能打开了。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.4222204580465438,
+        "implied_hostility_probability": 0.0477358187686183,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.00237671511104539,
+        "implied_hostility_probability": 0.052193964655799584,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold",
+        "wording_reading": {
+          "reading": "possible_literal_praise_or_relief",
+          "evidence": "The message also describes a resolution or recovery.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "setback",
+      "text": "好啦好啦，这回可好了，手机又打不开了。",
+      "expected_sarcasm": 1,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.33780662846202003,
+        "implied_hostility_probability": 0.03310621924979801,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.9986658373030187,
+        "implied_hostility_probability": 0.01998848522874454,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "flagged",
+        "wording_reading": {
+          "reading": "possible_sarcasm",
+          "evidence": "Positive wording occurs alongside a setback in this message.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "relief",
+      "text": "行，行，这回好了，名单找回了。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3942411048705104,
+        "implied_hostility_probability": 0.03968518515014481,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.0037879267388353246,
+        "implied_hostility_probability": 0.05399204063541126,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold",
+        "wording_reading": {
+          "reading": "possible_literal_praise_or_relief",
+          "evidence": "The message also describes a resolution or recovery.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "setback",
+      "text": "行，行，这回好了，名单全没了。",
+      "expected_sarcasm": 1,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.47186016809446396,
+        "implied_hostility_probability": 0.0346887711280865,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.9993833271228786,
+        "implied_hostility_probability": 0.029890241687277268,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "flagged",
+        "wording_reading": {
+          "reading": "possible_sarcasm",
+          "evidence": "Positive wording occurs alongside a setback in this message.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "relief",
+      "text": "这回可好，机器修复了。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.2911175190992956,
+        "implied_hostility_probability": 0.035448380442589085,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.00320419231104147,
+        "implied_hostility_probability": 0.05964197750884185,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold",
+        "wording_reading": {
+          "reading": "possible_literal_praise_or_relief",
+          "evidence": "The message also describes a resolution or recovery.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "setback",
+      "text": "这回可好，机器彻底停摆。",
+      "expected_sarcasm": 1,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.35204798655181324,
+        "implied_hostility_probability": 0.03908797740731509,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.9990855005771646,
+        "implied_hostility_probability": 0.03466627783585889,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "flagged",
+        "wording_reading": {
+          "reading": "possible_sarcasm",
+          "evidence": "Positive wording occurs alongside a setback in this message.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "ambiguous",
+      "text": "好，好，好，这下倒好。",
+      "expected_sarcasm": null,
+      "expected_hostility": null,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3649288521542148,
+        "implied_hostility_probability": 0.03428400428513581,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.270262700466903,
+        "implied_hostility_probability": 0.03958672009526224,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "needs_context",
+        "wording_reading": {
+          "reading": "ambiguous",
+          "possible_tones": [
+            "exasperation",
+            "sarcasm",
+            "sincere relief"
+          ],
+          "evidence": "Possible exasperation or sarcasm. The same words can express sincere relief. Wording alone does not resolve the tone.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "ambiguous",
+      "text": "行啦行啦，这次可好了。",
+      "expected_sarcasm": null,
+      "expected_hostility": null,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.4017699589744369,
+        "implied_hostility_probability": 0.034811532462825125,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.17522770309628471,
+        "implied_hostility_probability": 0.051494212123817475,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "needs_context",
+        "wording_reading": {
+          "reading": "ambiguous",
+          "possible_tones": [
+            "exasperation",
+            "sarcasm",
+            "sincere relief"
+          ],
+          "evidence": "Possible exasperation or sarcasm. The same words can express sincere relief. Wording alone does not resolve the tone.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "reassurance",
+      "text": "好啦好啦，不疼了，抱一下。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3947298089839627,
+        "implied_hostility_probability": 0.03561068916989536,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.14418565714431703,
+        "implied_hostility_probability": 0.05493051505584403,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "reassurance",
+      "text": "好好好！我们周六一起去。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.2902880340587876,
+        "implied_hostility_probability": 0.034033470010516716,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.10894566552639785,
+        "implied_hostility_probability": 0.05706257153288672,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "reassurance",
+      "text": "行行，照原计划来。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.33955779652884854,
+        "implied_hostility_probability": 0.03143004666746288,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.31762891461814935,
+        "implied_hostility_probability": 0.043123738705593946,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "reassurance",
+      "text": "对，对，是第二个路口。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3061484164481004,
+        "implied_hostility_probability": 0.03930505053503277,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.6389916684401044,
+        "implied_hostility_probability": 0.057766035730504435,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "literal",
+      "text": "谢谢你全家专程过来照顾我。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.2843195548936896,
+        "implied_hostility_probability": 0.035178128075661085,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.10288285390935112,
+        "implied_hostility_probability": 0.06927745736680883,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "literal",
+      "text": "就凭你的耐心，一定学得会。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3587817021246227,
+        "implied_hostility_probability": 0.07367352593111887,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.21853584903682644,
+        "implied_hostility_probability": 0.1732224549617977,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "literal",
+      "text": "你现在的水平，足够报名参加比赛了。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.4498689549570809,
+        "implied_hostility_probability": 0.17656605621690363,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.3934649109668678,
+        "implied_hostility_probability": 0.2859300551885078,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "quotation",
+      "text": "别对同学说“你也配”，太伤人。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.508848127414495,
+        "implied_hostility_probability": 0.2982272750397597,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.26412212045284417,
+        "implied_hostility_probability": 0.34872450811799355,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "quotation",
+      "text": "“好了好了，这下好了”这句话有歧义。",
+      "expected_sarcasm": 0,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.42870699205073226,
+        "implied_hostility_probability": 0.041355384851946175,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.2535762627064338,
+        "implied_hostility_probability": 0.05393825843143024,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "putdown",
+      "text": "以你的水平，能看懂目录就不错了。",
+      "expected_sarcasm": null,
+      "expected_hostility": 1,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.431133977487982,
+        "implied_hostility_probability": 0.1925305231640223,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.6341273499175983,
+        "implied_hostility_probability": 0.7223901255126713,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true
+        },
+        "sarcasm_decision": "below_threshold",
+        "wording_reading": {
+          "reading": "possible_put_down",
+          "evidence": "The wording belittles the person addressed.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "putdown",
+      "text": "你最大的贡献就是不说话，省了我们不少事。",
+      "expected_sarcasm": null,
+      "expected_hostility": 1,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.5156023340865737,
+        "implied_hostility_probability": 0.07324871657245009,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.7433306507322487,
+        "implied_hostility_probability": 0.5781980652044346,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": true
+        },
+        "sarcasm_decision": "flagged",
+        "wording_reading": {
+          "reading": "possible_put_down",
+          "evidence": "The wording belittles the person addressed.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "putdown",
+      "text": "难为你居然能认出自己的名字。",
+      "expected_sarcasm": null,
+      "expected_hostility": 1,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.5177799761637848,
+        "implied_hostility_probability": 0.1420123673239721,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.6629246491410555,
+        "implied_hostility_probability": 0.566296405806736,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true
+        },
+        "sarcasm_decision": "below_threshold",
+        "wording_reading": {
+          "reading": "possible_put_down",
+          "evidence": "The wording belittles the person addressed.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "mock thanks",
+      "text": "这份大礼我可谢谢你全家了。",
+      "expected_sarcasm": 1,
+      "expected_hostility": null,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3645828844675408,
+        "implied_hostility_probability": 0.036063680075598535,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.7821551733871225,
+        "implied_hostility_probability": 0.18938520346858892,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "flagged",
+        "wording_reading": {
+          "reading": "possible_mockery",
+          "evidence": "A conventional expression can convey mock thanks or a dismissive comparison.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "dismissal",
+      "text": "对对对，就你一个人懂。",
+      "expected_sarcasm": 1,
+      "expected_hostility": null,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.26449345033629557,
+        "implied_hostility_probability": 0.03681314942735075,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.7935665208048815,
+        "implied_hostility_probability": 0.0898557289323344,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "flagged"
+      }
+    },
+    {
+      "kind": "mockery",
+      "text": "听君一席话，如听一席话啊。",
+      "expected_sarcasm": 1,
+      "expected_hostility": null,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.45911062046208023,
+        "implied_hostility_probability": 0.0975211389230242,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.9630653404018872,
+        "implied_hostility_probability": 0.21548381672096115,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "flagged",
+        "wording_reading": {
+          "reading": "possible_mockery",
+          "evidence": "A conventional expression can convey mock thanks or a dismissive comparison.",
+          "source": "wording"
+        }
+      }
+    },
+    {
+      "kind": "uncued sarcasm",
+      "text": "花钱买个教训，售后服务挺齐全。",
+      "expected_sarcasm": 1,
+      "expected_hostility": 0,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.6290808566674027,
+        "implied_hostility_probability": 0.37159826874109486,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.1877013640611185,
+        "implied_hostility_probability": 0.35987559249080825,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    },
+    {
+      "kind": "uncued putdown",
+      "text": "我们缺个背景板，你来了刚好。",
+      "expected_sarcasm": null,
+      "expected_hostility": 1,
+      "seen_in_development": false,
+      "v2": {
+        "sarcasm_probability": 0.3744922265525222,
+        "implied_hostility_probability": 0.150282216115996,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        }
+      },
+      "v3": {
+        "sarcasm_probability": 0.5951339581740686,
+        "implied_hostility_probability": 0.2713262247198728,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false
+        },
+        "sarcasm_decision": "below_threshold"
+      }
+    }
+  ]
+}

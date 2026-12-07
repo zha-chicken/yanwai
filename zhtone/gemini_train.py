@@ -1,0 +1,979 @@
+"""End-to-end multi-source, multi-task fine-tuning for GeminiToneNet (hfl/chinese-macbert-base).
+
+Zero regex post-processing layers: trains the full 12-layer encoder and coupled
+multi-task heads jointly on 7 natural Chinese corpora + a strictly non-overlapping
+contrastive curriculum, with held-out natural calibration and model selection.
+"""
+
+import argparse
+import json
+import math
+import random
+import time
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import torch
+from safetensors.torch import load_file, save_file
+from scipy.optimize import minimize
+from scipy.special import expit, logsumexp
+from torch.nn import functional as F
+from transformers import BertConfig, BertModel, BertTokenizerFast
+
+from .data import LABELS, Row, ciron, norm, split_data, topic_data
+from .encoder_trial import dataset as ccac_dataset
+from .event_synth import build_event_rows
+from .gemini_contrastive import build_contrastive_rows
+from .gemini_synth import build_v3_contrastive_rows
+from .yanwai_v2_synth import build_yanwai_v2_rows
+from .gemini_model import (
+    MAX_LEN,
+    MODE_EVENT_TOKEN,
+    SPECIAL_EMOJI_TOKENS,
+    SPECIAL_TOKENS_V3,
+    GeminiToneNet,
+    collate_packed,
+    pack_batch_inputs,
+)
+from .metrics import binary_metrics, emotion_metrics
+from .phrase_train import comments, pools
+from .revision_train import weibo
+from .train import buckets, write
+
+EMOJI_SEED_WORDS = {
+    "[EMO_IRONIC_SMILE]": ["冷", "笑", "讽"],
+    "[EMO_WARM_SMILE]": ["开", "心", "笑"],
+    "[EMO_DOGE]": ["调", "侃", "反"],
+    "[EMO_ROLL_EYE]": ["无", "语", "烦"],
+    "[EMO_CELEBRATE]": ["庆", "祝", "喜"],
+    "[EMO_ANGRY]": ["生", "气", "怒"],
+    "[EMO_DISGUST]": ["恶", "心", "吐"],
+    "[EMO_SAD]": ["难", "过", "哭"],
+    "[EMO_FEAR]": ["害", "怕", "惊"],
+    "[EMO_SURPRISE]": ["惊", "讶", "奇"],
+    "[MODE_EVENT]": ["事", "件", "背", "景"],
+}
+
+
+def init_special_emoji_embeddings(net: GeminiToneNet, tok: BertTokenizerFast):
+    emb = net.bert.get_input_embeddings().weight.data
+    with torch.no_grad():
+        for sp_tok, chars in EMOJI_SEED_WORDS.items():
+            sp_id = tok.convert_tokens_to_ids(sp_tok)
+            if sp_id is None or sp_id == tok.unk_token_id or sp_id >= emb.shape[0]:
+                continue
+            seed_ids = [tok.convert_tokens_to_ids(c) for c in chars]
+            seed_ids = [i for i in seed_ids if i is not None and i != tok.unk_token_id]
+            if seed_ids:
+                emb[sp_id] = emb[seed_ids].mean(dim=0)
+
+
+def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
+    """Load compatible weights from a v1/v2/v3 checkpoint, expanding vocab/heads when upgrading to v3."""
+    dst_sd = net.state_dict()
+    new_sd = {}
+    for k, dst_t in dst_sd.items():
+        if k not in src_sd:
+            raise KeyError(f"Missing parameter in init checkpoint: {k}")
+        src_t = src_sd[k]
+        if src_t.shape == dst_t.shape:
+            new_sd[k] = src_t
+        elif k == "bert.embeddings.word_embeddings.weight" and src_t.shape[1] == dst_t.shape[1] and src_t.shape[0] < dst_t.shape[0]:
+            w = dst_t.clone()
+            w[: src_t.shape[0]] = src_t
+            new_sd[k] = w
+            print(f"  Expanded token embeddings: {src_t.shape[0]} -> {dst_t.shape[0]}", flush=True)
+        elif k in ("sarc_head.weight", "sarc_head.bias") and src_t.shape[0] == 2 and dst_t.shape[0] == 3:
+            w = dst_t.clone()
+            w[:2] = src_t
+            w[2] = src_t[1]  # seed event sarcasm head from contextual sarcasm head
+            new_sd[k] = w
+            print(f"  Expanded {k}: 2 -> 3 (event head seeded from contextual)", flush=True)
+        elif k in ("host_head.weight", "host_head.bias") and src_t.shape[0] == 1 and dst_t.shape[0] == 2:
+            w = dst_t.clone()
+            w[0] = src_t[0]
+            w[1] = src_t[0]  # seed event hostility head from general hostility head
+            new_sd[k] = w
+            print(f"  Expanded {k}: 1 -> 2 (event head seeded from general)", flush=True)
+        else:
+            raise ValueError(f"Incompatible shape for {k}: src={tuple(src_t.shape)} vs dst={tuple(dst_t.shape)}")
+    net.load_state_dict(new_sd, strict=True)
+    # Seed newly added [MODE_EVENT] embedding cleanly if vocab grew
+    if src_sd["bert.embeddings.word_embeddings.weight"].shape[0] < dst_sd["bert.embeddings.word_embeddings.weight"].shape[0]:
+        emb = net.bert.get_input_embeddings().weight.data
+        with torch.no_grad():
+            ev_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
+            seeds = [tok.convert_tokens_to_ids(c) for c in EMOJI_SEED_WORDS[MODE_EVENT_TOKEN]]
+            seeds = [i for i in seeds if i is not None and i != tok.unk_token_id]
+            if ev_id is not None and ev_id != tok.unk_token_id and seeds:
+                emb[ev_id] = emb[seeds].mean(dim=0)
+
+
+def fit_temperature(logits: np.ndarray, y: np.ndarray) -> float:
+    def loss(x):
+        t = float(np.exp(x[0]))
+        scaled = logits / t
+        lse = logsumexp(scaled, axis=1)
+        return float(np.mean(lse - scaled[np.arange(len(y)), y]))
+
+    res = minimize(loss, np.array([0.0]), method="BFGS")
+    return float(np.clip(np.exp(res.x[0]), 0.3, 5.0))
+
+
+def fit_platt(logits: np.ndarray, y: np.ndarray):
+    y = np.asarray(y, dtype=np.float64)
+    z = np.asarray(logits, dtype=np.float64)
+
+    def loss(ab):
+        a, b = ab
+        s = a * z + b
+        nll = np.mean(np.logaddexp(0.0, s) - y * s)
+        reg = 1e-3 * ((a - 1.0) ** 2 + b ** 2)
+        p = expit(s)
+        da = np.mean((p - y) * z) + 2e-3 * (a - 1.0)
+        db = np.mean(p - y) + 2e-3 * b
+        return float(nll + reg), np.array([da, db], dtype=np.float64)
+
+    res = minimize(loss, np.array([1.0, 0.0]), jac=True, method="L-BFGS-B", bounds=[(0.05, 8.0), (-8.0, 8.0)])
+    return [float(res.x[0]), float(res.x[1])]
+
+
+def threshold_for_fpr(probs: np.ndarray, y: np.ndarray, fpr_target: float) -> float:
+    neg = np.sort(probs[y == 0])
+    if len(neg) == 0:
+        return 0.5
+    # Choose threshold so at most fpr_target fraction of negatives are >= threshold
+    k = int(math.floor(fpr_target * len(neg)))
+    if k <= 0:
+        return float(min(0.99, neg[-1] + 1e-4))
+    idx = max(0, len(neg) - k)
+    return float(np.clip(neg[idx], 0.05, 0.98))
+
+
+def max_margin_threshold(probs: np.ndarray, y: np.ndarray, fpr_target: float, min_floor: float = 0.25) -> float:
+    """For high-separation heads (e.g. event), place cutoff in the max-margin valley instead of collapsing to 0.05."""
+    th_fpr = threshold_for_fpr(probs, y, fpr_target)
+    pos = np.sort(probs[y == 1])
+    neg = np.sort(probs[y == 0])
+    if len(pos) > 0 and len(neg) > 0:
+        neg_hi = float(np.quantile(neg, min(0.99, 1.0 - fpr_target)))
+        pos_lo = float(np.quantile(pos, max(0.02, fpr_target)))
+        if pos_lo > neg_hi:
+            mid = 0.5 * (neg_hi + pos_lo)
+            return float(np.clip(max(th_fpr, mid), min_floor, 0.90))
+    return float(np.clip(th_fpr, min_floor, 0.90))
+
+
+def roc_auc_fast(y_true: np.ndarray, scores: np.ndarray) -> float:
+    y = np.asarray(y_true, dtype=np.int64)
+    s = np.asarray(scores, dtype=np.float64)
+    pos = s[y == 1]
+    neg = s[y == 0]
+    if len(pos) == 0 or len(neg) == 0:
+        return 0.5
+    order = np.argsort(s)
+    ranks = np.empty_like(order, dtype=np.float64)
+    # handle ties cleanly
+    sorted_s = s[order]
+    i = 0
+    n = len(s)
+    while i < n:
+        j = i + 1
+        while j < n and sorted_s[j] == sorted_s[i]:
+            j += 1
+        avg_rank = 0.5 * (i + j - 1) + 1.0
+        ranks[order[i:j]] = avg_rank
+        i = j
+    pos_ranks = ranks[y == 1].sum()
+    return float((pos_ranks - len(pos) * (len(pos) + 1) / 2.0) / (len(pos) * len(neg)))
+
+
+@torch.inference_mode()
+def eval_logits(net: GeminiToneNet, packed, device, batch_size: int = 128):
+    net.eval()
+    n = len(packed)
+    emo = np.empty((n, 7), dtype=np.float64)
+    sarc = np.empty((n, net.num_sarc_heads), dtype=np.float64)
+    host = np.empty((n, net.num_host_heads), dtype=np.float64)
+    order = np.argsort([len(x[0]) for x in packed])
+    for start in range(0, n, batch_size):
+        idx = order[start : start + batch_size]
+        bt = collate_packed([packed[i] for i in idx], device)
+        el, sl, hl = net(*bt)
+        emo[idx] = el.cpu().float().numpy()
+        sarc[idx] = sl.cpu().float().numpy()
+        hn = hl.cpu().float().numpy()
+        host[idx] = hn[:, None] if hn.ndim == 1 else hn
+    return emo, sarc, host
+
+
+def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True):
+    return pack_batch_inputs(
+        tok,
+        [r.reply for r in rows],
+        [r.previous for r in rows],
+        [r.earlier for r in rows],
+        max_len=max_len,
+        keep_emoji_tokens=keep_emoji_tokens,
+        is_event=[r.source == "event_synth" for r in rows],
+    )
+
+
+def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN):
+    """Strip emojis on Comment1000 (where Douyin 😊 correlates with irony), keep everywhere else."""
+    out = [None] * len(rows)
+    keep_idx = [i for i, r in enumerate(rows) if r.source != "comment1000"]
+    strip_idx = [i for i, r in enumerate(rows) if r.source == "comment1000"]
+    if keep_idx:
+        p = pack_rows(tok, [rows[i] for i in keep_idx], max_len=max_len, keep_emoji_tokens=True)
+        for idx, item in zip(keep_idx, p):
+            out[idx] = item
+    if strip_idx:
+        p = pack_rows(tok, [rows[i] for i in strip_idx], max_len=max_len, keep_emoji_tokens=False)
+        for idx, item in zip(strip_idx, p):
+            out[idx] = item
+    return out
+
+
+def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
+    # columns: [0:emotion, 1:sarc_standalone, 2:sarc_context, 3:sarc_event, 4:host_general, 5:host_event]
+    y = np.full((len(rows), 6), -1, dtype=np.int64)
+    masked_joy = 0
+    for i, r in enumerate(rows):
+        if mask_cmma_sarc_joy and r.source == "cmma" and r.sarcasm == 1 and r.emotion == 1:
+            y[i, 0] = -1
+            masked_joy += 1
+        else:
+            y[i, 0] = r.emotion
+        if r.source == "event_synth":
+            if r.sarcasm >= 0:
+                y[i, 3] = r.sarcasm
+            if r.hostility >= 0:
+                y[i, 5] = r.hostility
+        else:
+            if r.sarcasm >= 0:
+                if r.previous.strip():
+                    y[i, 2] = r.sarcasm
+                else:
+                    y[i, 1] = r.sarcasm
+            y[i, 4] = r.hostility
+    if mask_cmma_sarc_joy and masked_joy:
+        print(f"  Masked {masked_joy} CMMA sarcasm=1 & emotion=joy training labels", flush=True)
+    return y
+
+
+def load_all_corpora(*, use_synth_v3: bool = False, use_synth_v4: bool = False, with_event: bool = False):
+    raw = Path("data/raw")
+    wb = weibo()
+    sp = split_data(raw, include_test=True)
+    cm_train = [r for r in sp["train"] if r.source == "cmma"]
+    cm_select = [r for r in sp["select"] if r.source == "cmma"]
+    cm_cal = [r for r in sp["cal"] if r.source == "cmma"]
+    tx_train = [r for r in sp["train"] if r.source == "toxicn"]
+    tx_select = [r for r in sp["select"] if r.source == "toxicn"]
+    tx_cal = [r for r in sp["cal"] if r.source == "toxicn"]
+
+    ts_train = topic_data(raw / "to-sarcasm-train.json")
+    ts_dev = topic_data(raw / "to-sarcasm-dev.json")
+    ci_train = ciron(raw / "ciron-train.tsv")
+    ci_dev = ciron(raw / "ciron-dev.tsv")
+
+    ccac_splits, _ = ccac_dataset()
+    ccac_train = [
+        Row(title, rev, -1, y, -1, "ccac", str(tid), f"ccac_{i}")
+        for i, (tid, title, rev, y) in enumerate(ccac_splits["train"])
+    ]
+    ccac_select = [
+        Row(title, rev, -1, y, -1, "ccac", str(tid), f"ccac_s_{i}")
+        for i, (tid, title, rev, y) in enumerate(ccac_splits["select"])
+    ]
+    ccac_cal = [
+        Row(title, rev, -1, y, -1, "ccac", str(tid), f"ccac_c_{i}")
+        for i, (tid, title, rev, y) in enumerate(ccac_splits["cal"])
+    ]
+
+    c_pools = pools()
+    c1000_train = [Row("", t, -1, y, -1, "comment1000", f"c1k_{i}", f"c1k_{i}") for i, (t, y) in enumerate(c_pools["train"])]
+    c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
+    c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
+
+    if use_synth_v4:
+        contrastive = build_yanwai_v2_rows()
+    elif use_synth_v3:
+        contrastive = build_v3_contrastive_rows()
+    else:
+        contrastive = build_contrastive_rows()
+
+    # Anti-leakage check against all natural test splits
+    test_replies = set()
+    for r in wb["test"] + sp["test"] + topic_data(raw / "to-sarcasm-test.json") + ciron(raw / "ciron-test.tsv"):
+        test_replies.add(norm(r.reply))
+    for _, _, rev, _ in ccac_splits["test"]:
+        test_replies.add(norm(rev))
+    for t, _ in comments("1000_for_test.csv"):
+        test_replies.add(norm(t))
+
+    leaks = [r.reply for r in contrastive if norm(r.reply) in test_replies]
+    if leaks:
+        raise ValueError(f"Contrastive leakage detected against natural test splits: {leaks[:3]}")
+
+    out = {
+        "train": {
+            "nlpcc": wb["train"],
+            "cmma": cm_train,
+            "toxicn": tx_train,
+            "ccac": ccac_train,
+            "tosarcasm": ts_train,
+            "ciron": ci_train,
+            "comment1000": c1000_train,
+            "contrastive": contrastive,
+        },
+        "select": {
+            "nlpcc": wb["dev"],
+            "cmma": cm_select,
+            "toxicn": tx_select,
+            "ccac": ccac_select,
+            "tosarcasm": ts_dev,
+            "ciron": ci_dev,
+            "comment1000": c1000_op,
+        },
+        "cal": {
+            "nlpcc": wb["dev"],
+            "cmma": cm_cal,
+            "toxicn": tx_cal,
+            "ccac": ccac_cal,
+            "tosarcasm": ts_dev,
+            "ciron": ci_dev,
+            "comment1000": c1000_cal,
+            "comment1000_op": c1000_op,
+        },
+    }
+    if with_event:
+        ev_tr, ev_cal = build_event_rows()
+        ev_leaks = [r.reply for r in ev_tr + ev_cal if norm(r.reply) in test_replies]
+        if ev_leaks:
+            raise ValueError(f"Event synthesis leakage detected against natural test splits: {ev_leaks[:3]}")
+        out["train"]["event"] = ev_tr
+        out["select"]["event"] = ev_cal
+        out["cal"]["event"] = ev_cal
+    return out
+
+
+def sample_epoch_indices(
+    train_pools,
+    offsets,
+    rng: np.random.Generator,
+    contrastive_repeats: int = 10,
+    warm_boost_new: bool = False,
+    event_repeats: int = 16,
+):
+    """Balanced multi-source epoch sampling preventing any single corpus or class from drowning others."""
+    idxs = []
+
+    # 1. NLPCC: all non-neutral + 5,500 random neutral
+    nlpcc = train_pools["nlpcc"]
+    off = offsets["nlpcc"]
+    non_neut = [off + i for i, r in enumerate(nlpcc) if r.emotion != 0]
+    neut = [off + i for i, r in enumerate(nlpcc) if r.emotion == 0]
+    chosen_neut = rng.choice(neut, size=min(5500, len(neut)), replace=False).tolist()
+    idxs.extend(non_neut + chosen_neut)
+
+    # 2. CMMA: all 13,788
+    off = offsets["cmma"]
+    idxs.extend(range(off, off + len(train_pools["cmma"])))
+
+    # 3. ToxiCN: all 7,157
+    off = offsets["toxicn"]
+    idxs.extend(range(off, off + len(train_pools["toxicn"])))
+
+    # 4. CCAC: balanced 50/50 (all ~3,424 neg + 3,424 random pos = 6,848)
+    ccac = train_pools["ccac"]
+    off = offsets["ccac"]
+    cc_neg = [off + i for i, r in enumerate(ccac) if r.sarcasm == 0]
+    cc_pos = [off + i for i, r in enumerate(ccac) if r.sarcasm == 1]
+    chosen_pos = rng.choice(cc_pos, size=min(len(cc_neg), len(cc_pos)), replace=False).tolist()
+    idxs.extend(cc_neg + chosen_pos)
+
+    # 5. ToSarcasm: x2 (~5,850) to balance against CCAC and prevent forgetting
+    off = offsets["tosarcasm"]
+    ts_range = list(range(off, off + len(train_pools["tosarcasm"])))
+    idxs.extend(ts_range * 2)
+
+    # 6. CIRON: all 774 pos + 3,226 random neg = 4,000
+    ciron_rs = train_pools["ciron"]
+    off = offsets["ciron"]
+    ci_pos = [off + i for i, r in enumerate(ciron_rs) if r.sarcasm == 1]
+    ci_neg = [off + i for i, r in enumerate(ciron_rs) if r.sarcasm == 0]
+    idxs.extend(ci_pos + rng.choice(ci_neg, size=min(3226, len(ci_neg)), replace=False).tolist())
+
+    # 7. Comment1000: x2 (~6,420)
+    off = offsets["comment1000"]
+    c1_range = list(range(off, off + len(train_pools["comment1000"])))
+    idxs.extend(c1_range * 2)
+
+    # 8. Contrastive curriculum
+    off = offsets["contrastive"]
+    con_rows = train_pools["contrastive"]
+    if "event" in train_pools and warm_boost_new:
+        # Warm-starting with event mode: gently refresh old contrastive rows, boost newly added comfort_warm rows
+        has_comfort = any(r.subtype == "comfort_warm" for r in con_rows)
+        for i, r in enumerate(con_rows):
+            rep = max(12, contrastive_repeats * 5) if (has_comfort and r.subtype == "comfort_warm") else contrastive_repeats
+            idxs.extend([off + i] * rep)
+    elif warm_boost_new:
+        has_v4 = any(r.group.startswith("v4_") for r in con_rows)
+        if has_v4:
+            old_rep = max(2, contrastive_repeats - 3)
+            new_rep = contrastive_repeats + 5
+            for i, r in enumerate(con_rows):
+                rep = new_rep if r.group.startswith("v4_") else old_rep
+                idxs.extend([off + i] * rep)
+        else:
+            new_prefixes = ("c_short_ctx_", "c_long_tail_", "c_earlier_", "c_short_emo_")
+            old_rep = max(6, contrastive_repeats - 4)
+            new_rep = contrastive_repeats + 6
+            for i, r in enumerate(con_rows):
+                rep = new_rep if r.group.startswith(new_prefixes) else old_rep
+                idxs.extend([off + i] * rep)
+    else:
+        con_range = list(range(off, off + len(con_rows)))
+        idxs.extend(con_range * contrastive_repeats)
+
+    # 9. Narrative event curriculum (dedicated [MODE_EVENT] + event heads)
+    if "event" in train_pools:
+        off = offsets["event"]
+        ev_range = list(range(off, off + len(train_pools["event"])))
+        idxs.extend(ev_range * event_repeats)
+
+    return np.asarray(idxs, dtype=np.int64)
+
+
+def run(args):
+    t0 = time.monotonic()
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+
+    device = (
+        args.device
+        if args.device != "auto"
+        else ("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
+    )
+    torch.set_num_threads(6)
+    out_dir = Path(args.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    init_from = getattr(args, "init_from", None)
+    feature_version = int(getattr(args, "feature_version", 1))
+    use_synth_v3 = bool(getattr(args, "synth_v3", False))
+    use_synth_v4 = bool(getattr(args, "synth_v4", False))
+    with_event = bool(getattr(args, "with_event", False))
+    event_repeats = int(getattr(args, "event_repeats", 16))
+    bce_smooth = float(getattr(args, "bce_smooth", 0.0))
+    if with_event and feature_version < 3:
+        feature_version = 3
+    print(
+        f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
+        f"feat_v={feature_version}, synth_v3={use_synth_v3}, synth_v4={use_synth_v4}, "
+        f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
+        f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
+        flush=True,
+    )
+
+    base_dir = Path(args.base)
+    if init_from:
+        init_dir = Path(init_from)
+        init_meta = json.loads((init_dir / "metadata.json").read_text(encoding="utf-8"))
+        src_fv = int(init_meta.get("feature_version", 1))
+        feature_version = max(feature_version, src_fv)
+        tok = BertTokenizerFast.from_pretrained(str(init_dir))
+        if feature_version >= 3 and MODE_EVENT_TOKEN not in tok.get_vocab():
+            tok.add_special_tokens({"additional_special_tokens": [MODE_EVENT_TOKEN]})
+        cfg = BertConfig.from_json_file(str(init_dir / "config.json"))
+        cfg.vocab_size = len(tok)
+        net = GeminiToneNet(
+            cfg, head_dim=args.head_dim, dropout=args.dropout, feature_version=feature_version
+        )
+        load_warm_weights(net, load_file(str(init_dir / "model.safetensors")), tok)
+        print(f"  Warm-started weights from {init_dir} (src_fv={src_fv} -> feat_v={feature_version})", flush=True)
+    else:
+        tok = BertTokenizerFast.from_pretrained(str(base_dir))
+        sp_toks = SPECIAL_TOKENS_V3 if feature_version >= 3 else SPECIAL_EMOJI_TOKENS
+        tok.add_special_tokens({"additional_special_tokens": sp_toks})
+        cfg = BertConfig.from_json_file(str(base_dir / "config.json"))
+        cfg.vocab_size = len(tok)
+
+        net = GeminiToneNet(
+            cfg, head_dim=args.head_dim, dropout=args.dropout, feature_version=feature_version
+        )
+        pretrained = BertModel.from_pretrained(str(base_dir), add_pooling_layer=False)
+        pretrained.resize_token_embeddings(len(tok))
+        net.bert.load_state_dict(pretrained.state_dict(), strict=True)
+        del pretrained
+        init_special_emoji_embeddings(net, tok)
+    net.to(device)
+
+    corpora = load_all_corpora(
+        use_synth_v3=use_synth_v3, use_synth_v4=use_synth_v4, with_event=with_event
+    )
+    train_pools = corpora["train"]
+    all_train = []
+    offsets = {}
+    for name, rs in train_pools.items():
+        offsets[name] = len(all_train)
+        all_train.extend(rs)
+        print(f"  train/{name:12s}: {len(rs):6d} rows", flush=True)
+
+    print("Tokenizing training & validation pools...", flush=True)
+    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=MAX_LEN)
+    train_y = make_labels_array(all_train, mask_cmma_sarc_joy=True)
+
+    sel_packed = {}
+    sel_y = {}
+    for name, rs in corpora["select"].items():
+        sel_packed[name] = pack_rows(tok, rs, max_len=MAX_LEN, keep_emoji_tokens=(name != "comment1000"))
+        sel_y[name] = make_labels_array(rs, mask_cmma_sarc_joy=False)
+
+    # Emotion class weights computed on sampled pool frequencies
+    rng = np.random.default_rng(args.seed)
+    warm_boost = bool(init_from)
+    sample_idx0 = sample_epoch_indices(
+        train_pools,
+        offsets,
+        rng,
+        args.contrastive_repeats,
+        warm_boost_new=warm_boost,
+        event_repeats=event_repeats,
+    )
+    emo_y0 = train_y[sample_idx0, 0]
+    freq = np.bincount(emo_y0[emo_y0 >= 0], minlength=7).astype(np.float64)
+    ew = torch.tensor((freq.max() / np.maximum(freq, 1.0)) ** 0.35, dtype=torch.float32, device=device)
+    print("Emotion sampled counts:", dict(zip(LABELS, freq.astype(int))), "weights:", np.round(ew.cpu().numpy(), 2), flush=True)
+
+    # Differential LR: embeddings & lower 6 layers < upper 6 layers < heads
+    lower_params, upper_params, head_params = [], [], []
+    for pname, param in net.named_parameters():
+        if not param.requires_grad:
+            continue
+        if pname.startswith("bert."):
+            if any(f"encoder.layer.{i}." in pname for i in range(6, 12)):
+                upper_params.append(param)
+            else:
+                lower_params.append(param)
+        else:
+            head_params.append(param)
+
+    opt = torch.optim.AdamW(
+        [
+            {"params": lower_params, "lr": args.lr * 0.5, "weight_decay": 0.02},
+            {"params": upper_params, "lr": args.lr, "weight_decay": 0.02},
+            {"params": head_params, "lr": args.lr * 5.0, "weight_decay": 0.01},
+        ]
+    )
+
+    steps_per_epoch = int(math.ceil(len(sample_idx0) / args.batch_size))
+    total_steps = args.epochs * steps_per_epoch
+    warm_steps = max(1, int(total_steps * 0.08))
+    print(f"Steps/epoch ~{steps_per_epoch}, total steps ~{total_steps}, warmup={warm_steps}", flush=True)
+
+    pos_sa = torch.tensor([1.5], device=device)
+    pos_ctx = torch.tensor([1.2], device=device)
+    pos_host = torch.tensor([1.8], device=device)
+
+    use_amp = (device == "mps")
+    amp_dtype = torch.bfloat16 if (use_amp and hasattr(torch, "bfloat16")) else torch.float32
+    # Quick probe whether MPS supports bfloat16 autocast cleanly
+    if use_amp:
+        try:
+            with torch.autocast(device_type="mps", dtype=torch.bfloat16):
+                _t = torch.ones((2, 2), device="mps") @ torch.ones((2, 2), device="mps")
+            print("Using MPS bfloat16 autocast", flush=True)
+        except Exception:
+            use_amp = False
+            print("Fallback to MPS fp32", flush=True)
+
+    step = 0
+    best_score = -1.0
+    best_epoch = 0
+    history = []
+
+    for ep in range(1, args.epochs + 1):
+        ep_t0 = time.monotonic()
+        net.train()
+        ep_indices = sample_epoch_indices(
+            train_pools,
+            offsets,
+            rng,
+            args.contrastive_repeats,
+            warm_boost_new=warm_boost,
+            event_repeats=event_repeats,
+        )
+        order = rng.permutation(ep_indices)
+        batches = buckets(train_packed, order, args.batch_size, shuffle=True, rng=rng)
+        running = 0.0
+        for bi, idx in enumerate(batches):
+            step += 1
+            if step <= warm_steps:
+                factor = step / warm_steps
+            else:
+                prog = (step - warm_steps) / max(1, total_steps - warm_steps)
+                factor = 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+            for g, mult in zip(opt.param_groups, (0.5, 1.0, 5.0)):
+                g["lr"] = args.lr * mult * factor
+
+            bt = collate_packed([train_packed[i] for i in idx], device)
+            ty = torch.from_numpy(train_y[idx]).to(device)
+
+            opt.zero_grad(set_to_none=True)
+            if use_amp:
+                with torch.autocast(device_type="mps", dtype=amp_dtype):
+                    el, sl, hl = net(*bt)
+            else:
+                el, sl, hl = net(*bt)
+
+            el = el.float()
+            sl = sl.float()
+            hl = hl.float()
+
+            # 1. Masked emotion loss
+            loss = torch.tensor(0.0, device=device)
+            em_mask = ty[:, 0] >= 0
+            if em_mask.any():
+                em_loss = F.cross_entropy(
+                    el[em_mask], ty[em_mask, 0], weight=ew, label_smoothing=0.03
+                )
+                loss = loss + em_loss
+
+            def _smooth_bin(t):
+                if bce_smooth > 0.0:
+                    return t * (1.0 - 2.0 * bce_smooth) + bce_smooth
+                return t
+
+            # 2. Masked standalone sarcasm loss (logit 0)
+            sa_mask = ty[:, 1] >= 0
+            if sa_mask.any():
+                sa_loss = F.binary_cross_entropy_with_logits(
+                    sl[sa_mask, 0], _smooth_bin(ty[sa_mask, 1].float()), pos_weight=pos_sa
+                )
+                loss = loss + sa_loss
+
+            # 3. Masked contextual sarcasm loss (logit 1)
+            ctx_mask = ty[:, 2] >= 0
+            if ctx_mask.any():
+                ctx_loss = F.binary_cross_entropy_with_logits(
+                    sl[ctx_mask, 1], _smooth_bin(ty[ctx_mask, 2].float()), pos_weight=pos_ctx
+                )
+                loss = loss + ctx_loss
+
+            # 3b. Masked event sarcasm loss (logit 2 in v3+)
+            if net.num_sarc_heads >= 3:
+                ev_sa_mask = ty[:, 3] >= 0
+                if ev_sa_mask.any():
+                    ev_sa_loss = F.binary_cross_entropy_with_logits(
+                        sl[ev_sa_mask, 2], _smooth_bin(ty[ev_sa_mask, 3].float()), pos_weight=pos_ctx
+                    )
+                    loss = loss + 1.2 * ev_sa_loss
+
+            # 4. Masked general hostility loss (logit 0)
+            hl_2d = hl.unsqueeze(-1) if hl.ndim == 1 else hl
+            ho_mask = ty[:, 4] >= 0
+            if ho_mask.any():
+                ho_loss = F.binary_cross_entropy_with_logits(
+                    hl_2d[ho_mask, 0], _smooth_bin(ty[ho_mask, 4].float()), pos_weight=pos_host
+                )
+                loss = loss + 1.2 * ho_loss
+
+            # 4b. Masked event hostility loss (logit 1 in v3+)
+            if net.num_host_heads >= 2:
+                ev_ho_mask = ty[:, 5] >= 0
+                if ev_ho_mask.any():
+                    ev_ho_loss = F.binary_cross_entropy_with_logits(
+                        hl_2d[ev_ho_mask, 1], _smooth_bin(ty[ev_ho_mask, 5].float()), pos_weight=pos_ctx
+                    )
+                    loss = loss + 1.5 * ev_ho_loss
+
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step()
+            running += loss.item()
+
+            if (bi + 1) % 200 == 0 or (bi + 1) == len(batches):
+                print(
+                    f"  ep {ep}/{args.epochs} batch {bi + 1}/{len(batches)} "
+                    f"loss={running / (bi + 1):.3f} elapsed={time.monotonic() - ep_t0:.1f}s",
+                    flush=True,
+                )
+
+        # Evaluate on all 6 held-out natural selection splits
+        metrics = {"epoch": ep, "train_loss": round(running / len(batches), 4)}
+        el_n, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
+        metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
+
+        el_cm, sl_cm, _ = eval_logits(net, sel_packed["cmma"], device)
+        metrics["cmma_emo_f1"] = round(emotion_metrics(sel_y["cmma"][:, 0], el_cm)["macro_f1"], 4)
+        cm_sel_m = sel_y["cmma"][:, 2] >= 0
+        metrics["cmma_sarc_auc"] = round(roc_auc_fast(sel_y["cmma"][cm_sel_m, 2], sl_cm[cm_sel_m, 1]), 4)
+
+        _, sl_cc, _ = eval_logits(net, sel_packed["ccac"], device)
+        metrics["ccac_sarc_auc"] = round(roc_auc_fast(sel_y["ccac"][:, 2], sl_cc[:, 1]), 4)
+
+        _, sl_ts, _ = eval_logits(net, sel_packed["tosarcasm"], device)
+        metrics["tosarc_auc"] = round(roc_auc_fast(sel_y["tosarcasm"][:, 2], sl_ts[:, 1]), 4)
+
+        _, sl_c1, _ = eval_logits(net, sel_packed["comment1000"], device)
+        metrics["c1000_auc"] = round(roc_auc_fast(sel_y["comment1000"][:, 1], sl_c1[:, 0]), 4)
+
+        _, sl_ci, _ = eval_logits(net, sel_packed["ciron"], device)
+        metrics["ciron_auc"] = round(roc_auc_fast(sel_y["ciron"][:, 1], sl_ci[:, 0]), 4)
+
+        _, _, hl_tx = eval_logits(net, sel_packed["toxicn"], device)
+        metrics["toxicn_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 4], hl_tx[:, 0]), 4)
+
+        score_terms = [
+            metrics["nlpcc_emo_f1"],
+            metrics["cmma_emo_f1"],
+            metrics["cmma_sarc_auc"],
+            metrics["ccac_sarc_auc"],
+            metrics["tosarc_auc"],
+            0.5 * (metrics["c1000_auc"] + metrics["ciron_auc"]),
+            metrics["toxicn_auc"],
+        ]
+        if "event" in sel_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
+            _, sl_ev, hl_ev = eval_logits(net, sel_packed["event"], device)
+            metrics["event_sarc_auc"] = round(roc_auc_fast(sel_y["event"][:, 3], sl_ev[:, 2]), 4)
+            metrics["event_host_auc"] = round(roc_auc_fast(sel_y["event"][:, 5], hl_ev[:, 1]), 4)
+            score_terms.append(0.5 * (metrics["event_sarc_auc"] + metrics["event_host_auc"]))
+
+        score = float(np.mean(score_terms))
+        metrics["composite_score"] = round(score, 4)
+        metrics["epoch_seconds"] = round(time.monotonic() - ep_t0, 1)
+        history.append(metrics)
+        print("VALIDATION:", json.dumps(metrics), flush=True)
+
+        if score > best_score:
+            best_score = score
+            best_epoch = ep
+            save_file(
+                {k: v.cpu().contiguous() for k, v in net.state_dict().items()},
+                str(out_dir / "model.safetensors.part"),
+            )
+            (out_dir / "model.safetensors.part").replace(out_dir / "model.safetensors")
+
+    # =========================================================================
+    # POST-HOC CALIBRATION ON HELD-OUT NATURAL CALIBRATION SPLITS
+    # =========================================================================
+    print(f"\nLoading best epoch {best_epoch} (score={best_score:.4f}) for held-out calibration...", flush=True)
+    net.load_state_dict(load_file(str(out_dir / "model.safetensors")), strict=True)
+    net.to(device).eval()
+
+    cal_pools = corpora["cal"]
+    cal_packed = {
+        k: pack_rows(tok, rs, max_len=MAX_LEN, keep_emoji_tokens=(not k.startswith("comment1000")))
+        for k, rs in cal_pools.items()
+    }
+    cal_y = {k: make_labels_array(rs) for k, rs in cal_pools.items()}
+
+    # 1. Emotion temperature on NLPCC dev + CMMA cal
+    el_n, _, _ = eval_logits(net, cal_packed["nlpcc"], device)
+    el_cm, sl_cm, _ = eval_logits(net, cal_packed["cmma"], device)
+    emo_temp = fit_temperature(
+        np.vstack([el_n, el_cm]),
+        np.concatenate([cal_y["nlpcc"][:, 0], cal_y["cmma"][:, 0]]),
+    )
+
+    # 2. Standalone sarcasm Platt (Comment1000 cal) & thresholds (Comment1000 op)
+    _, sl_c1c, _ = eval_logits(net, cal_packed["comment1000"], device)
+    _, sl_c1o, _ = eval_logits(net, cal_packed["comment1000_op"], device)
+    m_c1c = cal_y["comment1000"][:, 1] >= 0
+    m_c1o = cal_y["comment1000_op"][:, 1] >= 0
+    platt_sa = fit_platt(sl_c1c[m_c1c, 0], cal_y["comment1000"][m_c1c, 1])
+    p_c1o = expit(platt_sa[0] * sl_c1o[m_c1o, 0] + platt_sa[1])
+    th_sa = {
+        "conservative": threshold_for_fpr(p_c1o, cal_y["comment1000_op"][m_c1o, 1], 0.025),
+        "balanced": threshold_for_fpr(p_c1o, cal_y["comment1000_op"][m_c1o, 1], 0.06),
+        "sensitive": threshold_for_fpr(p_c1o, cal_y["comment1000_op"][m_c1o, 1], 0.14),
+    }
+
+    # 3. Weibo-irony Platt & thresholds (CIRON dev)
+    _, sl_ci, _ = eval_logits(net, cal_packed["ciron"], device)
+    m_ci = cal_y["ciron"][:, 1] >= 0
+    platt_wb = fit_platt(sl_ci[m_ci, 0], cal_y["ciron"][m_ci, 1])
+    p_ci = expit(platt_wb[0] * sl_ci[m_ci, 0] + platt_wb[1])
+    th_wb = {
+        "conservative": threshold_for_fpr(p_ci, cal_y["ciron"][m_ci, 1], 0.02),
+        "balanced": threshold_for_fpr(p_ci, cal_y["ciron"][m_ci, 1], 0.05),
+        "sensitive": threshold_for_fpr(p_ci, cal_y["ciron"][m_ci, 1], 0.10),
+    }
+
+    # 4. Social sarcasm Platt & thresholds on balanced CCAC cal + ToSarcasm dev + CMMA cal
+    _, sl_ccc, _ = eval_logits(net, cal_packed["ccac"], device)
+    _, sl_tsd, _ = eval_logits(net, cal_packed["tosarcasm"], device)
+    # Subsample CCAC cal to 1,000 balanced rows so ToSarcasm & CMMA aren't drowned
+    cc_cal_y = cal_y["ccac"][:, 2]
+    c_neg_i = np.flatnonzero(cc_cal_y == 0)
+    c_pos_i = np.flatnonzero(cc_cal_y == 1)
+    sub_cc = np.concatenate([
+        rng.choice(c_neg_i, size=min(500, len(c_neg_i)), replace=False),
+        rng.choice(c_pos_i, size=min(500, len(c_pos_i)), replace=False),
+    ])
+    m_tsd = cal_y["tosarcasm"][:, 2] >= 0
+    m_cm = cal_y["cmma"][:, 2] >= 0
+    soc_z = np.concatenate([sl_ccc[sub_cc, 1], sl_tsd[m_tsd, 1], sl_cm[m_cm, 1]])
+    soc_y = np.concatenate([cc_cal_y[sub_cc], cal_y["tosarcasm"][m_tsd, 2], cal_y["cmma"][m_cm, 2]])
+    platt_soc = fit_platt(soc_z, soc_y)
+    p_soc = expit(platt_soc[0] * soc_z + platt_soc[1])
+    th_soc = {
+        "conservative": threshold_for_fpr(p_soc, soc_y, 0.025),
+        "balanced": threshold_for_fpr(p_soc, soc_y, 0.06),
+        "sensitive": threshold_for_fpr(p_soc, soc_y, 0.12),
+    }
+
+    # 5. Dialogue sarcasm Platt & thresholds (CMMA cal, strictly contextual rows)
+    platt_dlg = fit_platt(sl_cm[m_cm, 1], cal_y["cmma"][m_cm, 2])
+    p_dlg = expit(platt_dlg[0] * sl_cm[m_cm, 1] + platt_dlg[1])
+    th_dlg = {
+        "conservative": threshold_for_fpr(p_dlg, cal_y["cmma"][m_cm, 2], 0.03),
+        "balanced": threshold_for_fpr(p_dlg, cal_y["cmma"][m_cm, 2], 0.10),
+        "sensitive": threshold_for_fpr(p_dlg, cal_y["cmma"][m_cm, 2], 0.22),
+    }
+
+    # 6. Hostility Platt (ToxiCN cal) & thresholds (ToxiCN select)
+    _, _, hl_txc = eval_logits(net, cal_packed["toxicn"], device)
+    _, _, hl_txs = eval_logits(net, sel_packed["toxicn"], device)
+    m_txc = cal_y["toxicn"][:, 4] >= 0
+    m_txs = sel_y["toxicn"][:, 4] >= 0
+    platt_host = fit_platt(hl_txc[m_txc, 0], cal_y["toxicn"][m_txc, 4])
+    p_txs = expit(platt_host[0] * hl_txs[m_txs, 0] + platt_host[1])
+    th_host_sa = {
+        "conservative": threshold_for_fpr(p_txs, sel_y["toxicn"][m_txs, 4], 0.02),
+        "balanced": threshold_for_fpr(p_txs, sel_y["toxicn"][m_txs, 4], 0.05),
+        "sensitive": threshold_for_fpr(p_txs, sel_y["toxicn"][m_txs, 4], 0.12),
+    }
+
+    # 7. Event sarcasm & hostility Platt + thresholds on held-out event calibration split
+    platt_ev_sarc = None
+    platt_ev_host = None
+    th_ev_sarc = None
+    th_ev_host = None
+    if "event" in cal_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
+        _, sl_evc, hl_evc = eval_logits(net, cal_packed["event"], device)
+        m_evs = cal_y["event"][:, 3] >= 0
+        m_evh = cal_y["event"][:, 5] >= 0
+        platt_ev_sarc = fit_platt(sl_evc[m_evs, 2], cal_y["event"][m_evs, 3])
+        p_evs = expit(platt_ev_sarc[0] * sl_evc[m_evs, 2] + platt_ev_sarc[1])
+        ev_s_bal = max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.08, min_floor=0.35)
+        ev_s_con = max(ev_s_bal + 0.10, max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.04, min_floor=0.55))
+        ev_s_sen = min(ev_s_bal - 0.10, max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.16, min_floor=0.20))
+        th_ev_sarc = {
+            "conservative": float(np.clip(ev_s_con, 0.25, 0.90)),
+            "balanced": float(ev_s_bal),
+            "sensitive": float(np.clip(ev_s_sen, 0.10, ev_s_bal)),
+        }
+        platt_ev_host = fit_platt(hl_evc[m_evh, 1], cal_y["event"][m_evh, 5])
+        p_evh = expit(platt_ev_host[0] * hl_evc[m_evh, 1] + platt_ev_host[1])
+        ev_h_bal = max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.09, min_floor=0.35)
+        ev_h_con = max(ev_h_bal + 0.08, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.04, min_floor=0.55))
+        ev_h_sen = min(ev_h_bal - 0.15, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.16, min_floor=0.20))
+        th_ev_host = {
+            "conservative": float(np.clip(ev_h_con, 0.25, 0.90)),
+            "balanced": float(ev_h_bal),
+            "sensitive": float(np.clip(ev_h_sen, 0.10, ev_h_bal)),
+        }
+
+    # Save tokenizer, config, metadata, and standalone predict.py
+    tok.save_pretrained(str(out_dir))
+    cfg.save_pretrained(str(out_dir))
+
+    meta = {
+        "architecture": "GeminiToneNet",
+        "feature_version": feature_version,
+        "synth_v3": use_synth_v3,
+        "synth_v4": use_synth_v4,
+        "with_event": with_event,
+        "bce_smooth": bce_smooth,
+        "base": str(base_dir),
+        "init_from": str(init_from) if init_from else None,
+        "labels": list(LABELS),
+        "max_length": MAX_LEN,
+        "head_dim": args.head_dim,
+        "parameters": int(sum(p.numel() for p in net.parameters())),
+        "best_epoch": best_epoch,
+        "best_composite_score": round(best_score, 4),
+        "training_seconds": round(time.monotonic() - t0, 1),
+        "selection_history": history,
+        "default_profiles": {
+            "standalone": "balanced",
+            "social": "balanced",
+            "dialogue": "balanced",
+            "weibo-irony": "balanced",
+        },
+        "default_hostility_profiles": {
+            "standalone": "balanced",
+            "social": "balanced",
+            "dialogue": "balanced",
+            "weibo-irony": "balanced",
+        },
+        "calibration": {
+            "emotion_temperature": emo_temp,
+            "sarcasm": {
+                "standalone": platt_sa,
+                "weibo-irony": platt_wb,
+                "social": platt_soc,
+                "dialogue": platt_dlg,
+            },
+            "hostility": {
+                "standalone": platt_host,
+                "social": platt_host,
+                "dialogue": platt_host,
+                "weibo-irony": platt_host,
+            },
+        },
+        "thresholds": {
+            "sarcasm": {
+                "standalone": th_sa,
+                "weibo-irony": th_wb,
+                "social": th_soc,
+                "dialogue": th_dlg,
+            },
+            "hostility": {
+                "standalone": th_host_sa,
+                "social": th_host_sa,
+                "dialogue": th_host_sa,
+                "weibo-irony": th_host_sa,
+            },
+        },
+    }
+    if platt_ev_sarc is not None and platt_ev_host is not None:
+        meta["default_profiles"]["event"] = "balanced"
+        meta["default_hostility_profiles"]["event"] = "balanced"
+        meta["calibration"]["sarcasm"]["event"] = platt_ev_sarc
+        meta["calibration"]["hostility"]["event"] = platt_ev_host
+        meta["thresholds"]["sarcasm"]["event"] = th_ev_sarc
+        meta["thresholds"]["hostility"]["event"] = th_ev_host
+    write(out_dir / "metadata.json", meta)
+    print("\nSaved GeminiToneNet checkpoint to:", out_dir, flush=True)
+    print("Thresholds:", json.dumps(meta["thresholds"], indent=2), flush=True)
+    print(f"Total training time: {meta['training_seconds']}s", flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--base", default="data/macbert-base")
+    p.add_argument("--init-from", default=None)
+    p.add_argument("--out", default="artifacts/gemini-v1")
+    p.add_argument("--epochs", type=int, default=4)
+    p.add_argument("--batch-size", type=int, default=64)
+    p.add_argument("--lr", type=float, default=3e-5)
+    p.add_argument("--head-dim", type=int, default=384)
+    p.add_argument("--feature-version", type=int, default=2)
+    p.add_argument("--synth-v3", action="store_true")
+    p.add_argument("--synth-v4", action="store_true")
+    p.add_argument("--with-event", action="store_true")
+    p.add_argument("--event-repeats", type=int, default=16)
+    p.add_argument("--bce-smooth", type=float, default=0.0)
+    p.add_argument("--dropout", type=float, default=0.2)
+    p.add_argument("--contrastive-repeats", type=int, default=10)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--device", default="auto")
+    run(p.parse_args())

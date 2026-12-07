@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+*.part
+
+# Downloaded raw datasets & base pretrained encoders
+data/
+
+# Intermediate training runs & experimental artifacts
+runs/
+artifacts/
+releases/
+
+# Large model weight binaries (hosted via GitHub Releases)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.tar.gz
+*.zip

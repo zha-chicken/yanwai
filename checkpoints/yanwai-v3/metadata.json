@@ -1,0 +1,181 @@
+{
+  "name": "yanwai-v3",
+  "display_name": "言外 (Yanwai) v3 (with Event Mode)",
+  "source_run": "artifacts/yanwai-v3",
+  "saved_at": "2026-12-07T18:14:00+08:00",
+  "weights_sha256": "bc5461e85d45219cd27f694edc9a08f33d0fa53f12c131a15d7dc5558c4743eb",
+  "architecture": "GeminiToneNet",
+  "feature_version": 3,
+  "synth_v3": false,
+  "synth_v4": true,
+  "with_event": true,
+  "bce_smooth": 0.02,
+  "base": "data/macbert-base",
+  "init_from": "checkpoints/yanwai-v2",
+  "labels": [
+    "neutral",
+    "joy",
+    "sadness",
+    "anger",
+    "fear",
+    "disgust",
+    "surprise"
+  ],
+  "max_length": 160,
+  "head_dim": 384,
+  "parameters": 109227282,
+  "best_epoch": 1,
+  "best_composite_score": 0.6545,
+  "training_seconds": 1065.7,
+  "selection_history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.7644,
+      "nlpcc_emo_f1": 0.4824,
+      "cmma_emo_f1": 0.2458,
+      "cmma_sarc_auc": 0.5874,
+      "ccac_sarc_auc": 0.7576,
+      "tosarc_auc": 0.7649,
+      "c1000_auc": 0.6304,
+      "ciron_auc": 0.7805,
+      "toxicn_auc": 0.7314,
+      "event_sarc_auc": 0.9488,
+      "event_host_auc": 0.9732,
+      "composite_score": 0.6545,
+      "epoch_seconds": 498.3
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.4341,
+      "nlpcc_emo_f1": 0.4873,
+      "cmma_emo_f1": 0.2418,
+      "cmma_sarc_auc": 0.5919,
+      "ccac_sarc_auc": 0.7404,
+      "tosarc_auc": 0.7609,
+      "c1000_auc": 0.6376,
+      "ciron_auc": 0.7491,
+      "toxicn_auc": 0.7106,
+      "event_sarc_auc": 0.9472,
+      "event_host_auc": 0.9777,
+      "composite_score": 0.6486,
+      "epoch_seconds": 505.2
+    }
+  ],
+  "default_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  },
+  "default_hostility_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  },
+  "calibration": {
+    "emotion_temperature": 1.2129791240314427,
+    "sarcasm": {
+      "standalone": [
+        0.27722697945829333,
+        -0.14673328889762474
+      ],
+      "weibo-irony": [
+        0.4022354355448625,
+        -1.2100621894104322
+      ],
+      "social": [
+        0.5318238695775064,
+        -0.0018236936452700832
+      ],
+      "dialogue": [
+        0.303370641123105,
+        -0.9695351268307902
+      ],
+      "event": [
+        0.7930392105941593,
+        -0.7836803044595669
+      ]
+    },
+    "hostility": {
+      "standalone": [
+        0.3053252285038433,
+        -0.7656119002986198
+      ],
+      "social": [
+        0.3053252285038433,
+        -0.7656119002986198
+      ],
+      "dialogue": [
+        0.3053252285038433,
+        -0.7656119002986198
+      ],
+      "weibo-irony": [
+        0.3053252285038433,
+        -0.7656119002986198
+      ],
+      "event": [
+        1.014782300414178,
+        -0.0837756761945358
+      ]
+    }
+  },
+  "thresholds": {
+    "sarcasm": {
+      "standalone": {
+        "conservative": 0.724589520832382,
+        "balanced": 0.6502970907743616,
+        "sensitive": 0.4620151861641185
+      },
+      "weibo-irony": {
+        "conservative": 0.5648170158102539,
+        "balanced": 0.3605351292475207,
+        "sensitive": 0.10791863244077904
+      },
+      "social": {
+        "conservative": 0.7892454062745713,
+        "balanced": 0.6765013634700026,
+        "sensitive": 0.53075756062349
+      },
+      "dialogue": {
+        "conservative": 0.31865417072876956,
+        "balanced": 0.2265764755870475,
+        "sensitive": 0.17611668882064618
+      },
+      "event": {
+        "conservative": 0.7204557198904535,
+        "balanced": 0.32749273207070284,
+        "sensitive": 0.12210356667662178
+      }
+    },
+    "hostility": {
+      "standalone": {
+        "conservative": 0.5894177508413202,
+        "balanced": 0.42273085677337513,
+        "sensitive": 0.2671004996347377
+      },
+      "social": {
+        "conservative": 0.5894177508413202,
+        "balanced": 0.42273085677337513,
+        "sensitive": 0.2671004996347377
+      },
+      "dialogue": {
+        "conservative": 0.5894177508413202,
+        "balanced": 0.42273085677337513,
+        "sensitive": 0.2671004996347377
+      },
+      "weibo-irony": {
+        "conservative": 0.5894177508413202,
+        "balanced": 0.42273085677337513,
+        "sensitive": 0.2671004996347377
+      },
+      "event": {
+        "conservative": 0.8230716266113351,
+        "balanced": 0.2830819089967284,
+        "sensitive": 0.06614087213145117
+      }
+    }
+  }
+}

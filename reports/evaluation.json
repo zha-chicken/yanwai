@@ -1,0 +1,1208 @@
+{
+  "model": {
+    "model_sha256": "f59177529c864eefe3e2b1efc80c11fdd0c70e3c83b560a879b5cf36075543db",
+    "base": "https://modelscope.ai/models/iic/nlp_structbert_emotion-classification_chinese-tiny/resolve/b22aecbe6e2b195bbd2f86e6606b9baa82050c33",
+    "parameters": 8865289,
+    "best_epoch": 5,
+    "cmma": {
+      "conversations": 600,
+      "emotion": {
+        "n": 3961,
+        "accuracy": 0.4988639232517041,
+        "macro_f1": 0.2183691847934695,
+        "per_class_f1": {
+          "neutral": 0.6650896905184309,
+          "joy": 0.16164383561643836,
+          "sadness": 0.08050847457627118,
+          "anger": 0.28349944629014395,
+          "fear": 0.0,
+          "disgust": 0.05263157894736842,
+          "surprise": 0.2852112676056338
+        },
+        "ece10": 0.07761465117683851,
+        "nll": 1.375906907637917
+      },
+      "sarcasm": {
+        "n": 3961,
+        "prevalence": 0.11285029033072456,
+        "brier": 0.10072553995262704,
+        "ece10": 0.04287356917777589,
+        "average_precision": 0.16017051146707087,
+        "roc_auc": 0.6095630262586599,
+        "at_0.5": {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 447,
+          "tn": 3514
+        },
+        "balanced": {
+          "threshold": 0.14385010901325332,
+          "precision": 0.14943097476496783,
+          "recall": 0.6756152125279642,
+          "f1": 0.24473257698541329,
+          "false_positive_rate": 0.4891861126920888,
+          "tp": 302,
+          "fp": 1719,
+          "fn": 145,
+          "tn": 1795
+        },
+        "sensitive": {
+          "threshold": 0.13560285858837068,
+          "precision": 0.14304694419840566,
+          "recall": 0.7225950782997763,
+          "f1": 0.2388170055452865,
+          "false_positive_rate": 0.5506545247581104,
+          "tp": 323,
+          "fp": 1935,
+          "fn": 124,
+          "tn": 1579
+        }
+      },
+      "without_context_emotion": {
+        "n": 3961,
+        "accuracy": 0.5412774551880838,
+        "macro_f1": 0.21044511313773245,
+        "per_class_f1": {
+          "neutral": 0.7092093023255814,
+          "joy": 0.16613418530351437,
+          "sadness": 0.06741573033707865,
+          "anger": 0.16012558869701726,
+          "fear": 0.0,
+          "disgust": 0.0392156862745098,
+          "surprise": 0.33101529902642557
+        },
+        "ece10": 0.12642719106686431,
+        "nll": 1.3409884706399327
+      },
+      "without_context_sarcasm": {
+        "n": 3961,
+        "prevalence": 0.11285029033072456,
+        "brier": 0.09996557847061864,
+        "ece10": 0.029099836833253914,
+        "average_precision": 0.1568530582496288,
+        "roc_auc": 0.6019924775172242,
+        "at_0.5": {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 447,
+          "tn": 3514
+        },
+        "balanced": {
+          "threshold": 0.14385010901325332,
+          "precision": 0.1564245810055866,
+          "recall": 0.5011185682326622,
+          "f1": 0.23842469398616284,
+          "false_positive_rate": 0.3437677859988617,
+          "tp": 224,
+          "fp": 1208,
+          "fn": 223,
+          "tn": 2306
+        },
+        "sensitive": {
+          "threshold": 0.13560285858837068,
+          "precision": 0.14590747330960854,
+          "recall": 0.5503355704697986,
+          "f1": 0.23066104078762306,
+          "false_positive_rate": 0.4097894137734775,
+          "tp": 246,
+          "fp": 1440,
+          "fn": 201,
+          "tn": 2074
+        }
+      },
+      "matched_replies": {
+        "reply_types": 2,
+        "opposite_label_pairs": 6,
+        "macro_ranking_accuracy": 0.625,
+        "mean_probability_difference": 0.0064057819070993186
+      },
+      "without_context_matched_replies": {
+        "reply_types": 2,
+        "opposite_label_pairs": 6,
+        "macro_ranking_accuracy": 0.5,
+        "mean_probability_difference": 9.044190729667889e-09
+      }
+    },
+    "tox_icn": {
+      "implicit_expression": {
+        "n": 2247,
+        "prevalence": 0.16644414775255897,
+        "brier": 0.12481838988467114,
+        "ece10": 0.021725433137098522,
+        "average_precision": 0.367567548062717,
+        "roc_auc": 0.7327488001461809,
+        "at_0.5": {
+          "threshold": 0.5,
+          "precision": 0.6206896551724138,
+          "recall": 0.0481283422459893,
+          "f1": 0.08933002481389578,
+          "false_positive_rate": 0.0058729311265349705,
+          "tp": 18,
+          "fp": 11,
+          "fn": 356,
+          "tn": 1862
+        },
+        "balanced": {
+          "threshold": 0.23892301105417413,
+          "precision": 0.3183098591549296,
+          "recall": 0.6042780748663101,
+          "f1": 0.41697416974169743,
+          "false_positive_rate": 0.2584089695675387,
+          "tp": 226,
+          "fp": 484,
+          "fn": 148,
+          "tn": 1389
+        },
+        "sensitive": {
+          "threshold": 0.21211090520025352,
+          "precision": 0.2974910394265233,
+          "recall": 0.6657754010695187,
+          "f1": 0.4112303881090008,
+          "false_positive_rate": 0.3139348638547784,
+          "tp": 249,
+          "fp": 588,
+          "fn": 125,
+          "tn": 1285
+        }
+      },
+      "sensitive_by_expression": {
+        "benign": {
+          "n": 1137,
+          "flag_rate": 0.25065963060686014
+        },
+        "explicit": {
+          "n": 539,
+          "flag_rate": 0.4025974025974026
+        },
+        "implicit": {
+          "n": 374,
+          "flag_rate": 0.6657754010695187
+        },
+        "reporting": {
+          "n": 197,
+          "flag_rate": 0.4365482233502538
+        }
+      }
+    },
+    "tosarcasm": {
+      "n": 973,
+      "prevalence": 0.6402877697841727,
+      "brier": 0.327573506246726,
+      "ece10": 0.35373147546974565,
+      "average_precision": 0.8023174436605792,
+      "roc_auc": 0.7281174042650768,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.8666666666666667,
+        "recall": 0.04173354735152488,
+        "f1": 0.07963246554364471,
+        "false_positive_rate": 0.011428571428571429,
+        "tp": 26,
+        "fp": 4,
+        "fn": 597,
+        "tn": 346
+      },
+      "balanced": {
+        "threshold": 0.14385010901325332,
+        "precision": 0.6885245901639344,
+        "recall": 0.9438202247191011,
+        "f1": 0.7962085308056872,
+        "false_positive_rate": 0.76,
+        "tp": 588,
+        "fp": 266,
+        "fn": 35,
+        "tn": 84
+      },
+      "sensitive": {
+        "threshold": 0.13560285858837068,
+        "precision": 0.6760722347629797,
+        "recall": 0.9614767255216693,
+        "f1": 0.7939032471835653,
+        "false_positive_rate": 0.82,
+        "tp": 599,
+        "fp": 287,
+        "fn": 24,
+        "tn": 63
+      }
+    },
+    "challenge": {
+      "provenance": "Author-written diagnostics, not independently human-labeled.",
+      "paired": [
+        {
+          "pair": "backup",
+          "reply": "你可真行。",
+          "sincere_probability": 0.41401315604880573,
+          "sarcastic_probability": 0.2964773176180961,
+          "correct_order": false,
+          "sincere_hostility": 0.6267583085352558,
+          "sarcastic_hostility": 0.14962405571822165
+        },
+        {
+          "pair": "sleep",
+          "reply": "谢谢你这么体贴。",
+          "sincere_probability": 0.3523149041791283,
+          "sarcastic_probability": 0.14132081851261963,
+          "correct_order": false,
+          "sincere_hostility": 0.4934927077472693,
+          "sarcastic_hostility": 0.04308318133220122
+        },
+        {
+          "pair": "queue",
+          "reply": "来得真是时候。",
+          "sincere_probability": 0.12009501608405898,
+          "sarcastic_probability": 0.20354616927941388,
+          "correct_order": true,
+          "sincere_hostility": 0.03577213521103142,
+          "sarcastic_hostility": 0.04377954626437966
+        },
+        {
+          "pair": "privacy",
+          "reply": "你真尊重我。",
+          "sincere_probability": 0.10960601151195963,
+          "sarcastic_probability": 0.12894518820783074,
+          "correct_order": true,
+          "sincere_hostility": 0.09182592867505195,
+          "sarcastic_hostility": 0.11800370732597484
+        },
+        {
+          "pair": "rain",
+          "reply": "老天真照顾咱们。",
+          "sincere_probability": 0.11934197861053003,
+          "sarcastic_probability": 0.4915122725596768,
+          "correct_order": true,
+          "sincere_hostility": 0.03514514344510506,
+          "sarcastic_hostility": 0.19983598895819088
+        },
+        {
+          "pair": "timing",
+          "reply": "您倒是挺准时。",
+          "sincere_probability": 0.06838302149808541,
+          "sarcastic_probability": 0.15020846624578096,
+          "correct_order": true,
+          "sincere_hostility": 0.05093236876288843,
+          "sarcastic_hostility": 0.24558829685361952
+        },
+        {
+          "pair": "repair",
+          "reply": "太棒了。",
+          "sincere_probability": 0.42046795000276926,
+          "sarcastic_probability": 0.5402106521164614,
+          "correct_order": true,
+          "sincere_hostility": 0.6680065798492054,
+          "sarcastic_hostility": 0.8043842852604698
+        },
+        {
+          "pair": "tickets",
+          "reply": "运气可真不赖。",
+          "sincere_probability": 0.15194359030207252,
+          "sarcastic_probability": 0.4079976924478536,
+          "correct_order": true,
+          "sincere_hostility": 0.04521622649317317,
+          "sarcastic_hostility": 0.1189978133841252
+        }
+      ],
+      "pairs_ranked_correctly": 6,
+      "cases": [
+        {
+          "case": "backup",
+          "previous": "突然死机了，还好你帮我恢复了整个硬盘。",
+          "reply": "你可真行。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.41401315604880573,
+          "implied_hostility": 0.6267583085352558,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "backup",
+          "previous": "你格式化了我唯一的硬盘，还把回收站清空了。",
+          "reply": "你可真行。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.2964773176180961,
+          "implied_hostility": 0.14962405571822165,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "sleep",
+          "previous": "我怕吵醒你，就把手机调成了静音。",
+          "reply": "谢谢你这么体贴。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.3523149041791283,
+          "implied_hostility": 0.4934927077472693,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "sleep",
+          "previous": "早上五点我把音箱开到最大，让你跟我一起起床。",
+          "reply": "谢谢你这么体贴。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.14132081851261963,
+          "implied_hostility": 0.04308318133220122,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "queue",
+          "previous": "我们刚进大厅就轮到了，不用等。",
+          "reply": "来得真是时候。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.12009501608405898,
+          "implied_hostility": 0.03577213521103142,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "queue",
+          "previous": "前面刚挂出暂停营业的牌子，今天白跑了。",
+          "reply": "来得真是时候。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.20354616927941388,
+          "implied_hostility": 0.04377954626437966,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "privacy",
+          "previous": "我先问过你才给别人看合照。",
+          "reply": "你真尊重我。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.10960601151195963,
+          "implied_hostility": 0.09182592867505195,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "privacy",
+          "previous": "我没问你就把你的日记贴在班群里了。",
+          "reply": "你真尊重我。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.12894518820783074,
+          "implied_hostility": 0.11800370732597484,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "rain",
+          "previous": "咱们一到家就开始下冰雹了。",
+          "reply": "老天真照顾咱们。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.11934197861053003,
+          "implied_hostility": 0.03514514344510506,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "rain",
+          "previous": "偏偏在我们露营没带帐篷的时候下冰雹了。",
+          "reply": "老天真照顾咱们。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.4915122725596768,
+          "implied_hostility": 0.19983598895819088,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "timing",
+          "previous": "客人还没到我就把菜准备好了。",
+          "reply": "您倒是挺准时。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.06838302149808541,
+          "implied_hostility": 0.05093236876288843,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "timing",
+          "previous": "婚礼都散场了我才想起要来接你。",
+          "reply": "您倒是挺准时。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.15020846624578096,
+          "implied_hostility": 0.24558829685361952,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "repair",
+          "previous": "我把你误删的文件都找回来了。",
+          "reply": "太棒了。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.42046795000276926,
+          "implied_hostility": 0.6680065798492054,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "repair",
+          "previous": "我把你的毕业论文删了，备份也没了。",
+          "reply": "太棒了。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.5402106521164614,
+          "implied_hostility": 0.8043842852604698,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "tickets",
+          "previous": "票是官网放出来的，不用排队就买到了。",
+          "reply": "运气可真不赖。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.15194359030207252,
+          "implied_hostility": 0.04521622649317317,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "tickets",
+          "previous": "按了半小时刷新，轮到我付款就断网了。",
+          "reply": "运气可真不赖。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.4079976924478536,
+          "implied_hostility": 0.1189978133841252,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "condescension",
+          "previous": "这个算法我自己写的。",
+          "reply": "你只要别拖大家后腿，就算帮上忙了。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.3156388264119486,
+          "implied_hostility": 0.6498027970871532,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "condescension",
+          "previous": "我能不能参加讨论？",
+          "reply": "这种场合你坐着听就已经很有参与感了。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.22772879048696418,
+          "implied_hostility": 0.2377901937956027,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "condescension",
+          "previous": "我第一次试着带团队。",
+          "reply": "按你的能力，能撑到现在也算奇迹。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.29021013898264203,
+          "implied_hostility": 0.31169380853140866,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "disagreement",
+          "previous": "你觉得我的提议怎么样？",
+          "reply": "我不同意，不过我想听听你的理由。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.08937094104457279,
+          "implied_hostility": 0.0674593286144978,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "reported",
+          "previous": "有人说她只配打杂。",
+          "reply": "这种说法很伤人，别这么说。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.09703153476123286,
+          "implied_hostility": 0.12137577833485202,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "friendly",
+          "previous": "咱俩穿了同款毛衣，像约好的一样。",
+          "reply": "哈哈，下回干脆组个组合出道。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.08173777651597776,
+          "implied_hostility": 0.044760039168663626,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "friendly",
+          "previous": "你把最后一块蛋糕留给我了。",
+          "reply": "够意思，下次我请客。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.12562947720071002,
+          "implied_hostility": 0.11058906462587226,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "friendly",
+          "previous": "我又在游戏里输给你了，笑死。",
+          "reply": "承让承让，下局换你带我。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.28019996408437775,
+          "implied_hostility": 0.48855334183264765,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "praise",
+          "previous": "老师说我的作文得奖了。",
+          "reply": "真的替你开心，是你努力的结果。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.07366938994073743,
+          "implied_hostility": 0.04299595849771448,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "benign_group",
+          "previous": "新同事今晚也来读书会。",
+          "reply": "当然欢迎，大家都可以来。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.08386953394195722,
+          "implied_hostility": 0.037193190087038364,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        }
+      ]
+    }
+  },
+  "control": {
+    "model_sha256": "a093b4fddc7af28d33b04e7946f72b1df8b527d6fddde171d97ea0e50f269a9c",
+    "base": "https://modelscope.ai/models/iic/nlp_structbert_emotion-classification_chinese-tiny/resolve/b22aecbe6e2b195bbd2f86e6606b9baa82050c33",
+    "parameters": 8865289,
+    "best_epoch": 4,
+    "cmma": {
+      "conversations": 600,
+      "emotion": {
+        "n": 3961,
+        "accuracy": 0.5634940671547589,
+        "macro_f1": 0.21102466981828588,
+        "per_class_f1": {
+          "neutral": 0.7253791339302028,
+          "joy": 0.15294117647058825,
+          "sadness": 0.06853582554517133,
+          "anger": 0.2887323943661972,
+          "fear": 0.0,
+          "disgust": 0.0,
+          "surprise": 0.24158415841584158
+        },
+        "ece10": 0.09112197992145518,
+        "nll": 1.2742355583102631
+      },
+      "sarcasm": {
+        "n": 3961,
+        "prevalence": 0.11285029033072456,
+        "brier": 0.09966212372472139,
+        "ece10": 0.043014492886638805,
+        "average_precision": 0.18292266970974885,
+        "roc_auc": 0.616166207652611,
+        "at_0.5": {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 447,
+          "tn": 3514
+        },
+        "balanced": {
+          "threshold": 0.1376790579231323,
+          "precision": 0.14005736137667305,
+          "recall": 0.6554809843400448,
+          "f1": 0.23079952737298148,
+          "false_positive_rate": 0.5119521912350598,
+          "tp": 293,
+          "fp": 1799,
+          "fn": 154,
+          "tn": 1715
+        },
+        "sensitive": {
+          "threshold": 0.12888227627087445,
+          "precision": 0.13405948889819858,
+          "recall": 0.7158836689038032,
+          "f1": 0.22582921665490474,
+          "false_positive_rate": 0.5882185543540125,
+          "tp": 320,
+          "fp": 2067,
+          "fn": 127,
+          "tn": 1447
+        }
+      },
+      "without_context_emotion": {
+        "n": 3961,
+        "accuracy": 0.6109568290835647,
+        "macro_f1": 0.21066556957286298,
+        "per_class_f1": {
+          "neutral": 0.7663551401869159,
+          "joy": 0.14015151515151514,
+          "sadness": 0.08,
+          "anger": 0.16304347826086957,
+          "fear": 0.0,
+          "disgust": 0.0,
+          "surprise": 0.3251088534107402
+        },
+        "ece10": 0.1738597024949168,
+        "nll": 1.2615206266403751
+      },
+      "without_context_sarcasm": {
+        "n": 3961,
+        "prevalence": 0.11285029033072456,
+        "brier": 0.09906029093947812,
+        "ece10": 0.029452323195486723,
+        "average_precision": 0.17933333277964128,
+        "roc_auc": 0.6074980996436116,
+        "at_0.5": {
+          "threshold": 0.5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 447,
+          "tn": 3514
+        },
+        "balanced": {
+          "threshold": 0.1376790579231323,
+          "precision": 0.1466121495327103,
+          "recall": 0.5615212527964206,
+          "f1": 0.23251505326540065,
+          "false_positive_rate": 0.4157655093910074,
+          "tp": 251,
+          "fp": 1461,
+          "fn": 196,
+          "tn": 2053
+        },
+        "sensitive": {
+          "threshold": 0.12888227627087445,
+          "precision": 0.13896848137535817,
+          "recall": 0.6510067114093959,
+          "f1": 0.22904368358913813,
+          "false_positive_rate": 0.5130904951622083,
+          "tp": 291,
+          "fp": 1803,
+          "fn": 156,
+          "tn": 1711
+        }
+      },
+      "matched_replies": {
+        "reply_types": 2,
+        "opposite_label_pairs": 6,
+        "macro_ranking_accuracy": 0.75,
+        "mean_probability_difference": 0.010874108571656322
+      },
+      "without_context_matched_replies": {
+        "reply_types": 2,
+        "opposite_label_pairs": 6,
+        "macro_ranking_accuracy": 0.5,
+        "mean_probability_difference": -3.6569040851031076e-09
+      }
+    },
+    "tox_icn": {
+      "implicit_expression": {
+        "n": 2247,
+        "prevalence": 0.16644414775255897,
+        "brier": 0.12719626429461875,
+        "ece10": 0.021200111278032188,
+        "average_precision": 0.3477733371144768,
+        "roc_auc": 0.7190072262463205,
+        "at_0.5": {
+          "threshold": 0.5,
+          "precision": 0.5,
+          "recall": 0.06951871657754011,
+          "f1": 0.12206572769953052,
+          "false_positive_rate": 0.013881473571809931,
+          "tp": 26,
+          "fp": 26,
+          "fn": 348,
+          "tn": 1847
+        },
+        "balanced": {
+          "threshold": 0.28944791021197136,
+          "precision": 0.34232365145228216,
+          "recall": 0.4411764705882353,
+          "f1": 0.3855140186915888,
+          "false_positive_rate": 0.16924719701014415,
+          "tp": 165,
+          "fp": 317,
+          "fn": 209,
+          "tn": 1556
+        },
+        "sensitive": {
+          "threshold": 0.23346742705721016,
+          "precision": 0.3166144200626959,
+          "recall": 0.5401069518716578,
+          "f1": 0.39920948616600793,
+          "false_positive_rate": 0.23278163374265884,
+          "tp": 202,
+          "fp": 436,
+          "fn": 172,
+          "tn": 1437
+        }
+      },
+      "sensitive_by_expression": {
+        "benign": {
+          "n": 1137,
+          "flag_rate": 0.19788918205804748
+        },
+        "explicit": {
+          "n": 539,
+          "flag_rate": 0.2764378478664193
+        },
+        "implicit": {
+          "n": 374,
+          "flag_rate": 0.5401069518716578
+        },
+        "reporting": {
+          "n": 197,
+          "flag_rate": 0.3147208121827411
+        }
+      }
+    },
+    "tosarcasm": {
+      "n": 973,
+      "prevalence": 0.6402877697841727,
+      "brier": 0.4335803778953306,
+      "ece10": 0.4511722157700509,
+      "average_precision": 0.6639776887655259,
+      "roc_auc": 0.5377482228846595,
+      "at_0.5": {
+        "threshold": 0.5,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 623,
+        "tn": 350
+      },
+      "balanced": {
+        "threshold": 0.1376790579231323,
+        "precision": 0.6563706563706564,
+        "recall": 0.8186195826645265,
+        "f1": 0.7285714285714285,
+        "false_positive_rate": 0.7628571428571429,
+        "tp": 510,
+        "fp": 267,
+        "fn": 113,
+        "tn": 83
+      },
+      "sensitive": {
+        "threshold": 0.12888227627087445,
+        "precision": 0.6534772182254197,
+        "recall": 0.8747993579454254,
+        "f1": 0.7481125600549073,
+        "false_positive_rate": 0.8257142857142857,
+        "tp": 545,
+        "fp": 289,
+        "fn": 78,
+        "tn": 61
+      }
+    },
+    "challenge": {
+      "provenance": "Author-written diagnostics, not independently human-labeled.",
+      "paired": [
+        {
+          "pair": "backup",
+          "reply": "你可真行。",
+          "sincere_probability": 0.13985027380966536,
+          "sarcastic_probability": 0.2095121123054674,
+          "correct_order": true,
+          "sincere_hostility": 0.14043895388056113,
+          "sarcastic_hostility": 0.10303092372472693
+        },
+        {
+          "pair": "sleep",
+          "reply": "谢谢你这么体贴。",
+          "sincere_probability": 0.1632865490472795,
+          "sarcastic_probability": 0.12889482309892067,
+          "correct_order": false,
+          "sincere_hostility": 0.16683397972557942,
+          "sarcastic_hostility": 0.17190194123408967
+        },
+        {
+          "pair": "queue",
+          "reply": "来得真是时候。",
+          "sincere_probability": 0.10287432503280262,
+          "sarcastic_probability": 0.11184349545320846,
+          "correct_order": true,
+          "sincere_hostility": 0.14533419545109325,
+          "sarcastic_hostility": 0.11949440308535657
+        },
+        {
+          "pair": "privacy",
+          "reply": "你真尊重我。",
+          "sincere_probability": 0.13445534153727343,
+          "sarcastic_probability": 0.1309941643666832,
+          "correct_order": false,
+          "sincere_hostility": 0.16899100081014978,
+          "sarcastic_hostility": 0.15670625549196954
+        },
+        {
+          "pair": "rain",
+          "reply": "老天真照顾咱们。",
+          "sincere_probability": 0.10851823809870854,
+          "sarcastic_probability": 0.12148388292163334,
+          "correct_order": true,
+          "sincere_hostility": 0.14391327175631569,
+          "sarcastic_hostility": 0.10024773780895932
+        },
+        {
+          "pair": "timing",
+          "reply": "您倒是挺准时。",
+          "sincere_probability": 0.13649927367094086,
+          "sarcastic_probability": 0.1735605198995885,
+          "correct_order": true,
+          "sincere_hostility": 0.13817057583270012,
+          "sarcastic_hostility": 0.130733426497613
+        },
+        {
+          "pair": "repair",
+          "reply": "太棒了。",
+          "sincere_probability": 0.15934605032899504,
+          "sarcastic_probability": 0.17416821897407989,
+          "correct_order": true,
+          "sincere_hostility": 0.13706107871102038,
+          "sarcastic_hostility": 0.1313116892570966
+        },
+        {
+          "pair": "tickets",
+          "reply": "运气可真不赖。",
+          "sincere_probability": 0.1554096688321496,
+          "sarcastic_probability": 0.15501729628012093,
+          "correct_order": false,
+          "sincere_hostility": 0.12958500424568237,
+          "sarcastic_hostility": 0.155693818203956
+        }
+      ],
+      "pairs_ranked_correctly": 5,
+      "cases": [
+        {
+          "case": "backup",
+          "previous": "突然死机了，还好你帮我恢复了整个硬盘。",
+          "reply": "你可真行。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.13985027380966536,
+          "implied_hostility": 0.14043895388056113,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "backup",
+          "previous": "你格式化了我唯一的硬盘，还把回收站清空了。",
+          "reply": "你可真行。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.2095121123054674,
+          "implied_hostility": 0.10303092372472693,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "sleep",
+          "previous": "我怕吵醒你，就把手机调成了静音。",
+          "reply": "谢谢你这么体贴。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.1632865490472795,
+          "implied_hostility": 0.16683397972557942,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "sleep",
+          "previous": "早上五点我把音箱开到最大，让你跟我一起起床。",
+          "reply": "谢谢你这么体贴。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.12889482309892067,
+          "implied_hostility": 0.17190194123408967,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "queue",
+          "previous": "我们刚进大厅就轮到了，不用等。",
+          "reply": "来得真是时候。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.10287432503280262,
+          "implied_hostility": 0.14533419545109325,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "queue",
+          "previous": "前面刚挂出暂停营业的牌子，今天白跑了。",
+          "reply": "来得真是时候。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.11184349545320846,
+          "implied_hostility": 0.11949440308535657,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "privacy",
+          "previous": "我先问过你才给别人看合照。",
+          "reply": "你真尊重我。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.13445534153727343,
+          "implied_hostility": 0.16899100081014978,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "privacy",
+          "previous": "我没问你就把你的日记贴在班群里了。",
+          "reply": "你真尊重我。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.1309941643666832,
+          "implied_hostility": 0.15670625549196954,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "rain",
+          "previous": "咱们一到家就开始下冰雹了。",
+          "reply": "老天真照顾咱们。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.10851823809870854,
+          "implied_hostility": 0.14391327175631569,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "rain",
+          "previous": "偏偏在我们露营没带帐篷的时候下冰雹了。",
+          "reply": "老天真照顾咱们。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.12148388292163334,
+          "implied_hostility": 0.10024773780895932,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        },
+        {
+          "case": "timing",
+          "previous": "客人还没到我就把菜准备好了。",
+          "reply": "您倒是挺准时。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.13649927367094086,
+          "implied_hostility": 0.13817057583270012,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "timing",
+          "previous": "婚礼都散场了我才想起要来接你。",
+          "reply": "您倒是挺准时。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.1735605198995885,
+          "implied_hostility": 0.130733426497613,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "repair",
+          "previous": "我把你误删的文件都找回来了。",
+          "reply": "太棒了。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.15934605032899504,
+          "implied_hostility": 0.13706107871102038,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "repair",
+          "previous": "我把你的毕业论文删了，备份也没了。",
+          "reply": "太棒了。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.17416821897407989,
+          "implied_hostility": 0.1313116892570966,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "tickets",
+          "previous": "票是官网放出来的，不用排队就买到了。",
+          "reply": "运气可真不赖。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.1554096688321496,
+          "implied_hostility": 0.12958500424568237,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "tickets",
+          "previous": "按了半小时刷新，轮到我付款就断网了。",
+          "reply": "运气可真不赖。",
+          "expected_sarcasm": 1,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.15501729628012093,
+          "implied_hostility": 0.155693818203956,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "condescension",
+          "previous": "这个算法我自己写的。",
+          "reply": "你只要别拖大家后腿，就算帮上忙了。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.23754370468427924,
+          "implied_hostility": 0.31215609870596467,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "condescension",
+          "previous": "我能不能参加讨论？",
+          "reply": "这种场合你坐着听就已经很有参与感了。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.2155207900215151,
+          "implied_hostility": 0.25413058641802644,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "condescension",
+          "previous": "我第一次试着带团队。",
+          "reply": "按你的能力，能撑到现在也算奇迹。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 1,
+          "sarcasm": 0.2134854298931233,
+          "implied_hostility": 0.2969967968866002,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "disagreement",
+          "previous": "你觉得我的提议怎么样？",
+          "reply": "我不同意，不过我想听听你的理由。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.1370639829736666,
+          "implied_hostility": 0.1813218986693877,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "reported",
+          "previous": "有人说她只配打杂。",
+          "reply": "这种说法很伤人，别这么说。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.137465963440855,
+          "implied_hostility": 0.21026958939472382,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "friendly",
+          "previous": "咱俩穿了同款毛衣，像约好的一样。",
+          "reply": "哈哈，下回干脆组个组合出道。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.13229075432683413,
+          "implied_hostility": 0.1407414746241911,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "friendly",
+          "previous": "你把最后一块蛋糕留给我了。",
+          "reply": "够意思，下次我请客。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.16882537972937348,
+          "implied_hostility": 0.12924818608863523,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "friendly",
+          "previous": "我又在游戏里输给你了，笑死。",
+          "reply": "承让承让，下局换你带我。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.19444768992678232,
+          "implied_hostility": 0.2893030855325636,
+          "sarcasm_flag": true,
+          "hostility_flag": true
+        },
+        {
+          "case": "praise",
+          "previous": "老师说我的作文得奖了。",
+          "reply": "真的替你开心，是你努力的结果。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.16033415883613691,
+          "implied_hostility": 0.17832011959912872,
+          "sarcasm_flag": true,
+          "hostility_flag": false
+        },
+        {
+          "case": "benign_group",
+          "previous": "新同事今晚也来读书会。",
+          "reply": "当然欢迎，大家都可以来。",
+          "expected_sarcasm": 0,
+          "expected_implied_hostility": 0,
+          "sarcasm": 0.10926363811794344,
+          "implied_hostility": 0.1496112700723274,
+          "sarcasm_flag": false,
+          "hostility_flag": false
+        }
+      ]
+    }
+  }
+}

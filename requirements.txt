@@ -1,0 +1,7 @@
+torch>=2.6,<3
+transformers>=4.46,<5
+tokenizers>=0.20,<1
+safetensors>=0.4,<1
+numpy>=1.25,<3
+scipy>=1.11,<2
+requests>=2.25,<3
