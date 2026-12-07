@@ -182,9 +182,11 @@ class GeminiToneNet(nn.Module):
         # v1: cls, r_mean, r_max, c_mean, r*c, |r-c|, has_ctx (6h + 1), 2 sarc, 1 host
         # v2: cls, r_mean, r_max, c_mean, c_max, r*c, r-c (signed!), |r-c|, has_ctx (8h + 1), 2 sarc, 1 host
         # v3: same 8h + 1 pooling + [MODE_EVENT] token + dedicated event heads (3 sarc, 2 host)
+        # v4: v3 + dedicated orthogonal surface_hostile head coupled into host_proj & emo_proj
         in_dim = h * (8 if self.feature_version >= 2 else 6) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 2 if self.feature_version >= 3 else 1
+        self.has_surface_head = self.feature_version >= 4
 
         self.feat_norm = nn.LayerNorm(in_dim)
         self.sarc_proj = nn.Sequential(
@@ -196,8 +198,19 @@ class GeminiToneNet(nn.Module):
         # sarcasm logits: [0]=standalone, [1]=contextual (social/dialogue), ([2]=event in v3+)
         self.sarc_head = nn.Linear(head_dim, self.num_sarc_heads)
 
+        if self.has_surface_head:
+            self.surf_proj = nn.Sequential(
+                nn.Linear(in_dim, head_dim),
+                nn.LayerNorm(head_dim),
+                nn.GELU(),
+                nn.Dropout(dropout),
+            )
+            # surface_hostile logit: explicit/overt verbal hostility across all domains
+            self.surf_head = nn.Linear(head_dim, 1)
+
+        host_in_dim = in_dim + head_dim * (2 if self.has_surface_head else 1)
         self.host_proj = nn.Sequential(
-            nn.Linear(in_dim + head_dim, head_dim),
+            nn.Linear(host_in_dim, head_dim),
             nn.LayerNorm(head_dim),
             nn.GELU(),
             nn.Dropout(dropout),
@@ -205,8 +218,9 @@ class GeminiToneNet(nn.Module):
         # hostility logits: [0]=general implicit hostility, ([1]=event implicit hostility in v3+)
         self.host_head = nn.Linear(head_dim, self.num_host_heads)
 
+        emo_in_dim = in_dim + head_dim * (3 if self.has_surface_head else 2)
         self.emo_proj = nn.Sequential(
-            nn.Linear(in_dim + head_dim * 2, head_dim),
+            nn.Linear(emo_in_dim, head_dim),
             nn.LayerNorm(head_dim),
             nn.GELU(),
             nn.Dropout(dropout),
@@ -259,7 +273,17 @@ class GeminiToneNet(nn.Module):
         base = self.feat_norm(feats)
 
         sarc_h = self.sarc_proj(base)
-        sarc_logits = self.sarc_head(sarc_h)  # [B, 2]
+        sarc_logits = self.sarc_head(sarc_h)  # [B, 2] or [B, 3]
+
+        if self.has_surface_head:
+            surf_h = self.surf_proj(base)
+            surf_logit = self.surf_head(surf_h).squeeze(-1)  # [B]
+            host_h = self.host_proj(torch.cat([base, sarc_h, surf_h], dim=-1))
+            host_logit = self.host_head(host_h)  # [B, 2]
+            emo_h = self.emo_proj(torch.cat([base, sarc_h, host_h, surf_h], dim=-1))
+            emo_logits = self.emo_head(emo_h)  # [B, 7]
+            host_out = host_logit.squeeze(-1) if self.num_host_heads == 1 else host_logit
+            return emo_logits, sarc_logits, host_out, surf_logit
 
         host_h = self.host_proj(torch.cat([base, sarc_h], dim=-1))
         host_logit = self.host_head(host_h)  # [B, 1] or [B, 2]
@@ -299,7 +323,7 @@ class GeminiPredictor:
         return "social"
 
     @torch.inference_mode()
-    def score_batch(self, replies, contexts, domain=None, earlier=None, batch_size=64):
+    def score_batch(self, replies, contexts, domain=None, earlier=None, batch_size=64, return_surface=False):
         n = len(replies)
         if earlier is None:
             earlier = [() for _ in range(n)]
@@ -315,15 +339,22 @@ class GeminiPredictor:
         )
         num_s = self.net.num_sarc_heads
         num_h = self.net.num_host_heads
+        has_surf = self.net.has_surface_head
         emo_all = np.empty((n, 7), dtype=np.float64)
         sarc_all = np.empty((n, num_s), dtype=np.float64)
         host_all = np.empty((n, num_h), dtype=np.float64)
+        surf_all = np.empty((n,), dtype=np.float64) if has_surf else None
 
         order = np.argsort([len(x[0]) for x in packed])
         for start in range(0, n, batch_size):
             idx = order[start : start + batch_size]
             batch_tensors = collate_packed([packed[i] for i in idx], self.device)
-            el, sl, hl = self.net(*batch_tensors)
+            out = self.net(*batch_tensors)
+            if has_surf:
+                el, sl, hl, fl = out
+                surf_all[idx] = fl.cpu().float().numpy()
+            else:
+                el, sl, hl = out
             emo_all[idx] = el.cpu().float().numpy()
             sarc_all[idx] = sl.cpu().float().numpy()
             hn = hl.cpu().float().numpy()
@@ -334,6 +365,8 @@ class GeminiPredictor:
 
         s_probs = np.empty((n,), dtype=np.float64)
         h_probs = np.empty((n,), dtype=np.float64)
+        surf_probs = np.empty((n,), dtype=np.float64) if has_surf else None
+        surf_cal_map = cal.get("surface_hostile") or {}
         for i in range(n):
             d = domains[i]
             if d in ("standalone", "weibo-irony"):
@@ -347,6 +380,11 @@ class GeminiPredictor:
             hc = cal["hostility"].get(d, cal["hostility"]["standalone"])
             s_probs[i] = expit(sarc_all[i, s_idx] * sc[0] + sc[1])
             h_probs[i] = expit(host_all[i, h_idx] * hc[0] + hc[1])
+            if has_surf:
+                fc = surf_cal_map.get(d, surf_cal_map.get("standalone", [1.0, 0.0]))
+                surf_probs[i] = expit(surf_all[i] * fc[0] + fc[1])
+        if return_surface:
+            return e_probs, s_probs, h_probs, surf_probs
         return e_probs, s_probs, h_probs
 
     def predict(
@@ -372,29 +410,52 @@ class GeminiPredictor:
         d = self._domain_for(domain, previous)
         p_sarc = profile or self.meta["default_profiles"].get(d, "balanced")
         p_host = profile or self.meta.get("default_hostility_profiles", {}).get(d, "balanced")
-        e, s, h = self.score_batch(
-            [reply],
-            ["" if previous is None else previous],
-            domain=d,
-            earlier=[() if earlier is None else tuple(earlier)],
-        )
+        has_surf = self.net.has_surface_head and "surface_hostile" in self.meta.get("calibration", {})
+        if has_surf:
+            e, s, h, f = self.score_batch(
+                [reply],
+                ["" if previous is None else previous],
+                domain=d,
+                earlier=[() if earlier is None else tuple(earlier)],
+                return_surface=True,
+            )
+        else:
+            e, s, h = self.score_batch(
+                [reply],
+                ["" if previous is None else previous],
+                domain=d,
+                earlier=[() if earlier is None else tuple(earlier)],
+            )
+            f = None
         s_th_map = self.meta["thresholds"]["sarcasm"].get(d, self.meta["thresholds"]["sarcasm"]["social"])
         h_th_map = self.meta["thresholds"]["hostility"].get(d, self.meta["thresholds"]["hostility"]["standalone"])
         th_s = s_th_map[p_sarc]
         th_h = h_th_map[p_host]
         s_key = "irony" if d == "weibo-irony" else "sarcasm"
-        return {
+        result = {
             "emotions": dict(zip(LABELS, map(float, e[0]))),
             f"{s_key}_probability": float(s[0]),
             "implied_hostility_probability": float(h[0]),
-            "flags": {
-                s_key: bool(s[0] >= th_s),
-                "implied_hostility": bool(h[0] >= th_h),
-            },
-            "profile": profile or "domain-default",
-            "domain": d,
-            "profiles": {
-                s_key: p_sarc,
-                "implied_hostility": p_host,
-            },
         }
+        flags = {
+            s_key: bool(s[0] >= th_s),
+            "implied_hostility": bool(h[0] >= th_h),
+        }
+        profiles = {
+            s_key: p_sarc,
+            "implied_hostility": p_host,
+        }
+        if has_surf and f is not None:
+            p_surf = profile or self.meta.get("default_surface_profiles", {}).get(d, "balanced")
+            f_th_map = self.meta["thresholds"]["surface_hostile"].get(
+                d, self.meta["thresholds"]["surface_hostile"]["standalone"]
+            )
+            th_f = f_th_map[p_surf]
+            result["surface_hostile_probability"] = float(f[0])
+            flags["surface_hostile"] = bool(f[0] >= th_f)
+            profiles["surface_hostile"] = p_surf
+        result["flags"] = flags
+        result["profile"] = profile or "domain-default"
+        result["domain"] = d
+        result["profiles"] = profiles
+        return result

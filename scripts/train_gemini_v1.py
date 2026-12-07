@@ -23,6 +23,7 @@ if __name__ == "__main__":
     p.add_argument("--feature-version", type=int, default=2)
     p.add_argument("--synth-v3", action="store_true")
     p.add_argument("--synth-v4", action="store_true")
+    p.add_argument("--synth-v5", action="store_true")
     p.add_argument("--with-event", action="store_true")
     p.add_argument("--event-repeats", type=int, default=16)
     p.add_argument("--bce-smooth", type=float, default=0.0)

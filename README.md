@@ -108,6 +108,7 @@ res_dlg = pred.predict(
 
 | 存档点 | 架构特性 | 核心升级 | Weights SHA-256 | 说明文档 |
 | :--- | :---: | :--- | :--- | :--- |
+| **`yanwai-v5-pre`** | `feature_version=4` | 新增正交 `surface_hostile`（表层显性恶意）头；6/7 自然测试集历史新高（`ToxiCN` `0.8063` / `0.8989`），修复粗俗反讽与高先验退让语境翻转 | `d767cbdc0e684ef440e8bd1112b2bca1c2a6125dbfd2bc02a5567c7007e768f3` | [README](checkpoints/yanwai-v5-pre/README.md) |
 | **`yanwai-v4`** | `feature_version=3` | 从头统一训练消除漂移 + 高隐蔽机制扩充 + 温情安慰零误报校准 + 单调阈值 | `ed6b01cacf94e94ecf8f06c1a0fb783b8068a9e7f73d56931fc9c4862f1d0113` | [README](checkpoints/yanwai-v4/README.md) |
 | **`yanwai-v3`** | `feature_version=3` | 新增叙事 `event` 模式（`[MODE_EVENT]` + 独立事件反讽/敌意头） | `bc5461e85d45219cd27f694edc9a08f33d0fa53f12c131a15d7dc5558c4743eb` | [README](checkpoints/yanwai-v3/README.md) |
 | **`yanwai-v2`** | `feature_version=2` | 强化双边争执反讽、反讽感谢底层情绪、学历/群体偏见极性对 + `bce_smooth=0.02` | `a69420da2c764e884fb4979703f15fd7410a073f146cef30d10539d6086a79e9` | [README](checkpoints/yanwai-v2/README.md) |

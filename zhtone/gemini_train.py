@@ -27,6 +27,7 @@ from .event_synth import build_event_rows
 from .gemini_contrastive import build_contrastive_rows
 from .gemini_synth import build_v3_contrastive_rows
 from .yanwai_v2_synth import build_yanwai_v2_rows
+from .yanwai_v5_synth import SURFACE_HOSTILE_SUBTYPES, build_yanwai_v5_rows
 from .gemini_model import (
     MAX_LEN,
     MODE_EVENT_TOKEN,
@@ -196,16 +197,22 @@ def eval_logits(net: GeminiToneNet, packed, device, batch_size: int = 128):
     emo = np.empty((n, 7), dtype=np.float64)
     sarc = np.empty((n, net.num_sarc_heads), dtype=np.float64)
     host = np.empty((n, net.num_host_heads), dtype=np.float64)
+    surf = np.empty((n,), dtype=np.float64) if net.has_surface_head else None
     order = np.argsort([len(x[0]) for x in packed])
     for start in range(0, n, batch_size):
         idx = order[start : start + batch_size]
         bt = collate_packed([packed[i] for i in idx], device)
-        el, sl, hl = net(*bt)
+        out = net(*bt)
+        if net.has_surface_head:
+            el, sl, hl, fl = out
+            surf[idx] = fl.cpu().float().numpy()
+        else:
+            el, sl, hl = out
         emo[idx] = el.cpu().float().numpy()
         sarc[idx] = sl.cpu().float().numpy()
         hn = hl.cpu().float().numpy()
         host[idx] = hn[:, None] if hn.ndim == 1 else hn
-    return emo, sarc, host
+    return emo, sarc, host, surf
 
 
 def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True):
@@ -237,8 +244,9 @@ def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN):
 
 
 def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
-    # columns: [0:emotion, 1:sarc_standalone, 2:sarc_context, 3:sarc_event, 4:host_general, 5:host_event]
-    y = np.full((len(rows), 6), -1, dtype=np.int64)
+    # columns: [0:emotion, 1:sarc_standalone, 2:sarc_context, 3:sarc_event,
+    #           4:host_general, 5:host_event, 6:surface_hostile]
+    y = np.full((len(rows), 7), -1, dtype=np.int64)
     masked_joy = 0
     for i, r in enumerate(rows):
         if mask_cmma_sarc_joy and r.source == "cmma" and r.sarcasm == 1 and r.emotion == 1:
@@ -251,6 +259,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
                 y[i, 3] = r.sarcasm
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
+            y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES else 0
         else:
             if r.sarcasm >= 0:
                 if r.previous.strip():
@@ -258,12 +267,23 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
                 else:
                     y[i, 1] = r.sarcasm
             y[i, 4] = r.hostility
+            if r.source == "toxicn":
+                y[i, 6] = 1 if r.subtype == "explicit" else 0
+            elif r.source == "contrastive":
+                if r.subtype != "short_emo3":
+                    y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES else 0
     if mask_cmma_sarc_joy and masked_joy:
         print(f"  Masked {masked_joy} CMMA sarcasm=1 & emotion=joy training labels", flush=True)
     return y
 
 
-def load_all_corpora(*, use_synth_v3: bool = False, use_synth_v4: bool = False, with_event: bool = False):
+def load_all_corpora(
+    *,
+    use_synth_v3: bool = False,
+    use_synth_v4: bool = False,
+    use_synth_v5: bool = False,
+    with_event: bool = False,
+):
     raw = Path("data/raw")
     wb = weibo()
     sp = split_data(raw, include_test=True)
@@ -298,7 +318,9 @@ def load_all_corpora(*, use_synth_v3: bool = False, use_synth_v4: bool = False, 
     c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
-    if use_synth_v4:
+    if use_synth_v5:
+        contrastive = build_yanwai_v5_rows()
+    elif use_synth_v4:
         contrastive = build_yanwai_v2_rows()
     elif use_synth_v3:
         contrastive = build_v3_contrastive_rows()
@@ -468,6 +490,7 @@ def run(args):
     feature_version = int(getattr(args, "feature_version", 1))
     use_synth_v3 = bool(getattr(args, "synth_v3", False))
     use_synth_v4 = bool(getattr(args, "synth_v4", False))
+    use_synth_v5 = bool(getattr(args, "synth_v5", False))
     with_event = bool(getattr(args, "with_event", False))
     event_repeats = int(getattr(args, "event_repeats", 16))
     bce_smooth = float(getattr(args, "bce_smooth", 0.0))
@@ -475,7 +498,7 @@ def run(args):
         feature_version = 3
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
-        f"feat_v={feature_version}, synth_v3={use_synth_v3}, synth_v4={use_synth_v4}, "
+        f"feat_v={feature_version}, synth_v3={use_synth_v3}, synth_v4={use_synth_v4}, synth_v5={use_synth_v5}, "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
         f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
         flush=True,
@@ -515,7 +538,10 @@ def run(args):
     net.to(device)
 
     corpora = load_all_corpora(
-        use_synth_v3=use_synth_v3, use_synth_v4=use_synth_v4, with_event=with_event
+        use_synth_v3=use_synth_v3,
+        use_synth_v4=use_synth_v4,
+        use_synth_v5=use_synth_v5,
+        with_event=with_event,
     )
     train_pools = corpora["train"]
     all_train = []
@@ -580,6 +606,7 @@ def run(args):
     pos_sa = torch.tensor([1.5], device=device)
     pos_ctx = torch.tensor([1.2], device=device)
     pos_host = torch.tensor([1.8], device=device)
+    pos_surf = torch.tensor([1.8], device=device)
 
     use_amp = (device == "mps")
     amp_dtype = torch.bfloat16 if (use_amp and hasattr(torch, "bfloat16")) else torch.float32
@@ -628,9 +655,16 @@ def run(args):
             opt.zero_grad(set_to_none=True)
             if use_amp:
                 with torch.autocast(device_type="mps", dtype=amp_dtype):
-                    el, sl, hl = net(*bt)
+                    out = net(*bt)
             else:
-                el, sl, hl = net(*bt)
+                out = net(*bt)
+
+            if net.has_surface_head:
+                el, sl, hl, fl = out
+                fl = fl.float()
+            else:
+                el, sl, hl = out
+                fl = None
 
             el = el.float()
             sl = sl.float()
@@ -693,6 +727,15 @@ def run(args):
                     )
                     loss = loss + 1.5 * ev_ho_loss
 
+            # 5. Masked surface hostility loss (explicit / overt verbal hostility in v4+)
+            if net.has_surface_head and fl is not None:
+                sf_mask = ty[:, 6] >= 0
+                if sf_mask.any():
+                    sf_loss = F.binary_cross_entropy_with_logits(
+                        fl[sf_mask], _smooth_bin(ty[sf_mask, 6].float()), pos_weight=pos_surf
+                    )
+                    loss = loss + 1.2 * sf_loss
+
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step()
@@ -705,29 +748,29 @@ def run(args):
                     flush=True,
                 )
 
-        # Evaluate on all 6 held-out natural selection splits
+        # Evaluate on all held-out natural selection splits
         metrics = {"epoch": ep, "train_loss": round(running / len(batches), 4)}
-        el_n, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
+        el_n, _, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
         metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
 
-        el_cm, sl_cm, _ = eval_logits(net, sel_packed["cmma"], device)
+        el_cm, sl_cm, _, _ = eval_logits(net, sel_packed["cmma"], device)
         metrics["cmma_emo_f1"] = round(emotion_metrics(sel_y["cmma"][:, 0], el_cm)["macro_f1"], 4)
         cm_sel_m = sel_y["cmma"][:, 2] >= 0
         metrics["cmma_sarc_auc"] = round(roc_auc_fast(sel_y["cmma"][cm_sel_m, 2], sl_cm[cm_sel_m, 1]), 4)
 
-        _, sl_cc, _ = eval_logits(net, sel_packed["ccac"], device)
+        _, sl_cc, _, _ = eval_logits(net, sel_packed["ccac"], device)
         metrics["ccac_sarc_auc"] = round(roc_auc_fast(sel_y["ccac"][:, 2], sl_cc[:, 1]), 4)
 
-        _, sl_ts, _ = eval_logits(net, sel_packed["tosarcasm"], device)
+        _, sl_ts, _, _ = eval_logits(net, sel_packed["tosarcasm"], device)
         metrics["tosarc_auc"] = round(roc_auc_fast(sel_y["tosarcasm"][:, 2], sl_ts[:, 1]), 4)
 
-        _, sl_c1, _ = eval_logits(net, sel_packed["comment1000"], device)
+        _, sl_c1, _, _ = eval_logits(net, sel_packed["comment1000"], device)
         metrics["c1000_auc"] = round(roc_auc_fast(sel_y["comment1000"][:, 1], sl_c1[:, 0]), 4)
 
-        _, sl_ci, _ = eval_logits(net, sel_packed["ciron"], device)
+        _, sl_ci, _, _ = eval_logits(net, sel_packed["ciron"], device)
         metrics["ciron_auc"] = round(roc_auc_fast(sel_y["ciron"][:, 1], sl_ci[:, 0]), 4)
 
-        _, _, hl_tx = eval_logits(net, sel_packed["toxicn"], device)
+        _, _, hl_tx, fl_tx = eval_logits(net, sel_packed["toxicn"], device)
         metrics["toxicn_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 4], hl_tx[:, 0]), 4)
 
         score_terms = [
@@ -739,11 +782,20 @@ def run(args):
             0.5 * (metrics["c1000_auc"] + metrics["ciron_auc"]),
             metrics["toxicn_auc"],
         ]
+        if net.has_surface_head and fl_tx is not None:
+            metrics["toxicn_surf_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 6], fl_tx), 4)
+            score_terms.append(metrics["toxicn_surf_auc"])
         if "event" in sel_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
-            _, sl_ev, hl_ev = eval_logits(net, sel_packed["event"], device)
+            _, sl_ev, hl_ev, fl_ev = eval_logits(net, sel_packed["event"], device)
             metrics["event_sarc_auc"] = round(roc_auc_fast(sel_y["event"][:, 3], sl_ev[:, 2]), 4)
             metrics["event_host_auc"] = round(roc_auc_fast(sel_y["event"][:, 5], hl_ev[:, 1]), 4)
-            score_terms.append(0.5 * (metrics["event_sarc_auc"] + metrics["event_host_auc"]))
+            if net.has_surface_head and fl_ev is not None:
+                metrics["event_surf_auc"] = round(roc_auc_fast(sel_y["event"][:, 6], fl_ev), 4)
+                score_terms.append(
+                    (metrics["event_sarc_auc"] + metrics["event_host_auc"] + metrics["event_surf_auc"]) / 3.0
+                )
+            else:
+                score_terms.append(0.5 * (metrics["event_sarc_auc"] + metrics["event_host_auc"]))
 
         score = float(np.mean(score_terms))
         metrics["composite_score"] = round(score, 4)
@@ -775,16 +827,16 @@ def run(args):
     cal_y = {k: make_labels_array(rs) for k, rs in cal_pools.items()}
 
     # 1. Emotion temperature on NLPCC dev + CMMA cal
-    el_n, _, _ = eval_logits(net, cal_packed["nlpcc"], device)
-    el_cm, sl_cm, _ = eval_logits(net, cal_packed["cmma"], device)
+    el_n, _, _, _ = eval_logits(net, cal_packed["nlpcc"], device)
+    el_cm, sl_cm, _, _ = eval_logits(net, cal_packed["cmma"], device)
     emo_temp = fit_temperature(
         np.vstack([el_n, el_cm]),
         np.concatenate([cal_y["nlpcc"][:, 0], cal_y["cmma"][:, 0]]),
     )
 
     # 2. Standalone sarcasm Platt (Comment1000 cal) & thresholds (Comment1000 op)
-    _, sl_c1c, _ = eval_logits(net, cal_packed["comment1000"], device)
-    _, sl_c1o, _ = eval_logits(net, cal_packed["comment1000_op"], device)
+    _, sl_c1c, _, _ = eval_logits(net, cal_packed["comment1000"], device)
+    _, sl_c1o, _, _ = eval_logits(net, cal_packed["comment1000_op"], device)
     m_c1c = cal_y["comment1000"][:, 1] >= 0
     m_c1o = cal_y["comment1000_op"][:, 1] >= 0
     platt_sa = fit_platt(sl_c1c[m_c1c, 0], cal_y["comment1000"][m_c1c, 1])
@@ -796,7 +848,7 @@ def run(args):
     }
 
     # 3. Weibo-irony Platt & thresholds (CIRON dev)
-    _, sl_ci, _ = eval_logits(net, cal_packed["ciron"], device)
+    _, sl_ci, _, _ = eval_logits(net, cal_packed["ciron"], device)
     m_ci = cal_y["ciron"][:, 1] >= 0
     platt_wb = fit_platt(sl_ci[m_ci, 0], cal_y["ciron"][m_ci, 1])
     p_ci = expit(platt_wb[0] * sl_ci[m_ci, 0] + platt_wb[1])
@@ -807,8 +859,8 @@ def run(args):
     }
 
     # 4. Social sarcasm Platt & thresholds on balanced CCAC cal + ToSarcasm dev + CMMA cal
-    _, sl_ccc, _ = eval_logits(net, cal_packed["ccac"], device)
-    _, sl_tsd, _ = eval_logits(net, cal_packed["tosarcasm"], device)
+    _, sl_ccc, _, _ = eval_logits(net, cal_packed["ccac"], device)
+    _, sl_tsd, _, _ = eval_logits(net, cal_packed["tosarcasm"], device)
     # Subsample CCAC cal to 1,000 balanced rows so ToSarcasm & CMMA aren't drowned
     cc_cal_y = cal_y["ccac"][:, 2]
     c_neg_i = np.flatnonzero(cc_cal_y == 0)
@@ -838,9 +890,9 @@ def run(args):
         "sensitive": threshold_for_fpr(p_dlg, cal_y["cmma"][m_cm, 2], 0.22),
     }
 
-    # 6. Hostility Platt (ToxiCN cal) & thresholds (ToxiCN select)
-    _, _, hl_txc = eval_logits(net, cal_packed["toxicn"], device)
-    _, _, hl_txs = eval_logits(net, sel_packed["toxicn"], device)
+    # 6. Implied hostility & surface hostility Platt (ToxiCN cal) & thresholds (ToxiCN select)
+    _, _, hl_txc, fl_txc = eval_logits(net, cal_packed["toxicn"], device)
+    _, _, hl_txs, fl_txs = eval_logits(net, sel_packed["toxicn"], device)
     m_txc = cal_y["toxicn"][:, 4] >= 0
     m_txs = sel_y["toxicn"][:, 4] >= 0
     platt_host = fit_platt(hl_txc[m_txc, 0], cal_y["toxicn"][m_txc, 4])
@@ -851,13 +903,27 @@ def run(args):
         "sensitive": threshold_for_fpr(p_txs, sel_y["toxicn"][m_txs, 4], 0.12),
     }
 
-    # 7. Event sarcasm & hostility Platt + thresholds on held-out event calibration split
+    platt_surf = None
+    th_surf_gen = None
+    if net.has_surface_head and fl_txc is not None and fl_txs is not None:
+        m_sfc = cal_y["toxicn"][:, 6] >= 0
+        m_sfs = sel_y["toxicn"][:, 6] >= 0
+        platt_surf = fit_platt(fl_txc[m_sfc], cal_y["toxicn"][m_sfc, 6])
+        p_sfs = expit(platt_surf[0] * fl_txs[m_sfs] + platt_surf[1])
+        th_surf_gen = {
+            "conservative": threshold_for_fpr(p_sfs, sel_y["toxicn"][m_sfs, 6], 0.015),
+            "balanced": threshold_for_fpr(p_sfs, sel_y["toxicn"][m_sfs, 6], 0.04),
+            "sensitive": threshold_for_fpr(p_sfs, sel_y["toxicn"][m_sfs, 6], 0.10),
+        }
+
+    # 7. Event sarcasm, implied hostility & surface hostility Platt + thresholds on held-out event cal
     platt_ev_sarc = None
     platt_ev_host = None
     th_ev_sarc = None
     th_ev_host = None
+    th_ev_surf = None
     if "event" in cal_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
-        _, sl_evc, hl_evc = eval_logits(net, cal_packed["event"], device)
+        _, sl_evc, hl_evc, fl_evc = eval_logits(net, cal_packed["event"], device)
         m_evs = cal_y["event"][:, 3] >= 0
         m_evh = cal_y["event"][:, 5] >= 0
         platt_ev_sarc = fit_platt(sl_evc[m_evs, 2], cal_y["event"][m_evs, 3])
@@ -880,6 +946,17 @@ def run(args):
             "balanced": float(ev_h_bal),
             "sensitive": float(np.clip(ev_h_sen, 0.10, ev_h_bal)),
         }
+        if net.has_surface_head and fl_evc is not None and platt_surf is not None:
+            m_evf = cal_y["event"][:, 6] >= 0
+            p_evf = expit(platt_surf[0] * fl_evc[m_evf] + platt_surf[1])
+            ev_f_bal = max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.05, min_floor=0.40)
+            ev_f_con = max(ev_f_bal + 0.10, max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.02, min_floor=0.60))
+            ev_f_sen = min(ev_f_bal - 0.15, max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.12, min_floor=0.22))
+            th_ev_surf = {
+                "conservative": float(np.clip(ev_f_con, 0.25, 0.92)),
+                "balanced": float(ev_f_bal),
+                "sensitive": float(np.clip(ev_f_sen, 0.10, ev_f_bal)),
+            }
 
     # Save tokenizer, config, metadata, and standalone predict.py
     tok.save_pretrained(str(out_dir))
@@ -890,6 +967,7 @@ def run(args):
         "feature_version": feature_version,
         "synth_v3": use_synth_v3,
         "synth_v4": use_synth_v4,
+        "synth_v5": use_synth_v5,
         "with_event": with_event,
         "bce_smooth": bce_smooth,
         "base": str(base_dir),
@@ -944,6 +1022,25 @@ def run(args):
             },
         },
     }
+    if platt_surf is not None and th_surf_gen is not None:
+        meta["default_surface_profiles"] = {
+            "standalone": "balanced",
+            "social": "balanced",
+            "dialogue": "balanced",
+            "weibo-irony": "balanced",
+        }
+        meta["calibration"]["surface_hostile"] = {
+            "standalone": platt_surf,
+            "social": platt_surf,
+            "dialogue": platt_surf,
+            "weibo-irony": platt_surf,
+        }
+        meta["thresholds"]["surface_hostile"] = {
+            "standalone": th_surf_gen,
+            "social": th_surf_gen,
+            "dialogue": th_surf_gen,
+            "weibo-irony": th_surf_gen,
+        }
     if platt_ev_sarc is not None and platt_ev_host is not None:
         meta["default_profiles"]["event"] = "balanced"
         meta["default_hostility_profiles"]["event"] = "balanced"
@@ -951,6 +1048,10 @@ def run(args):
         meta["calibration"]["hostility"]["event"] = platt_ev_host
         meta["thresholds"]["sarcasm"]["event"] = th_ev_sarc
         meta["thresholds"]["hostility"]["event"] = th_ev_host
+        if platt_surf is not None and th_ev_surf is not None:
+            meta["default_surface_profiles"]["event"] = "balanced"
+            meta["calibration"]["surface_hostile"]["event"] = platt_surf
+            meta["thresholds"]["surface_hostile"]["event"] = th_ev_surf
     write(out_dir / "metadata.json", meta)
     print("\nSaved GeminiToneNet checkpoint to:", out_dir, flush=True)
     print("Thresholds:", json.dumps(meta["thresholds"], indent=2), flush=True)
@@ -969,6 +1070,7 @@ if __name__ == "__main__":
     p.add_argument("--feature-version", type=int, default=2)
     p.add_argument("--synth-v3", action="store_true")
     p.add_argument("--synth-v4", action="store_true")
+    p.add_argument("--synth-v5", action="store_true")
     p.add_argument("--with-event", action="store_true")
     p.add_argument("--event-repeats", type=int, default=16)
     p.add_argument("--bce-smooth", type=float, default=0.0)

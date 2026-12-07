@@ -6,11 +6,13 @@ from pathlib import Path
 
 from .gemini_model import GeminiPredictor
 
-DEFAULT_MODEL = str(Path(__file__).resolve().parents[1] / "checkpoints" / "yanwai-v4")
+DEFAULT_MODEL = str(Path(__file__).resolve().parents[1] / "checkpoints" / "yanwai-v5-pre")
 
 
 def main():
-    p = argparse.ArgumentParser(description="Predict Chinese emotions, sarcasm, and implied hostility.")
+    p = argparse.ArgumentParser(
+        description="Predict Chinese emotions, sarcasm, implied hostility, and surface hostility."
+    )
     p.add_argument("reply", nargs="?", default=None, help="Target Chinese reply, standalone post, or event utterance")
     p.add_argument("--previous", default=None, help="Preceding message or topic title")
     p.add_argument("--context", default=None, help="Narrative background/situation for event mode (auto-selects --domain event)")

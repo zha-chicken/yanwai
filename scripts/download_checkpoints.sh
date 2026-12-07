@@ -2,8 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TAG="${YANWAI_RELEASE_TAG:-yanwai-v4}"
-TARGET="${1:-yanwai-v4}"
+TARGET="${1:-yanwai-v5-pre}"
 GH_BIN="${GH_BIN:-$(command -v gh || echo "$HOME/bin/gh")}"
 
 if [[ ! -x "$GH_BIN" ]]; then
@@ -11,15 +10,24 @@ if [[ ! -x "$GH_BIN" ]]; then
   exit 1
 fi
 
+tag_for() {
+  case "$1" in
+    yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4) echo "yanwai-v4" ;;
+    yanwai-v5-pre) echo "yanwai-v5-pre" ;;
+    yanwai-v5) echo "yanwai-v5" ;;
+    *) return 1 ;;
+  esac
+}
+
 case "$TARGET" in
-  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4)
+  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre)
     TARGETS=("$TARGET")
     ;;
   all)
-    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4)
+    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre)
     ;;
   *)
-    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|all]" >&2
+    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|all]" >&2
     exit 1
     ;;
 esac
@@ -28,14 +36,18 @@ TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
 cd "$ROOT"
-"$GH_BIN" release download "$TAG" -p 'SHA256SUMS.txt' -D "$TMPDIR" --clobber
 
 for name in "${TARGETS[@]}"; do
+  tag="${YANWAI_RELEASE_TAG:-$(tag_for "$name")}"
   archive="${name}.tar.gz"
-  echo "Downloading ${archive} from release ${TAG}..."
-  "$GH_BIN" release download "$TAG" -p "$archive" -D "$TMPDIR" --clobber
+  sums="${TMPDIR}/SHA256SUMS-${tag}.txt"
+  if [[ ! -f "$sums" ]]; then
+    "$GH_BIN" release download "$tag" -p 'SHA256SUMS.txt' -O "$sums" --clobber
+  fi
+  echo "Downloading ${archive} from release ${tag}..."
+  "$GH_BIN" release download "$tag" -p "$archive" -D "$TMPDIR" --clobber
   echo "Verifying SHA-256 for ${archive}..."
-  (cd "$TMPDIR" && grep "  ${archive}\$" SHA256SUMS.txt | shasum -a 256 -c -)
+  (cd "$TMPDIR" && grep "  ${archive}\$" "$sums" | shasum -a 256 -c -)
   echo "Extracting ${archive} into ${ROOT}..."
   tar -xzf "${TMPDIR}/${archive}" -C "$ROOT"
   echo "Ready: ${ROOT}/checkpoints/${name}"
