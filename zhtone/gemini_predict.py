@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .gemini_model import GeminiPredictor
 
-DEFAULT_MODEL = str(Path(__file__).resolve().parents[1] / "checkpoints" / "yanwai-v5-pre")
+DEFAULT_MODEL = str(Path(__file__).resolve().parents[1] / "checkpoints" / "yanwai-v5")
 
 
 def main():

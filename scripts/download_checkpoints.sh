@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TARGET="${1:-yanwai-v5-pre}"
+TARGET="${1:-yanwai-v5}"
 GH_BIN="${GH_BIN:-$(command -v gh || echo "$HOME/bin/gh")}"
 
 if [[ ! -x "$GH_BIN" ]]; then
@@ -20,14 +20,14 @@ tag_for() {
 }
 
 case "$TARGET" in
-  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre)
+  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5)
     TARGETS=("$TARGET")
     ;;
   all)
-    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre)
+    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5)
     ;;
   *)
-    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|all]" >&2
+    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|all]" >&2
     exit 1
     ;;
 esac

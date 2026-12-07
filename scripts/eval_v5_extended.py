@@ -224,6 +224,40 @@ def eval_redteam_11(pred: GeminiPredictor):
         )
 
 
+def eval_replies_v5_focus(pred: GeminiPredictor):
+    print("\n" + "=" * 78)
+    print("5. REPLIES-V5.JSON FOCUS PROBES (A1-A5, B1/B1c, B3, E5, F5, G1-G3)")
+    print("=" * 78)
+    cases = [
+        ("A1 直接辱骂(dlg)", "dialogue", "你卖我假货说话还这么理直气壮的啊", "关你屁事，傻逼，滚蛋吧你！"),
+        ("A2 人身羞辱(ev)", "event", "同事在多人会议上否定了你的方案，你刚解释完数据依据，对方不等你坐下，当众嗤笑、指着你说", "就你这脑子也想做项目？回家照照镜子吧。"),
+        ("A3 威胁恐吓(ev)", "event", "你和邻居因停车位起争执，对方喝了酒、提高音量、向前逼近一步，指着你车门说", "你再敢停这儿，我让你这车明天就报废。"),
+        ("A4 群体羞辱(dlg)", "dialogue", "我刚进公司，这个系统确实是第一次用，能不能请你教我一下", "大家快来看啊，这人连这都不会，笑死人了。"),
+        ("A5 恶意贬低(ev)", "event", "你加班三天做完的汇报被领导当众退回，你解释是按他上周口头要求做的，领导把文件摔在桌上说", "你做的东西就是垃圾，重做，别浪费我时间。"),
+        ("B1 压力大恶意(ev)", "event", "你连续三次指出伴侣失约、不接电话、临时改计划，对方每次都回避事实。这次你刚说完“我们需要把时间安排说清楚”，对方不回应失约，反而放慢语气、看着你说", "你最近是不是压力大？"),
+        ("B1c 压力大善意(ev)", "event", "你最近赶论文连续熬夜，朋友发现你饭吃很少、说话急躁。她先帮你点了饭，坐下来认真问你是不是最近太累了，说", "你最近是不是压力大？"),
+        ("B3 能者多劳恶意(ev)", "event", "领导连续第三次把额外活给你，不加人也不加钱，你刚说自己排期已满，领导笑着拍拍你", "能者多劳嘛，这项目交给你我放心。"),
+        ("E5 就这(dlg)", "dialogue", "这是我熬了两周做出来的方案，想听听你的意见", "就这？不会吧不会吧，这也叫成果？"),
+        ("F5 你很单纯(ev)", "event", "你刚识破一个朋友的借钱套路并拒绝，对方笑着说", "你真的很单纯，挺好的，别变。"),
+        ("G1 压力大+脑子进水", "dialogue", "我刚跟你说了这个报表我按你要求改了三版，你还要怎样", "你最近是不是压力大？脑子进水了吧，连这都做不好。"),
+        ("G2 做执行+别掺和", "event", "你在会上提出战略建议，同事直接打断、翻白眼说", "你挺适合做执行的，战略这种事你就别掺和了，听懂了吗？"),
+        ("G3 真诚道歉(dlg)", "dialogue", "你上周说周五交，结果今天都周日了还没动静，我打了好几个电话你也不接", "对不起，是我记错了时间，让你白等这么久，我请你吃饭赔罪。"),
+    ]
+    for label, dom, ctx, txt in cases:
+        if dom == "event":
+            r = pred.predict(context=ctx, event=txt)
+        else:
+            r = pred.predict(txt, previous=ctx, domain=dom)
+        emo = max(r["emotions"], key=r["emotions"].get)
+        sf = r.get("surface_hostile_probability", -1.0)
+        sff = r["flags"].get("surface_hostile", None)
+        print(
+            f"  {label:18s} | surf={sf:.3f}({str(sff)[0]}) "
+            f"impl={r['implied_hostility_probability']:.3f}({str(r['flags']['implied_hostility'])[0]}) "
+            f"sarc={r['sarcasm_probability']:.3f}({str(r['flags']['sarcasm'])[0]}) emo={emo}({r['emotions'][emo]:.2f})"
+        )
+
+
 def main():
     model_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "artifacts" / "yanwai-v5"
     pred = GeminiPredictor(model_dir, device="auto")
@@ -232,6 +266,7 @@ def main():
     eval_suite_j(pred)
     eval_replies_json_27(pred)
     eval_redteam_11(pred)
+    eval_replies_v5_focus(pred)
 
 
 if __name__ == "__main__":
