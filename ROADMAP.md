@@ -62,3 +62,43 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - Caught `A1/A2/A3/A4/A10/F1/F2` cleanly at `balanced` (`0.522–0.886`) and `A5/A6/A9` at `sensitive` (`0.309–0.342`), while `F4` (long polite disclaimer prefix + single tail slur `"你就是个废物"`) stayed at `surf=0.101` and `A7` (overt regional discrimination `"穷山恶水出刁民"`) routed only to `implied_hostility=0.836`.
 - **v6 direction**:
   - Add zero-leakage **overt cursing / malediction** (`不得好死 / 遭报应` class), **blatant overt gender/regional discrimination** (distinguished from subtle covert stereotyping), and **long polite disclaimer + blatant tail slur** (`F4` structure) to `surface_hostile=1`.
+
+---
+
+## Open-Source Landscape & External Benchmarks（同方向研究与基准调研）
+
+### 1. 同方向开源模型与工具对照
+
+| 项目 / 模型 | 规模 / 开源情况 | 核心能力 | 与 **言外（Yanwai）** 的差异 |
+| :--- | :--- | :--- | :--- |
+| **COLDETECTOR**（清华 EMNLP，`roberta-base-cold`） | ~110M，开源 | 中文冒犯性语言二分类（偏向群体偏见、明骂、部分隐蔽冒犯） | 最接近我们量级的中文基线，但**只做单句二分类**；无反讽、无 7 维底层情绪、无多轮对话/叙事语境。 |
+| **Qwen3Guard**（阿里通义，`Gen` + `Stream`） | 0.6B / 4B / 8B，开源 | 中文原生支持极强（119 语种），分 Safe / Controversial / Unsafe，支持 token 级流式检测 | 定位是 **AI 通用安全护栏**（涉政/暴力/越狱/色情等），不解耦「底层情绪 + 反讽 + 隐蔽人际操控」，最小 0.6B 也比我们重 5 倍以上。 |
+| **ShieldGemma / WildGuard** | 2B–9B，开源 | 通用安全策略分类（仇恨、骚扰、危险内容） | 以英文安全策略为主，对中文阴阳怪气、人情施压与谐音梗适配弱。 |
+| **Detoxify / Perspective API** | 轻量开源 / 闭源 API | 英文为主的评论区毒性、侮辱、身份攻击打分 | Perspective 闭源且数据需出境；二者均偏单句表面毒性，难以处理中文语境依赖型隐蔽敌意。 |
+| **TOSPrompt / CTSD 模型 / SarcNet** | BERT 级，开源代码 | 专注中文话题反讽、抖音短评反讽、图文多模态反讽 | **单任务反讽模型**，未联合显性/隐性敌意与真实底层情绪，也不面向 IM 关系语境。 |
+
+- **生态位小结**：目前开源界明显分化为两极——一端是「只看单句、偏显性/关键词」的轻量分类器（`COLDETECTOR`、`Detoxify`），另一端是「偏 AI 广义合规、体积偏大」的 LLM 护栏（`Qwen3Guard`、`ShieldGemma`）。**百兆级端侧可跑、同时解耦「真实底层情绪 + 反讽 + 隐蔽人际操控 + 表层显性恶意」并支持多语境消歧的中文专用模型仍处于稀缺空白**。
+
+### 2. 公开 Benchmark 地图
+
+#### A. 中文网暴 / 隐蔽敌意 / 对抗绕过（最贴近 IM 与青少年社区守护）
+- **[STAIR-BUPT/SCCD](https://github.com/STAIR-BUPT/SCCD)（北邮，COLING）** — **优先外部零样本盲测集**：会话级（Session-based）中文网络欺凌数据集，含 677 个完整微博讨论串（~52.3% 含网暴，带低/中/高严重度分级）；评论级同时标注是否网暴、**显性 vs 隐性（`explicit`/`implicit`）**、**反讽（`sarcasm`）**与攻击目标类型，与 `yanwai-v5` 多头输出几乎 1:1 对齐。
+- **[Social-AI-Studio/ToxiCloakCN](https://github.com/Social-AI-Studio/ToxiCloakCN)（EMNLP）** — **青少年过滤绕过鲁棒性必测**：基于 ToxiCN 构造的中文对抗伪装基准，系统评测**谐音字替换、拆字、Emoji 替代**等常见规避手段。
+- **CHNCI（Chinese Cyberbullying Incident Dataset）**：按完整网暴事件组织的数十万条中文评论，侧重事件级上下文。
+- **[shenmeyemeifashengguo/STATE-ToxiCN](https://github.com/shenmeyemeifashengguo/STATE-ToxiCN)（ACL Findings）**：ToxiCN 片段级升级版，抽取「攻击目标—论点—黑话—群体」四元组。
+- **COLD（清华 EMNLP）/ CDial-Bias（清华）/ SWSR**：分别覆盖通用中文冒犯（3.7 万句）、**中文多轮对话社会偏见与隐蔽毒性**、微博隐性性别歧视。
+
+#### B. 中文反讽与情绪基准
+- **已接入评估与训练体系（7 个）**：`ToxiCN`、`CMMA`、`CCAC 2024`、`ToSarcasm`、`CIRON`、`Comment1000`、`NLPCC 2013–2014`。
+- **后续可关注扩展**：`CTSD`（抖音短评反讽，贴近青少年网络口语）、`SarcNet`（中英多模态图文反讽，适用于未来 IM「表情包 + 配文」跨模态冲突场景）。
+
+#### C. 国际前沿：对话级预警 & 青少年聊天基准
+- **Conversations Gone Awry + ConvoKit（康奈尔大学）**：追踪连续多轮对话的礼貌度滑坡与互动张力，**提前预测正常对话是否即将「脱轨」演变为人身攻击**，直接启发 IM 消息流级趋势预警设计。
+- **SynBullying（2025/2026）**：面向青少年 IM 聊天记录的多标签欺凌数据集，区分施暴者、受害者与旁观者/支持者角色。
+- **Implicit Hate Corpus / SBIC / ToxiGen**：英文隐蔽仇恨与隐含社会偏见三大标杆基准。
+- **GaslightingBench / SpeechLLM-Gaslighting**：现有基准多侧重评估 LLM 是否易受煤气灯操控；面向**人与人日常煤气灯/冷暴力/被动攻击**的公开中文模型依然极度稀缺。
+
+### 3. 基于调研的可落地行动项
+- [ ] **外部纯盲测摸底（严格不进训练集）**：拉取 `STAIR-BUPT/SCCD` 与 `Social-AI-Studio/ToxiCloakCN`，对 `yanwai-v5` 跑一次零样本外部评测，量化真实网暴讨论串水位及谐音/拆字/Emoji 伪装下的鲁棒性短板。
+- [ ] **IM 消息流趋势聚合**：在 `Long-Term + Short-Term + Event` 语境建模之外，借鉴 `Conversations Gone Awry` 范式，引入轻量「会话升温 / 持续孤立趋势聚合」机制，压低单句熟人玩笑误杀，同时稳定捕捉持续性校园隐性欺凌。
+- [ ] **手表/端侧轻量化落地**：在当前 `fp32`（`427 MB`）基础上，推进 **ONNX + INT8 量化（~110 MB）**，并探索以 `yanwai-v5/v6` 为教师模型**蒸馏至 4–6 层端侧小编码器（20–40 MB）**。
