@@ -14,9 +14,11 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
-## Architecture Exploration: 实时 IM 多尺度语境建模（Next Design Session）
+## Architecture Exploration: 实时 IM 多尺度语境建模（Design Doc + Live Prototype Shipped `2026-12-08`）
 
-接入真实 IM 后，不能只看单条孤立消息，需要系统设计三层语境如何协同输入模型与后端决策：
+> 完整架构设计与数学定义见 [`docs/IM-STREAM-ARCHITECTURE.md`](docs/IM-STREAM-ARCHITECTURE.md)；可运行 4 层流式原型见 [`zhtone/stream_engine.py`](zhtone/stream_engine.py) 与 5 场景实时演示脚本 [`scripts/demo_im_stream.py`](scripts/demo_im_stream.py)。
+
+接入真实 IM 后，不能只看单条孤立消息，需要系统设计四层语境与流式策略如何协同工作：
 
 1. **Long-Term Context（长期关系语境）**
    - 刻画「说话人与接收者一直以来的关系状态」（例如：多年互损的铁哥们 vs 反复排挤嘲笑的同班同学 vs 陌生群友 / 施压长辈）。
