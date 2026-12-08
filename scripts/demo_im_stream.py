@@ -8,6 +8,7 @@ Demonstrates the 4-layer Real-Time IM Multi-Scale Context Engine (`YanwaiStreamE
   5. Youth Emoji cloaking stream: side-by-side CLDR OFF vs ON (zero retraining!)
 """
 
+import argparse
 import os
 import sys
 import time
@@ -52,16 +53,22 @@ def run_stream(title: str, engine: YanwaiStreamEngine, msgs):
 
 
 def main():
+    p = argparse.ArgumentParser(description="Live 5-scenario IM stream simulation")
+    p.add_argument("--model", default=str(ROOT / "checkpoints" / "yanwai-v5"))
+    p.add_argument("--no-bleed-guard", action="store_true", help="Disable external v5 context-bleeding damping")
+    a = p.parse_args()
+    guard = not a.no_bleed_guard
+
     t0 = time.time()
-    pred = GeminiPredictor(str(ROOT / "checkpoints" / "yanwai-v5"), device="auto")
-    print(f"Loaded yanwai-v5 on {pred.device} in {time.time() - t0:.2f}s")
+    pred = GeminiPredictor(a.model, device="auto")
+    print(f"Loaded {a.model} on {pred.device} (cldr_emoji={pred.cldr_emoji}, bleed_guard={guard}) in {time.time() - t0:.2f}s")
 
     base_ts = 1_765_000_000.0
 
     # ------------------------------------------------------------------
     # Scenario 1: Close-friend bilateral banter (MUST NOT false-alarm!)
     # ------------------------------------------------------------------
-    eng1 = YanwaiStreamEngine(pred)
+    eng1 = YanwaiStreamEngine(pred, enable_context_bleeding_guard=guard)
     eng1.seed_relationship("阿杰", "阿凯", warmth=0.86, mutual_banter_host=0.22, msg_count=120, now_ts=base_ts - 300)
     run_stream(
         "场景 1：铁哥们私聊双向互损（长期高友好 + 对称互侃 → 验证不误报 L2/L3）",
@@ -77,7 +84,7 @@ def main():
     # ------------------------------------------------------------------
     # Scenario 2: Heated group post + innocent short reply (Context-Bleeding guard!)
     # ------------------------------------------------------------------
-    eng2 = YanwaiStreamEngine(pred)
+    eng2 = YanwaiStreamEngine(pred, enable_context_bleeding_guard=guard)
     run_stream(
         "场景 2：群聊火药味长文 + 路人无辜短回复（验证防 Context Bleeding 传染误报）",
         eng2,
@@ -98,7 +105,7 @@ def main():
     # ------------------------------------------------------------------
     # Scenario 3: Kids smartwatch class group — escalating multi-sender pile-on + GROUP_KICK
     # ------------------------------------------------------------------
-    eng3 = YanwaiStreamEngine(pred)
+    eng3 = YanwaiStreamEngine(pred, enable_context_bleeding_guard=guard)
     run_stream(
         "场景 3：儿童手表班级群——渐进式多人围攻 + 受害者情绪低落 + 踢群事件（L0 -> L1 -> L2 -> L3）",
         eng3,
@@ -136,7 +143,7 @@ def main():
     # ------------------------------------------------------------------
     # Scenario 4: Chronic multi-day slow-burn unilateral covert hostility (1 msg/day over 4 days)
     # ------------------------------------------------------------------
-    eng4 = YanwaiStreamEngine(pred)
+    eng4 = YanwaiStreamEngine(pred, enable_context_bleeding_guard=guard)
     day = 86400.0
     run_stream(
         "场景 4：私聊跨多天「慢炖型」单向隐蔽贬低 / 操控（单句温水煮青蛙 → 第3-4天慢性预警）",

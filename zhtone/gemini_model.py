@@ -40,19 +40,63 @@ EMOJI_RE = re.compile(
     "|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN, key=len, reverse=True)),
     re.IGNORECASE,
 )
+# v6+ CLDR mode: detach literal `🐶` from `[EMO_DOGE]` (keeping `[狗头]/[doge]/[二哈]/🙃`)
+# so standard Unicode CLDR linearizes `🐶` to `狗脸` instead of forcing playful doge-meme semantics.
+SYMBOL_TO_TOKEN_V6 = {k: v for k, v in SYMBOL_TO_TOKEN.items() if k != "🐶"}
+EMOJI_RE_V6 = re.compile(
+    "|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN_V6, key=len, reverse=True)),
+    re.IGNORECASE,
+)
+
+_CLDR_CACHE = None
 
 
-def normalize_text(text: str, *, keep_emoji_tokens: bool = True) -> str:
-    """General text normalization: preserve known affective symbols as special tokens, strip OOV Unicode."""
+def _get_cldr_emoji():
+    global _CLDR_CACHE
+    if _CLDR_CACHE is None:
+        p = Path(__file__).resolve().parent / "cldr_emoji_zh.json"
+        if p.exists():
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            keys = sorted([k for k in raw.keys() if k.lower() not in SYMBOL_TO_TOKEN_V6], key=len, reverse=True)
+            pat = re.compile("|".join(re.escape(k) for k in keys)) if keys else None
+            _CLDR_CACHE = (raw, pat)
+        else:
+            _CLDR_CACHE = ({}, None)
+    return _CLDR_CACHE
+
+
+def normalize_text(text: str, *, keep_emoji_tokens: bool = True, cldr_emoji: bool = False) -> str:
+    """General text normalization: preserve known affective symbols as special tokens;
+    when `cldr_emoji=True` (v6+), linearize remaining emojis via standard Unicode CLDR zh names
+    and NFKC-normalize enclosed CJK ideographs before stripping unmapped supplementary Unicode.
+    """
     if not isinstance(text, str):
         return ""
     if len(text) > 8000:
         text = text[:4000] + " " + text[-4000:]
 
-    def _replace(m):
-        return f" {SYMBOL_TO_TOKEN[m.group().lower()]} " if keep_emoji_tokens else ""
+    if cldr_emoji and keep_emoji_tokens:
+        sym_map = SYMBOL_TO_TOKEN_V6
+        sym_re = EMOJI_RE_V6
+    else:
+        sym_map = SYMBOL_TO_TOKEN
+        sym_re = EMOJI_RE
 
-    text = EMOJI_RE.sub(_replace, text)
+    def _replace(m):
+        return f" {sym_map[m.group().lower()]} " if keep_emoji_tokens else ""
+
+    text = sym_re.sub(_replace, text)
+
+    if cldr_emoji and keep_emoji_tokens:
+        # Normalize Enclosed Ideographic Supplement (e.g., 🈵 -> 満, 🈶 -> 有, 🈚 -> 無) before stripping
+        text = "".join(
+            unicodedata.normalize("NFKC", ch) if 0x1F200 <= ord(ch) <= 0x1F2FF else ch
+            for ch in text
+        )
+        cldr_map, cldr_re = _get_cldr_emoji()
+        if cldr_re is not None:
+            text = cldr_re.sub(lambda m: cldr_map[m.group()], text)
+
     # Strip unmapped supplementary Unicode (unmapped emojis, Ext-B CJK) & variation selectors so [UNK] never leaks.
     cleaned = []
     for ch in text:
@@ -86,6 +130,7 @@ def pack_batch_inputs(
     max_len: int = MAX_LEN,
     keep_emoji_tokens: bool = True,
     is_event=None,
+    cldr_emoji: bool = False,
 ):
     """Pack (reply/event, previous/context, earlier) with segment IDs and guaranteed tail preservation."""
     n = len(replies)
@@ -101,10 +146,10 @@ def pack_batch_inputs(
     ev_tok_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
     has_ev_tok = ev_tok_id is not None and ev_tok_id != tok.unk_token_id
 
-    r_texts = [normalize_text(r, keep_emoji_tokens=keep_emoji_tokens) or "。" for r in replies]
-    p_texts = [normalize_text(p or "", keep_emoji_tokens=keep_emoji_tokens) for p in contexts]
-    e1_texts = [normalize_text(ts[-1], keep_emoji_tokens=keep_emoji_tokens) if ts else "" for ts in earlier_list]
-    e2_texts = [normalize_text(ts[-2], keep_emoji_tokens=keep_emoji_tokens) if len(ts) > 1 else "" for ts in earlier_list]
+    r_texts = [normalize_text(r, keep_emoji_tokens=keep_emoji_tokens, cldr_emoji=cldr_emoji) or "。" for r in replies]
+    p_texts = [normalize_text(p or "", keep_emoji_tokens=keep_emoji_tokens, cldr_emoji=cldr_emoji) for p in contexts]
+    e1_texts = [normalize_text(ts[-1], keep_emoji_tokens=keep_emoji_tokens, cldr_emoji=cldr_emoji) if ts else "" for ts in earlier_list]
+    e2_texts = [normalize_text(ts[-2], keep_emoji_tokens=keep_emoji_tokens, cldr_emoji=cldr_emoji) if len(ts) > 1 else "" for ts in earlier_list]
 
     def _enc(texts):
         return tok(texts, add_special_tokens=False, verbose=False)["input_ids"]
@@ -314,6 +359,7 @@ class GeminiPredictor:
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()
+        self.cldr_emoji = bool(self.meta.get("cldr_emoji", False))
 
     def _domain_for(self, domain, previous):
         if domain is not None:
@@ -336,6 +382,7 @@ class GeminiPredictor:
             earlier,
             max_len=self.meta["max_length"],
             is_event=ev_flags,
+            cldr_emoji=self.cldr_emoji,
         )
         num_s = self.net.num_sarc_heads
         num_h = self.net.num_host_heads

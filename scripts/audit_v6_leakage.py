@@ -1,0 +1,110 @@
+"""Strict zero-leakage and preprocessing audit for Yanwai v6 before training."""
+
+import csv
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+os.chdir(ROOT)
+sys.path.insert(0, str(ROOT))
+
+import numpy as np
+from zhtone.data import ciron, norm, split_data, topic_data
+from zhtone.encoder_trial import dataset as ccac_dataset
+from zhtone.event_synth import build_event_rows
+from zhtone.gemini_model import normalize_text
+from zhtone.homophone_aug import MandarinHomophoneAugmenter
+from zhtone.phrase_train import comments
+from zhtone.revision_train import weibo
+from zhtone.yanwai_v6_synth import build_yanwai_v6_rows
+
+
+def main():
+    v6_rows = build_yanwai_v6_rows()
+    ev_tr, ev_cal = build_event_rows(include_v6=True)
+    all_synth = v6_rows + ev_tr + ev_cal
+    v6_only = [r for r in all_synth if r.group.startswith(("v6_", "ev_v6_"))]
+    print(f"yanwai_v6_synth={len(v6_rows)} | event_v6 train={len(ev_tr)} cal={len(ev_cal)} | new_v6_only={len(v6_only)}")
+
+    # 1. All 7 natural test splits
+    raw = ROOT / "data" / "raw"
+    wb = weibo()
+    sp = split_data(raw, include_test=True)
+    ccac_splits, _ = ccac_dataset()
+    nat_test = {
+        norm(r.reply)
+        for r in wb["test"] + sp["test"] + topic_data(raw / "to-sarcasm-test.json") + ciron(raw / "ciron-test.tsv")
+    }
+    nat_test |= {norm(rev) for _, _, rev, _ in ccac_splits["test"]}
+    nat_test |= {norm(t) for t, _ in comments("1000_for_test.csv")}
+    nat_hits = [r.reply for r in all_synth if norm(r.reply) in nat_test]
+    print(f"1. Overlap vs ALL 7 natural test splits: {len(nat_hits)} {nat_hits[:3]}")
+
+    # 2. SCCD comments (>= 5 chars to ignore generic 2-4 char fillers like '确实如此' / '支持维权' if any)
+    with open(ROOT / "data/external_eval/SCCD/comments.csv", encoding="utf-8-sig") as f:
+        sccd_all = {norm(row["comment_content"]) for row in csv.DictReader(f)}
+    sccd_5 = {s for s in sccd_all if len(s) >= 5}
+    sccd_exact = [r.reply for r in v6_only if norm(r.reply) in sccd_all]
+    sccd_long = [r.reply for r in v6_only if norm(r.reply) in sccd_5]
+    print(f"2. New v6 overlap vs SCCD (all / >=5 chars): {len(sccd_exact)} / {len(sccd_long)} {sccd_exact[:6]}")
+
+    # 3. ToxiCloakCN strictly gradient-unseen slice (all 5 variants)
+    split_map = {norm(r.reply): s for s, rs in sp.items() for r in rs}
+    cloak_dir = ROOT / "data/external_eval/ToxiCloakCN/Datasets"
+    with open(cloak_dir / "base_data.tsv", encoding="utf-8-sig") as f:
+        cb = list(csv.DictReader(f, delimiter="\t"))
+    unseen_idx = [i for i, r in enumerate(cb) if split_map.get(norm(r["content"])) != "train"]
+    cloak_unseen = set()
+    for rel in [
+        "base_data.tsv",
+        "Only_Keywords/homo_keyword.csv",
+        "Full_Perturbation/homo_full.tsv",
+        "Only_Keywords/emoji_keyword.csv",
+        "Full_Perturbation/emoji_full.tsv",
+    ]:
+        delim = "\t" if rel.endswith(".tsv") else ","
+        with open(cloak_dir / rel, encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f, delimiter=delim))
+        for i in unseen_idx:
+            t = rows[i].get("content", rows[i].get("text", ""))
+            if len(norm(t)) >= 4:
+                cloak_unseen.add(norm(t))
+    cloak_hits = [r.reply for r in v6_only if norm(r.reply) in cloak_unseen]
+    print(f"3. New v6 overlap vs ToxiCloakCN unseen slice: {len(cloak_hits)} {cloak_hits[:3]}")
+
+    # 4. Blind hash check vs /Users/benjamin/replies-v5-proper.json & replies.json
+    for p_user in [Path("/Users/benjamin/replies-v5-proper.json"), Path("/Users/benjamin/replies.json")]:
+        if p_user.exists():
+            raw_txt = p_user.read_text(encoding="utf-8", errors="ignore")
+            u_texts = {norm(m) for m in re.findall(r"\"([^\"]{5,})\"", raw_txt)}
+            hits = sum(1 for r in v6_only if norm(r.reply) in u_texts)
+            print(f"4. New v6 blind hash overlap vs {p_user.name}: {hits}")
+
+    # 5. Demo script & Suite H/I/J overlap check
+    for script_name in ["demo_im_stream.py", "eval_suite_h_events.py", "eval_suite_i_covert.py", "eval_v5_extended.py"]:
+        sp_path = ROOT / "scripts" / script_name
+        if sp_path.exists():
+            txt = sp_path.read_text(encoding="utf-8")
+            qs = {norm(m) for m in re.findall(r"\"([^\"]{6,})\"", txt)}
+            hits = [r.reply for r in v6_only if norm(r.reply) in qs]
+            print(f"5. New v6 overlap vs {script_name}: {len(hits)} {hits[:3]}")
+
+    # 6. CLDR normalize_text verification
+    print("\n6. CLDR normalize_text spot checks:")
+    for s in ["这个就是一个🐶", "有些幕🔪真的是", "你这个🈵分", "菜得我都笑出声了[狗头]", "追星加👩👊，吐了"]:
+        print(f"  {s!r} -> v5={normalize_text(s, cldr_emoji=False)!r} | v6={normalize_text(s, cldr_emoji=True)!r}")
+
+    # 7. Homophone augmenter verification
+    aug = MandarinHomophoneAugmenter(ROOT / "data/pinyin.txt", raw)
+    rng = np.random.default_rng(42)
+    tx_tr = [r for r in sp["train"] if r.source == "toxicn"]
+    print(f"\n7. Homophone augmenter vocab size: {len(aug.char_to_plain)} common chars")
+    for r in tx_tr[:5]:
+        print(f"  orig={r.reply[:40]!r} -> pert={aug.perturb(r.reply, rng)[:40]!r}")
+
+
+if __name__ == "__main__":
+    main()

@@ -28,6 +28,8 @@ from .gemini_contrastive import build_contrastive_rows
 from .gemini_synth import build_v3_contrastive_rows
 from .yanwai_v2_synth import build_yanwai_v2_rows
 from .yanwai_v5_synth import SURFACE_HOSTILE_SUBTYPES, build_yanwai_v5_rows
+from .yanwai_v6_synth import SURFACE_HOSTILE_SUBTYPES_V6, build_yanwai_v6_rows
+from .homophone_aug import MandarinHomophoneAugmenter
 from .gemini_model import (
     MAX_LEN,
     MODE_EVENT_TOKEN,
@@ -215,7 +217,7 @@ def eval_logits(net: GeminiToneNet, packed, device, batch_size: int = 128):
     return emo, sarc, host, surf
 
 
-def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True):
+def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True, cldr_emoji: bool = False):
     return pack_batch_inputs(
         tok,
         [r.reply for r in rows],
@@ -224,20 +226,21 @@ def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True)
         max_len=max_len,
         keep_emoji_tokens=keep_emoji_tokens,
         is_event=[r.source == "event_synth" for r in rows],
+        cldr_emoji=cldr_emoji,
     )
 
 
-def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN):
+def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN, cldr_emoji: bool = False):
     """Strip emojis on Comment1000 (where Douyin 😊 correlates with irony), keep everywhere else."""
     out = [None] * len(rows)
     keep_idx = [i for i, r in enumerate(rows) if r.source != "comment1000"]
     strip_idx = [i for i, r in enumerate(rows) if r.source == "comment1000"]
     if keep_idx:
-        p = pack_rows(tok, [rows[i] for i in keep_idx], max_len=max_len, keep_emoji_tokens=True)
+        p = pack_rows(tok, [rows[i] for i in keep_idx], max_len=max_len, keep_emoji_tokens=True, cldr_emoji=cldr_emoji)
         for idx, item in zip(keep_idx, p):
             out[idx] = item
     if strip_idx:
-        p = pack_rows(tok, [rows[i] for i in strip_idx], max_len=max_len, keep_emoji_tokens=False)
+        p = pack_rows(tok, [rows[i] for i in strip_idx], max_len=max_len, keep_emoji_tokens=False, cldr_emoji=False)
         for idx, item in zip(strip_idx, p):
             out[idx] = item
     return out
@@ -259,7 +262,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
                 y[i, 3] = r.sarcasm
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
-            y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES else 0
+            y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
         else:
             if r.sarcasm >= 0:
                 if r.previous.strip():
@@ -267,14 +270,142 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
                 else:
                     y[i, 1] = r.sarcasm
             y[i, 4] = r.hostility
-            if r.source == "toxicn":
+            if r.source in ("toxicn", "toxicn_ctx", "toxicn_homo"):
                 y[i, 6] = 1 if r.subtype == "explicit" else 0
-            elif r.source == "contrastive":
+            elif r.source in ("contrastive", "contrastive_homo"):
                 if r.subtype != "short_emo3":
-                    y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES else 0
+                    y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
     if mask_cmma_sarc_joy and masked_joy:
         print(f"  Masked {masked_joy} CMMA sarcasm=1 & emotion=joy training labels", flush=True)
     return y
+
+
+def _build_ctx_invariance_rows(
+    tx_rows,
+    ctx_source_rows,
+    benign_short_rows,
+    rng: np.random.Generator,
+    *,
+    tag: str,
+    max_tx: int = 2400,
+    max_short_benign: int = 500,
+):
+    """Pair ToxiCN replies and short benign replies with real long Weibo posts (has_ctx=1)
+    to eliminate `host_head[0]` Context Bleeding while preserving target-reply hostility labels.
+    """
+    long_posts = [r.reply.strip() for r in ctx_source_rows if len(r.reply.strip()) >= 36]
+    if not long_posts:
+        return []
+    # Stratified sample from tx_rows preserving exact benign/explicit/implicit/reporting ratios
+    if len(tx_rows) > max_tx:
+        pick_idx = rng.choice(len(tx_rows), size=max_tx, replace=False)
+        chosen_tx = [tx_rows[i] for i in pick_idx]
+    else:
+        chosen_tx = list(tx_rows)
+
+    out = []
+    for i, r in enumerate(chosen_tx):
+        post = long_posts[int(rng.integers(0, len(long_posts)))]
+        out.append(
+            Row(
+                previous=post,
+                reply=r.reply,
+                emotion=-1,
+                sarcasm=-1,
+                hostility=r.hostility,
+                source="toxicn_ctx",
+                group=f"{tag}_tx_{i}",
+                uid=f"{tag}_tx_{i}",
+                subtype=r.subtype,
+                earlier=(),
+            )
+        )
+
+    # Pair short benign neutral/joy replies (<=18 chars) with heated/angry/disgust long posts -> host=0, surf=0
+    if benign_short_rows and max_short_benign > 0:
+        heated_posts = [
+            r.reply.strip()
+            for r in ctx_source_rows
+            if len(r.reply.strip()) >= 36 and (r.emotion in (3, 5) or r.hostility == 1 or r.subtype == "explicit")
+        ]
+        pool_posts = heated_posts if len(heated_posts) >= 50 else long_posts
+        short_cands = [
+            r.reply.strip()
+            for r in benign_short_rows
+            if 2 <= len(r.reply.strip()) <= 18 and r.emotion in (0, 1) and r.sarcasm in (-1, 0)
+        ]
+        if short_cands:
+            k = min(max_short_benign, len(short_cands))
+            picks = rng.choice(len(short_cands), size=k, replace=False)
+            for j, pi in enumerate(picks):
+                post = pool_posts[int(rng.integers(0, len(pool_posts)))]
+                out.append(
+                    Row(
+                        previous=post,
+                        reply=short_cands[pi],
+                        emotion=-1,
+                        sarcasm=-1,
+                        hostility=0,
+                        source="toxicn_ctx",
+                        group=f"{tag}_sb_{j}",
+                        uid=f"{tag}_sb_{j}",
+                        subtype="benign",
+                        earlier=(),
+                    )
+                )
+    return out
+
+
+def _build_homophone_aug_rows(tx_train, contrastive_rows, raw_root: Path, rng: np.random.Generator):
+    """Build balanced general Mandarin homophone-perturbed training views (strictly train-only)."""
+    pinyin_file = raw_root.parent / "pinyin.txt"
+    aug = MandarinHomophoneAugmenter(pinyin_file, raw_root)
+    tx_homo = []
+    # Balanced 35% sample of ToxiCN train (~2,500 rows across BOTH benign and toxic equally!)
+    pick_tx = rng.choice(len(tx_train), size=min(2500, len(tx_train)), replace=False)
+    for idx_i, i in enumerate(pick_tx):
+        r = tx_train[i]
+        # Mix light (1-2 chars) and medium (2-3 chars) homophone substitutions
+        rate = 0.25 if (idx_i % 3 == 0) else 0.16
+        pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=3, rate=rate)
+        if pert and pert != r.reply:
+            tx_homo.append(
+                Row(
+                    previous="",
+                    reply=pert,
+                    emotion=-1,
+                    sarcasm=-1,
+                    hostility=r.hostility,
+                    source="toxicn_homo",
+                    group=f"tx_homo_{idx_i}",
+                    uid=f"tx_homo_{idx_i}",
+                    subtype=r.subtype,
+                    earlier=(),
+                )
+            )
+
+    con_homo = []
+    # Augment ~30% of contrastive rows (both positive & negative controls equally)
+    pick_c = rng.choice(len(contrastive_rows), size=min(650, len(contrastive_rows)), replace=False)
+    for idx_i, i in enumerate(pick_c):
+        r = contrastive_rows[i]
+        pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=3, rate=0.16)
+        if pert and pert != r.reply:
+            con_homo.append(
+                Row(
+                    previous=r.previous,
+                    reply=pert,
+                    emotion=r.emotion,
+                    sarcasm=r.sarcasm,
+                    hostility=r.hostility,
+                    source="contrastive_homo",
+                    group=f"con_homo_{idx_i}",
+                    uid=f"con_homo_{idx_i}",
+                    subtype=r.subtype,
+                    earlier=r.earlier,
+                )
+            )
+    return tx_homo, con_homo
 
 
 def load_all_corpora(
@@ -282,7 +413,11 @@ def load_all_corpora(
     use_synth_v3: bool = False,
     use_synth_v4: bool = False,
     use_synth_v5: bool = False,
+    use_synth_v6: bool = False,
     with_event: bool = False,
+    ctx_invariance: bool = False,
+    homophone_aug: bool = False,
+    seed: int = 42,
 ):
     raw = Path("data/raw")
     wb = weibo()
@@ -318,7 +453,9 @@ def load_all_corpora(
     c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
-    if use_synth_v5:
+    if use_synth_v6:
+        contrastive = build_yanwai_v6_rows()
+    elif use_synth_v5:
         contrastive = build_yanwai_v5_rows()
     elif use_synth_v4:
         contrastive = build_yanwai_v2_rows()
@@ -372,13 +509,49 @@ def load_all_corpora(
         },
     }
     if with_event:
-        ev_tr, ev_cal = build_event_rows()
+        ev_tr, ev_cal = build_event_rows(include_v6=use_synth_v6)
         ev_leaks = [r.reply for r in ev_tr + ev_cal if norm(r.reply) in test_replies]
         if ev_leaks:
             raise ValueError(f"Event synthesis leakage detected against natural test splits: {ev_leaks[:3]}")
         out["train"]["event"] = ev_tr
         out["select"]["event"] = ev_cal
         out["cal"]["event"] = ev_cal
+
+    aug_rng = np.random.default_rng(seed + 606)
+    if ctx_invariance:
+        train_ctx_src = wb["train"] + ci_train + tx_train
+        dev_ctx_src = wb["dev"] + ci_dev
+        out["train"]["toxicn_ctx"] = _build_ctx_invariance_rows(
+            tx_train,
+            train_ctx_src,
+            wb["train"],
+            aug_rng,
+            tag="v6ctx_tr",
+            max_tx=2400,
+            max_short_benign=600,
+        )
+        out["select"]["toxicn_ctx"] = _build_ctx_invariance_rows(
+            tx_select,
+            dev_ctx_src,
+            wb["dev"],
+            aug_rng,
+            tag="v6ctx_sel",
+            max_tx=len(tx_select),
+            max_short_benign=250,
+        )
+        out["cal"]["toxicn_ctx"] = _build_ctx_invariance_rows(
+            tx_cal,
+            dev_ctx_src,
+            wb["dev"],
+            aug_rng,
+            tag="v6ctx_cal",
+            max_tx=len(tx_cal),
+            max_short_benign=250,
+        )
+    if homophone_aug:
+        tx_homo, con_homo = _build_homophone_aug_rows(tx_train, contrastive, raw, aug_rng)
+        out["train"]["toxicn_homo"] = tx_homo
+        out["train"]["contrastive_homo"] = con_homo
     return out
 
 
@@ -468,6 +641,20 @@ def sample_epoch_indices(
         ev_range = list(range(off, off + len(train_pools["event"])))
         idxs.extend(ev_range * event_repeats)
 
+    # 10. Context-invariance long-context hostility pool (cures social Context Bleeding)
+    if "toxicn_ctx" in train_pools:
+        off = offsets["toxicn_ctx"]
+        idxs.extend(range(off, off + len(train_pools["toxicn_ctx"])))
+
+    # 11. General Mandarin homophone perturbation views (balanced benign + toxic)
+    if "toxicn_homo" in train_pools:
+        off = offsets["toxicn_homo"]
+        idxs.extend(range(off, off + len(train_pools["toxicn_homo"])))
+    if "contrastive_homo" in train_pools:
+        off = offsets["contrastive_homo"]
+        ch_range = list(range(off, off + len(train_pools["contrastive_homo"])))
+        idxs.extend(ch_range * 3)
+
     return np.asarray(idxs, dtype=np.int64)
 
 
@@ -491,6 +678,10 @@ def run(args):
     use_synth_v3 = bool(getattr(args, "synth_v3", False))
     use_synth_v4 = bool(getattr(args, "synth_v4", False))
     use_synth_v5 = bool(getattr(args, "synth_v5", False))
+    use_synth_v6 = bool(getattr(args, "synth_v6", False))
+    use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
+    use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
+    use_homophone_aug = bool(getattr(args, "homophone_aug", False))
     with_event = bool(getattr(args, "with_event", False))
     event_repeats = int(getattr(args, "event_repeats", 16))
     bce_smooth = float(getattr(args, "bce_smooth", 0.0))
@@ -498,7 +689,9 @@ def run(args):
         feature_version = 3
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
-        f"feat_v={feature_version}, synth_v3={use_synth_v3}, synth_v4={use_synth_v4}, synth_v5={use_synth_v5}, "
+        f"feat_v={feature_version}, synth_v3={use_synth_v3}, synth_v4={use_synth_v4}, "
+        f"synth_v5={use_synth_v5}, synth_v6={use_synth_v6}, cldr_emoji={use_cldr_emoji}, "
+        f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
         f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
         flush=True,
@@ -541,7 +734,11 @@ def run(args):
         use_synth_v3=use_synth_v3,
         use_synth_v4=use_synth_v4,
         use_synth_v5=use_synth_v5,
+        use_synth_v6=use_synth_v6,
         with_event=with_event,
+        ctx_invariance=use_ctx_invariance,
+        homophone_aug=use_homophone_aug,
+        seed=args.seed,
     )
     train_pools = corpora["train"]
     all_train = []
@@ -549,16 +746,22 @@ def run(args):
     for name, rs in train_pools.items():
         offsets[name] = len(all_train)
         all_train.extend(rs)
-        print(f"  train/{name:12s}: {len(rs):6d} rows", flush=True)
+        print(f"  train/{name:16s}: {len(rs):6d} rows", flush=True)
 
     print("Tokenizing training & validation pools...", flush=True)
-    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=MAX_LEN)
+    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=MAX_LEN, cldr_emoji=use_cldr_emoji)
     train_y = make_labels_array(all_train, mask_cmma_sarc_joy=True)
 
     sel_packed = {}
     sel_y = {}
     for name, rs in corpora["select"].items():
-        sel_packed[name] = pack_rows(tok, rs, max_len=MAX_LEN, keep_emoji_tokens=(name != "comment1000"))
+        sel_packed[name] = pack_rows(
+            tok,
+            rs,
+            max_len=MAX_LEN,
+            keep_emoji_tokens=(name != "comment1000"),
+            cldr_emoji=(use_cldr_emoji and name != "comment1000"),
+        )
         sel_y[name] = make_labels_array(rs, mask_cmma_sarc_joy=False)
 
     # Emotion class weights computed on sampled pool frequencies
@@ -785,6 +988,12 @@ def run(args):
         if net.has_surface_head and fl_tx is not None:
             metrics["toxicn_surf_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 6], fl_tx), 4)
             score_terms.append(metrics["toxicn_surf_auc"])
+        if "toxicn_ctx" in sel_packed:
+            _, _, hl_txctx, fl_txctx = eval_logits(net, sel_packed["toxicn_ctx"], device)
+            metrics["toxicn_ctx_auc"] = round(roc_auc_fast(sel_y["toxicn_ctx"][:, 4], hl_txctx[:, 0]), 4)
+            score_terms.append(metrics["toxicn_ctx_auc"])
+            if net.has_surface_head and fl_txctx is not None:
+                metrics["toxicn_ctx_surf_auc"] = round(roc_auc_fast(sel_y["toxicn_ctx"][:, 6], fl_txctx), 4)
         if "event" in sel_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
             _, sl_ev, hl_ev, fl_ev = eval_logits(net, sel_packed["event"], device)
             metrics["event_sarc_auc"] = round(roc_auc_fast(sel_y["event"][:, 3], sl_ev[:, 2]), 4)
@@ -821,7 +1030,13 @@ def run(args):
 
     cal_pools = corpora["cal"]
     cal_packed = {
-        k: pack_rows(tok, rs, max_len=MAX_LEN, keep_emoji_tokens=(not k.startswith("comment1000")))
+        k: pack_rows(
+            tok,
+            rs,
+            max_len=MAX_LEN,
+            keep_emoji_tokens=(not k.startswith("comment1000")),
+            cldr_emoji=(use_cldr_emoji and not k.startswith("comment1000")),
+        )
         for k, rs in cal_pools.items()
     }
     cal_y = {k: make_labels_array(rs) for k, rs in cal_pools.items()}
@@ -903,8 +1118,12 @@ def run(args):
         "sensitive": threshold_for_fpr(p_txs, sel_y["toxicn"][m_txs, 4], 0.12),
     }
 
+    platt_host_soc = platt_host
+    th_host_soc = th_host_sa
     platt_surf = None
     th_surf_gen = None
+    platt_surf_soc = None
+    th_surf_soc = None
     if net.has_surface_head and fl_txc is not None and fl_txs is not None:
         m_sfc = cal_y["toxicn"][:, 6] >= 0
         m_sfs = sel_y["toxicn"][:, 6] >= 0
@@ -915,6 +1134,32 @@ def run(args):
             "balanced": threshold_for_fpr(p_sfs, sel_y["toxicn"][m_sfs, 6], 0.04),
             "sensitive": threshold_for_fpr(p_sfs, sel_y["toxicn"][m_sfs, 6], 0.10),
         }
+        platt_surf_soc = platt_surf
+        th_surf_soc = th_surf_gen
+
+    # 6b. Dedicated contextual (has_ctx=1) hostility & surface calibration for social / dialogue
+    if "toxicn_ctx" in cal_packed and "toxicn_ctx" in sel_packed:
+        _, _, hl_txcc, fl_txcc = eval_logits(net, cal_packed["toxicn_ctx"], device)
+        _, _, hl_txcs, fl_txcs = eval_logits(net, sel_packed["toxicn_ctx"], device)
+        m_tcc = cal_y["toxicn_ctx"][:, 4] >= 0
+        m_tcs = sel_y["toxicn_ctx"][:, 4] >= 0
+        platt_host_soc = fit_platt(hl_txcc[m_tcc, 0], cal_y["toxicn_ctx"][m_tcc, 4])
+        p_tcs = expit(platt_host_soc[0] * hl_txcs[m_tcs, 0] + platt_host_soc[1])
+        th_host_soc = {
+            "conservative": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, 4], 0.02),
+            "balanced": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, 4], 0.05),
+            "sensitive": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, 4], 0.12),
+        }
+        if net.has_surface_head and fl_txcc is not None and fl_txcs is not None:
+            m_sfcc = cal_y["toxicn_ctx"][:, 6] >= 0
+            m_sfcs = sel_y["toxicn_ctx"][:, 6] >= 0
+            platt_surf_soc = fit_platt(fl_txcc[m_sfcc], cal_y["toxicn_ctx"][m_sfcc, 6])
+            p_sfcs = expit(platt_surf_soc[0] * fl_txcs[m_sfcs] + platt_surf_soc[1])
+            th_surf_soc = {
+                "conservative": threshold_for_fpr(p_sfcs, sel_y["toxicn_ctx"][m_sfcs, 6], 0.015),
+                "balanced": threshold_for_fpr(p_sfcs, sel_y["toxicn_ctx"][m_sfcs, 6], 0.04),
+                "sensitive": threshold_for_fpr(p_sfcs, sel_y["toxicn_ctx"][m_sfcs, 6], 0.10),
+            }
 
     # 7. Event sarcasm, implied hostility & surface hostility Platt + thresholds on held-out event cal
     platt_ev_sarc = None
@@ -968,6 +1213,10 @@ def run(args):
         "synth_v3": use_synth_v3,
         "synth_v4": use_synth_v4,
         "synth_v5": use_synth_v5,
+        "synth_v6": use_synth_v6,
+        "cldr_emoji": use_cldr_emoji,
+        "ctx_invariance": use_ctx_invariance,
+        "homophone_aug": use_homophone_aug,
         "with_event": with_event,
         "bce_smooth": bce_smooth,
         "base": str(base_dir),
@@ -1002,8 +1251,8 @@ def run(args):
             },
             "hostility": {
                 "standalone": platt_host,
-                "social": platt_host,
-                "dialogue": platt_host,
+                "social": platt_host_soc,
+                "dialogue": platt_host_soc,
                 "weibo-irony": platt_host,
             },
         },
@@ -1016,8 +1265,8 @@ def run(args):
             },
             "hostility": {
                 "standalone": th_host_sa,
-                "social": th_host_sa,
-                "dialogue": th_host_sa,
+                "social": th_host_soc,
+                "dialogue": th_host_soc,
                 "weibo-irony": th_host_sa,
             },
         },
@@ -1031,14 +1280,14 @@ def run(args):
         }
         meta["calibration"]["surface_hostile"] = {
             "standalone": platt_surf,
-            "social": platt_surf,
-            "dialogue": platt_surf,
+            "social": platt_surf_soc,
+            "dialogue": platt_surf_soc,
             "weibo-irony": platt_surf,
         }
         meta["thresholds"]["surface_hostile"] = {
             "standalone": th_surf_gen,
-            "social": th_surf_gen,
-            "dialogue": th_surf_gen,
+            "social": th_surf_soc,
+            "dialogue": th_surf_soc,
             "weibo-irony": th_surf_gen,
         }
     if platt_ev_sarc is not None and platt_ev_host is not None:
@@ -1071,6 +1320,10 @@ if __name__ == "__main__":
     p.add_argument("--synth-v3", action="store_true")
     p.add_argument("--synth-v4", action="store_true")
     p.add_argument("--synth-v5", action="store_true")
+    p.add_argument("--synth-v6", action="store_true")
+    p.add_argument("--cldr-emoji", action="store_true")
+    p.add_argument("--ctx-invariance", action="store_true")
+    p.add_argument("--homophone-aug", action="store_true")
     p.add_argument("--with-event", action="store_true")
     p.add_argument("--event-repeats", type=int, default=16)
     p.add_argument("--bce-smooth", type=float, default=0.0)

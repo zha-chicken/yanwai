@@ -34,6 +34,20 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
+## Shipped in `yanwai-v6-pre` (`2026-12-08`)
+
+- [x] **Cured `social_thread` Context Bleeding (`host_head[0]`)**: Added `toxicn_ctx` (`3,000` long-context invariance rows) + `Module T` anti-bleeding controls + dedicated `social/dialogue` held-out Platt calibration. On pure external zero-shot `SCCD social_thread` (`38,999` comments): Overall AUC **`0.7383 -> 0.8351`** (`+9.68pt`), `implied_hostility` AUC **`0.4512 -> 0.6738`** (`+22.26pt`), Balanced FPR **`33.0% -> 4.7%`** (`7×` reduction), Zero-Shot Session-Level **`0.9670` ROC-AUC / `0.9132` F1**.
+- [x] **Everyday Benign Events Pool (`Arena 13`) + Youth Campus Peer Dynamics (`Arena 14` & `Module U`)**: On the 62-case user blind audit (`replies-v5-proper.json`), Benign Controls FP plunged **`6/15 (40.0%) -> 0/15 (0.0%)`** (`B1c/F3/G3/G5/G6/G7` all cleared), `7/7` same-utterance benign flips, `33/34` covert recall, `0/49` surface FP.
+- [x] **Native Open-Source Unicode CLDR `zh` Emoji Linearization (`zhtone/cldr_emoji_zh.json`) + General Homophone Augmentation (`zhtone/homophone_aug.py`)**: On `ToxiCloakCN` unseen `N=1,149`: `emoji_keyword` AUC `0.8267 -> 0.8494`, Bal ASR `27.9% -> 19.3%` (`select+cal` `0.8985` / `15.9%`); `homo_full` Benign FPR cut `3×` (`15.0% -> 5.4%`).
+- [x] **All-time high Composite Val Score (`0.7142`) & `Suite A` `70/70 (100.0%)` Top-1**: `CCAC` `0.6997` (`@3%FPR 17.3%`), `CIRON` `0.8526`, `Comment1000` `0.6454`, `Suite H` `22/22`, `Suite J` `14/14`.
+
+## Next Experiment (`yanwai-v6` Final Exploration): Push `social_thread` `implied_hostility` / `Implicit CB` AUC Toward `0.8000` at Low FPR (`~5%`)
+
+- **Target**: Elevate `SCCD social_thread` `implied_hostility` AUC (`0.6738 -> ~0.8000` stretch goal) and `Implicit CB` AUC (`0.7547 -> ~0.8000+`) while keeping `social_thread` Balanced FPR around `~4–6%` and preserving all `v6-pre` wins (`0/15` benign FP, `Suite A 70/70`, zero SCCD leakage).
+- **Root-cause hypothesis**: Currently `host_head[0]` is a single linear readout shared across `standalone` (`has_ctx=0`) and `social/dialogue` (`has_ctx=1`), AND `ToxiCN` labels `explicit` abuse (`y_surf=1`) as `y_host=0` (making `host_head[0]` actively suppress scores on overt/hybrid attacks when evaluated on all-CB `social_thread`!), while `social` contextual implicit attacks lack dedicated contextual pooling/supervision for **subtle topic-grounded sarcasm/mocking/group-coded jabs** under long threads.
+
+---
+
 ## Shipped in `yanwai-v5` (`2026-12-07`)
 
 - [x] **Orthogonal `surface_hostile` head (`feature_version=4`)**: Trained jointly on `ToxiCN` explicit abuse + profanity + zero-profanity overt humiliation, threats, public crowd-shaming, harsh work-trashing, and hybrid opener+insult attacks (`ToxiCN` `surface_hostile` AUC `0.8975`, `0/49` surface FP on non-surface blind cases).

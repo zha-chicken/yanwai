@@ -17,6 +17,7 @@ probabilities originate from the neural encoder.
 
 from __future__ import annotations
 
+import json
 import math
 import plistlib
 import re
@@ -29,13 +30,19 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from .gemini_model import EMOJI_SPECS, GeminiPredictor
 
 
+BUNDLED_CLDR_ZH_PATH = Path(__file__).resolve().parent / "cldr_emoji_zh.json"
 MACOS_CLDR_ZH_PATH = Path(
     "/System/Library/PrivateFrameworks/CoreEmoji.framework/Versions/A/Resources/zh_CN.lproj/AppleName.strings"
 )
 
 
 def load_system_cldr_zh_map() -> Dict[str, str]:
-    """Load standard OS Unicode/Apple CLDR Simplified Chinese emoji names if available."""
+    """Load bundled open-source Unicode CLDR zh emoji names, falling back to macOS CLDR if needed."""
+    if BUNDLED_CLDR_ZH_PATH.exists():
+        try:
+            return json.loads(BUNDLED_CLDR_ZH_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
     if not MACOS_CLDR_ZH_PATH.exists():
         return {}
     try:
@@ -211,7 +218,9 @@ class YanwaiStreamEngine:
         self.window_size = window_size
         self.episode_window_sec = episode_window_sec
         self.enable_context_bleeding_guard = enable_context_bleeding_guard
-        self.linearizer = EmojiLinearizer(emoji_map) if enable_cldr_emoji else None
+        # Skip duplicate outer linearization when the underlying checkpoint natively applies CLDR (v6+)
+        native_cldr = bool(getattr(predictor, "cldr_emoji", False))
+        self.linearizer = EmojiLinearizer(emoji_map) if (enable_cldr_emoji and not native_cldr) else None
 
         # Short-term state per channel
         self.channels: Dict[str, deque[ScoredTurn]] = {}
