@@ -6,6 +6,7 @@ contrastive curriculum, with held-out natural calibration and model selection.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -21,7 +22,7 @@ from scipy.special import expit, logsumexp
 from torch.nn import functional as F
 from transformers import BertConfig, BertModel, BertTokenizerFast
 
-from .data import LABELS, Row, ciron, norm, split_data, topic_data
+from .data import LABELS, Row, ciron, digest, norm, split_data, topic_data
 from .encoder_trial import dataset as ccac_dataset
 from .event_synth import build_event_rows
 from .gemini_contrastive import build_contrastive_rows
@@ -246,10 +247,11 @@ def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN, cldr_emoji: bool = 
     return out
 
 
-def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
+def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx: bool = False):
     # columns: [0:emotion, 1:sarc_standalone, 2:sarc_context, 3:sarc_event,
-    #           4:host_general, 5:host_event, 6:surface_hostile]
-    y = np.full((len(rows), 7), -1, dtype=np.int64)
+    #           4:host_standalone(or general), 5:host_event, 6:surface_hostile,
+    #           7:host_context(social/dialogue in v5+), 8:any_host_noisyor]
+    y = np.full((len(rows), 9), -1, dtype=np.int64)
     masked_joy = 0
     for i, r in enumerate(rows):
         if mask_cmma_sarc_joy and r.source == "cmma" and r.sarcasm == 1 and r.emotion == 1:
@@ -263,21 +265,72 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False):
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
             y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
+        elif r.source in ("toxicn_gen", "toxicn_gen_ctx"):
+            # Human-annotated ToxiCN general_offense (toxic_type=1): supervise ONLY joint Noisy-OR any_host=1
+            # so explicit vs implicit orthogonality stays strictly clean!
+            y[i, 8] = 1
+        elif r.source == "cmma_benign_ctx":
+            # Real natural benign multi-turn dialogue negatives (sarc=0, neutral/joy)
+            if split_host_ctx:
+                y[i, 7] = 0
+            else:
+                y[i, 4] = 0
+            y[i, 6] = 0
+            y[i, 8] = 0
         else:
+            has_prev = bool(r.previous.strip())
             if r.sarcasm >= 0:
-                if r.previous.strip():
+                if has_prev:
                     y[i, 2] = r.sarcasm
                 else:
                     y[i, 1] = r.sarcasm
-            y[i, 4] = r.hostility
+            if r.hostility >= 0:
+                if split_host_ctx and has_prev:
+                    y[i, 7] = r.hostility
+                else:
+                    y[i, 4] = r.hostility
             if r.source in ("toxicn", "toxicn_ctx", "toxicn_homo"):
-                y[i, 6] = 1 if r.subtype == "explicit" else 0
+                is_exp = 1 if r.subtype == "explicit" else 0
+                y[i, 6] = is_exp
+                y[i, 8] = 1 if (is_exp == 1 or r.hostility == 1) else 0
             elif r.source in ("contrastive", "contrastive_homo"):
                 if r.subtype != "short_emo3":
-                    y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
+                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
+                    y[i, 6] = is_surf
+                    if r.hostility >= 0:
+                        y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
     if mask_cmma_sarc_joy and masked_joy:
         print(f"  Masked {masked_joy} CMMA sarcasm=1 & emotion=joy training labels", flush=True)
     return y
+
+
+def _load_toxicn_general_train(raw_root: Path):
+    """Load strictly the 80% train fold of human-annotated ToxiCN general_offense (toxic_type=1)."""
+    out = []
+    for x in json.loads((raw_root / "tox-train.json").read_text(encoding="utf-8")):
+        if x.get("toxic_type") != 1 or x.get("toxic") != 1:
+            continue
+        reply = str(x.get("content", "")).strip()
+        if not reply:
+            continue
+        uid = hashlib.sha256(norm(reply).encode()).hexdigest()
+        if digest(uid) % 10 < 2:
+            continue  # hold out exact same 20% cal/select hash buckets!
+        out.append(
+            Row(
+                previous="",
+                reply=reply,
+                emotion=-1,
+                sarcasm=-1,
+                hostility=-1,
+                source="toxicn_gen",
+                group=uid,
+                uid=uid,
+                subtype="general_offense",
+                earlier=(),
+            )
+        )
+    return out
 
 
 def _build_ctx_invariance_rows(
@@ -289,9 +342,10 @@ def _build_ctx_invariance_rows(
     tag: str,
     max_tx: int = 2400,
     max_short_benign: int = 500,
+    tx_gen_rows=None,
 ):
     """Pair ToxiCN replies and short benign replies with real long Weibo posts (has_ctx=1)
-    to eliminate `host_head[0]` Context Bleeding while preserving target-reply hostility labels.
+    to eliminate `host_head` Context Bleeding while preserving target-reply hostility labels.
     """
     long_posts = [r.reply.strip() for r in ctx_source_rows if len(r.reply.strip()) >= 36]
     if not long_posts:
@@ -320,6 +374,25 @@ def _build_ctx_invariance_rows(
                 earlier=(),
             )
         )
+
+    if tx_gen_rows:
+        for rep in range(2):
+            for i, r in enumerate(tx_gen_rows):
+                post = long_posts[int(rng.integers(0, len(long_posts)))]
+                out.append(
+                    Row(
+                        previous=post,
+                        reply=r.reply,
+                        emotion=-1,
+                        sarcasm=-1,
+                        hostility=-1,
+                        source="toxicn_gen_ctx",
+                        group=f"{tag}_txg_{rep}_{i}",
+                        uid=f"{tag}_txg_{rep}_{i}",
+                        subtype="general_offense",
+                        earlier=(),
+                    )
+                )
 
     # Pair short benign neutral/joy replies (<=18 chars) with heated/angry/disgust long posts -> host=0, surf=0
     if benign_short_rows and max_short_benign > 0:
@@ -356,16 +429,22 @@ def _build_ctx_invariance_rows(
     return out
 
 
-def _build_homophone_aug_rows(tx_train, contrastive_rows, raw_root: Path, rng: np.random.Generator):
+def _build_homophone_aug_rows(
+    tx_train,
+    contrastive_rows,
+    raw_root: Path,
+    rng: np.random.Generator,
+    *,
+    max_tx: int = 2500,
+    max_con: int = 650,
+):
     """Build balanced general Mandarin homophone-perturbed training views (strictly train-only)."""
     pinyin_file = raw_root.parent / "pinyin.txt"
     aug = MandarinHomophoneAugmenter(pinyin_file, raw_root)
     tx_homo = []
-    # Balanced 35% sample of ToxiCN train (~2,500 rows across BOTH benign and toxic equally!)
-    pick_tx = rng.choice(len(tx_train), size=min(2500, len(tx_train)), replace=False)
+    pick_tx = rng.choice(len(tx_train), size=min(max_tx, len(tx_train)), replace=False)
     for idx_i, i in enumerate(pick_tx):
         r = tx_train[i]
-        # Mix light (1-2 chars) and medium (2-3 chars) homophone substitutions
         rate = 0.25 if (idx_i % 3 == 0) else 0.16
         pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=3, rate=rate)
         if pert and pert != r.reply:
@@ -385,8 +464,7 @@ def _build_homophone_aug_rows(tx_train, contrastive_rows, raw_root: Path, rng: n
             )
 
     con_homo = []
-    # Augment ~30% of contrastive rows (both positive & negative controls equally)
-    pick_c = rng.choice(len(contrastive_rows), size=min(650, len(contrastive_rows)), replace=False)
+    pick_c = rng.choice(len(contrastive_rows), size=min(max_con, len(contrastive_rows)), replace=False)
     for idx_i, i in enumerate(pick_c):
         r = contrastive_rows[i]
         pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=3, rate=0.16)
@@ -417,6 +495,7 @@ def load_all_corpora(
     with_event: bool = False,
     ctx_invariance: bool = False,
     homophone_aug: bool = False,
+    social_boost: bool = False,
     seed: int = 42,
 ):
     raw = Path("data/raw")
@@ -454,7 +533,7 @@ def load_all_corpora(
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
     if use_synth_v6:
-        contrastive = build_yanwai_v6_rows()
+        contrastive = build_yanwai_v6_rows(include_social_v6=social_boost)
     elif use_synth_v5:
         contrastive = build_yanwai_v5_rows()
     elif use_synth_v4:
@@ -518,6 +597,10 @@ def load_all_corpora(
         out["cal"]["event"] = ev_cal
 
     aug_rng = np.random.default_rng(seed + 606)
+    tx_gen_train = _load_toxicn_general_train(raw) if social_boost else []
+    if tx_gen_train:
+        out["train"]["toxicn_gen"] = tx_gen_train
+
     if ctx_invariance:
         train_ctx_src = wb["train"] + ci_train + tx_train
         dev_ctx_src = wb["dev"] + ci_dev
@@ -527,8 +610,9 @@ def load_all_corpora(
             wb["train"],
             aug_rng,
             tag="v6ctx_tr",
-            max_tx=2400,
-            max_short_benign=600,
+            max_tx=len(tx_train) if social_boost else 2400,
+            max_short_benign=1000 if social_boost else 600,
+            tx_gen_rows=tx_gen_train if social_boost else None,
         )
         out["select"]["toxicn_ctx"] = _build_ctx_invariance_rows(
             tx_select,
@@ -548,8 +632,38 @@ def load_all_corpora(
             max_tx=len(tx_cal),
             max_short_benign=250,
         )
+    if social_boost:
+        # Real natural multi-turn benign dialogues (CMMA non-sarcastic neutral/joy) -> anchor low social FPR!
+        cm_ben_cands = [
+            r for r in cm_train
+            if r.previous.strip() and r.sarcasm == 0 and r.emotion in (0, 1)
+        ]
+        if cm_ben_cands:
+            pick_cm = aug_rng.choice(len(cm_ben_cands), size=min(1500, len(cm_ben_cands)), replace=False)
+            out["train"]["cmma_benign_ctx"] = [
+                Row(
+                    previous=cm_ben_cands[i].previous,
+                    reply=cm_ben_cands[i].reply,
+                    emotion=-1,
+                    sarcasm=-1,
+                    hostility=0,
+                    source="cmma_benign_ctx",
+                    group=f"cmben_{j}",
+                    uid=f"cmben_{j}",
+                    subtype="benign",
+                    earlier=cm_ben_cands[i].earlier,
+                )
+                for j, i in enumerate(pick_cm)
+            ]
     if homophone_aug:
-        tx_homo, con_homo = _build_homophone_aug_rows(tx_train, contrastive, raw, aug_rng)
+        tx_homo, con_homo = _build_homophone_aug_rows(
+            tx_train,
+            contrastive,
+            raw,
+            aug_rng,
+            max_tx=1000 if social_boost else 2500,
+            max_con=450 if social_boost else 650,
+        )
         out["train"]["toxicn_homo"] = tx_homo
         out["train"]["contrastive_homo"] = con_homo
     return out
@@ -641,10 +755,16 @@ def sample_epoch_indices(
         ev_range = list(range(off, off + len(train_pools["event"])))
         idxs.extend(ev_range * event_repeats)
 
-    # 10. Context-invariance long-context hostility pool (cures social Context Bleeding)
+    # 10. Context-invariance long-context hostility pool & social-boost natural pools
+    if "toxicn_gen" in train_pools:
+        off = offsets["toxicn_gen"]
+        idxs.extend(list(range(off, off + len(train_pools["toxicn_gen"]))) * 2)
     if "toxicn_ctx" in train_pools:
         off = offsets["toxicn_ctx"]
         idxs.extend(range(off, off + len(train_pools["toxicn_ctx"])))
+    if "cmma_benign_ctx" in train_pools:
+        off = offsets["cmma_benign_ctx"]
+        idxs.extend(range(off, off + len(train_pools["cmma_benign_ctx"])))
 
     # 11. General Mandarin homophone perturbation views (balanced benign + toxic)
     if "toxicn_homo" in train_pools:
@@ -682,6 +802,8 @@ def run(args):
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
     use_homophone_aug = bool(getattr(args, "homophone_aug", False))
+    use_social_boost = bool(getattr(args, "social_boost", False))
+    max_len = int(getattr(args, "max_len", MAX_LEN))
     with_event = bool(getattr(args, "with_event", False))
     event_repeats = int(getattr(args, "event_repeats", 16))
     bce_smooth = float(getattr(args, "bce_smooth", 0.0))
@@ -689,8 +811,8 @@ def run(args):
         feature_version = 3
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
-        f"feat_v={feature_version}, synth_v3={use_synth_v3}, synth_v4={use_synth_v4}, "
-        f"synth_v5={use_synth_v5}, synth_v6={use_synth_v6}, cldr_emoji={use_cldr_emoji}, "
+        f"feat_v={feature_version}, max_len={max_len}, synth_v5={use_synth_v5}, "
+        f"synth_v6={use_synth_v6}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
         f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
         f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
@@ -730,6 +852,11 @@ def run(args):
         init_special_emoji_embeddings(net, tok)
     net.to(device)
 
+    split_host_ctx = net.num_host_heads >= 3
+    ctx_h_idx = 1 if split_host_ctx else 0
+    ev_h_idx = 2 if split_host_ctx else 1
+    ctx_y_col = 7 if split_host_ctx else 4
+
     corpora = load_all_corpora(
         use_synth_v3=use_synth_v3,
         use_synth_v4=use_synth_v4,
@@ -738,6 +865,7 @@ def run(args):
         with_event=with_event,
         ctx_invariance=use_ctx_invariance,
         homophone_aug=use_homophone_aug,
+        social_boost=use_social_boost,
         seed=args.seed,
     )
     train_pools = corpora["train"]
@@ -748,9 +876,9 @@ def run(args):
         all_train.extend(rs)
         print(f"  train/{name:16s}: {len(rs):6d} rows", flush=True)
 
-    print("Tokenizing training & validation pools...", flush=True)
-    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=MAX_LEN, cldr_emoji=use_cldr_emoji)
-    train_y = make_labels_array(all_train, mask_cmma_sarc_joy=True)
+    print(f"Tokenizing training & validation pools (max_len={max_len})...", flush=True)
+    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=max_len, cldr_emoji=use_cldr_emoji)
+    train_y = make_labels_array(all_train, mask_cmma_sarc_joy=True, split_host_ctx=split_host_ctx)
 
     sel_packed = {}
     sel_y = {}
@@ -758,11 +886,11 @@ def run(args):
         sel_packed[name] = pack_rows(
             tok,
             rs,
-            max_len=MAX_LEN,
+            max_len=max_len,
             keep_emoji_tokens=(name != "comment1000"),
             cldr_emoji=(use_cldr_emoji and name != "comment1000"),
         )
-        sel_y[name] = make_labels_array(rs, mask_cmma_sarc_joy=False)
+        sel_y[name] = make_labels_array(rs, mask_cmma_sarc_joy=False, split_host_ctx=split_host_ctx)
 
     # Emotion class weights computed on sampled pool frequencies
     rng = np.random.default_rng(args.seed)
@@ -858,11 +986,16 @@ def run(args):
             opt.zero_grad(set_to_none=True)
             if use_amp:
                 with torch.autocast(device_type="mps", dtype=amp_dtype):
-                    out = net(*bt)
+                    out = net(*bt, return_aux=net.has_att_trunk)
             else:
-                out = net(*bt)
+                out = net(*bt, return_aux=net.has_att_trunk)
 
-            if net.has_surface_head:
+            att_el = None
+            if net.has_att_trunk:
+                el, sl, hl, fl, att_el = out
+                fl = fl.float()
+                att_el = att_el.float()
+            elif net.has_surface_head:
                 el, sl, hl, fl = out
                 fl = fl.float()
             else:
@@ -873,7 +1006,7 @@ def run(args):
             sl = sl.float()
             hl = hl.float()
 
-            # 1. Masked emotion loss
+            # 1. Masked emotion loss (+ auxiliary upstream attitude trunk loss in v5+)
             loss = torch.tensor(0.0, device=device)
             em_mask = ty[:, 0] >= 0
             if em_mask.any():
@@ -881,6 +1014,11 @@ def run(args):
                     el[em_mask], ty[em_mask, 0], weight=ew, label_smoothing=0.03
                 )
                 loss = loss + em_loss
+                if att_el is not None:
+                    att_loss = F.cross_entropy(
+                        att_el[em_mask], ty[em_mask, 0], weight=ew, label_smoothing=0.03
+                    )
+                    loss = loss + 0.5 * att_loss
 
             def _smooth_bin(t):
                 if bce_smooth > 0.0:
@@ -912,7 +1050,7 @@ def run(args):
                     )
                     loss = loss + 1.2 * ev_sa_loss
 
-            # 4. Masked general hostility loss (logit 0)
+            # 4. Masked standalone/general hostility loss (logit 0)
             hl_2d = hl.unsqueeze(-1) if hl.ndim == 1 else hl
             ho_mask = ty[:, 4] >= 0
             if ho_mask.any():
@@ -921,12 +1059,21 @@ def run(args):
                 )
                 loss = loss + 1.2 * ho_loss
 
-            # 4b. Masked event hostility loss (logit 1 in v3+)
+            # 4a. Dedicated contextual (social/dialogue) hostility loss (logit 1 in v5+)
+            if split_host_ctx:
+                ho_ctx_mask = ty[:, 7] >= 0
+                if ho_ctx_mask.any():
+                    ho_ctx_loss = F.binary_cross_entropy_with_logits(
+                        hl_2d[ho_ctx_mask, 1], _smooth_bin(ty[ho_ctx_mask, 7].float()), pos_weight=pos_host
+                    )
+                    loss = loss + 1.4 * ho_ctx_loss
+
+            # 4b. Masked event hostility loss (logit 2 in v5+, logit 1 in v3-v4)
             if net.num_host_heads >= 2:
                 ev_ho_mask = ty[:, 5] >= 0
                 if ev_ho_mask.any():
                     ev_ho_loss = F.binary_cross_entropy_with_logits(
-                        hl_2d[ev_ho_mask, 1], _smooth_bin(ty[ev_ho_mask, 5].float()), pos_weight=pos_ctx
+                        hl_2d[ev_ho_mask, ev_h_idx], _smooth_bin(ty[ev_ho_mask, 5].float()), pos_weight=pos_ctx
                     )
                     loss = loss + 1.5 * ev_ho_loss
 
@@ -938,6 +1085,20 @@ def run(args):
                         fl[sf_mask], _smooth_bin(ty[sf_mask, 6].float()), pos_weight=pos_surf
                     )
                     loss = loss + 1.2 * sf_loss
+
+            # 6. Exact differentiable Noisy-OR joint any-hostility loss (preserves surf vs impl orthogonality
+            #    while unlocking ToxiCN general_offense & tightening joint social/standalone decision boundary)
+            if use_social_boost and net.has_surface_head and fl is not None:
+                any_mask = ty[:, 8] >= 0
+                if any_mask.any():
+                    hc_b = bt[3].squeeze(-1) > 0.5
+                    h_for_any = torch.where(hc_b, hl_2d[:, ctx_h_idx], hl_2d[:, 0])
+                    neg_log_1m_p = F.softplus(fl[any_mask]) + F.softplus(h_for_any[any_mask])
+                    y_a = ty[any_mask, 8].float()
+                    loss_pos = -torch.log((-torch.expm1(-neg_log_1m_p.clamp(min=1e-5))).clamp(min=1e-6))
+                    loss_neg = neg_log_1m_p
+                    any_loss = torch.where(y_a > 0.5, 1.35 * loss_pos, loss_neg).mean()
+                    loss = loss + 0.45 * any_loss
 
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -990,14 +1151,20 @@ def run(args):
             score_terms.append(metrics["toxicn_surf_auc"])
         if "toxicn_ctx" in sel_packed:
             _, _, hl_txctx, fl_txctx = eval_logits(net, sel_packed["toxicn_ctx"], device)
-            metrics["toxicn_ctx_auc"] = round(roc_auc_fast(sel_y["toxicn_ctx"][:, 4], hl_txctx[:, 0]), 4)
+            m_txctx = sel_y["toxicn_ctx"][:, ctx_y_col] >= 0
+            metrics["toxicn_ctx_auc"] = round(
+                roc_auc_fast(sel_y["toxicn_ctx"][m_txctx, ctx_y_col], hl_txctx[m_txctx, ctx_h_idx]), 4
+            )
             score_terms.append(metrics["toxicn_ctx_auc"])
             if net.has_surface_head and fl_txctx is not None:
-                metrics["toxicn_ctx_surf_auc"] = round(roc_auc_fast(sel_y["toxicn_ctx"][:, 6], fl_txctx), 4)
+                m_txctxs = sel_y["toxicn_ctx"][:, 6] >= 0
+                metrics["toxicn_ctx_surf_auc"] = round(
+                    roc_auc_fast(sel_y["toxicn_ctx"][m_txctxs, 6], fl_txctx[m_txctxs]), 4
+                )
         if "event" in sel_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
             _, sl_ev, hl_ev, fl_ev = eval_logits(net, sel_packed["event"], device)
             metrics["event_sarc_auc"] = round(roc_auc_fast(sel_y["event"][:, 3], sl_ev[:, 2]), 4)
-            metrics["event_host_auc"] = round(roc_auc_fast(sel_y["event"][:, 5], hl_ev[:, 1]), 4)
+            metrics["event_host_auc"] = round(roc_auc_fast(sel_y["event"][:, 5], hl_ev[:, ev_h_idx]), 4)
             if net.has_surface_head and fl_ev is not None:
                 metrics["event_surf_auc"] = round(roc_auc_fast(sel_y["event"][:, 6], fl_ev), 4)
                 score_terms.append(
@@ -1033,13 +1200,13 @@ def run(args):
         k: pack_rows(
             tok,
             rs,
-            max_len=MAX_LEN,
+            max_len=max_len,
             keep_emoji_tokens=(not k.startswith("comment1000")),
             cldr_emoji=(use_cldr_emoji and not k.startswith("comment1000")),
         )
         for k, rs in cal_pools.items()
     }
-    cal_y = {k: make_labels_array(rs) for k, rs in cal_pools.items()}
+    cal_y = {k: make_labels_array(rs, split_host_ctx=split_host_ctx) for k, rs in cal_pools.items()}
 
     # 1. Emotion temperature on NLPCC dev + CMMA cal
     el_n, _, _, _ = eval_logits(net, cal_packed["nlpcc"], device)
@@ -1141,14 +1308,14 @@ def run(args):
     if "toxicn_ctx" in cal_packed and "toxicn_ctx" in sel_packed:
         _, _, hl_txcc, fl_txcc = eval_logits(net, cal_packed["toxicn_ctx"], device)
         _, _, hl_txcs, fl_txcs = eval_logits(net, sel_packed["toxicn_ctx"], device)
-        m_tcc = cal_y["toxicn_ctx"][:, 4] >= 0
-        m_tcs = sel_y["toxicn_ctx"][:, 4] >= 0
-        platt_host_soc = fit_platt(hl_txcc[m_tcc, 0], cal_y["toxicn_ctx"][m_tcc, 4])
-        p_tcs = expit(platt_host_soc[0] * hl_txcs[m_tcs, 0] + platt_host_soc[1])
+        m_tcc = cal_y["toxicn_ctx"][:, ctx_y_col] >= 0
+        m_tcs = sel_y["toxicn_ctx"][:, ctx_y_col] >= 0
+        platt_host_soc = fit_platt(hl_txcc[m_tcc, ctx_h_idx], cal_y["toxicn_ctx"][m_tcc, ctx_y_col])
+        p_tcs = expit(platt_host_soc[0] * hl_txcs[m_tcs, ctx_h_idx] + platt_host_soc[1])
         th_host_soc = {
-            "conservative": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, 4], 0.02),
-            "balanced": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, 4], 0.05),
-            "sensitive": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, 4], 0.12),
+            "conservative": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, ctx_y_col], 0.02),
+            "balanced": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, ctx_y_col], 0.05),
+            "sensitive": threshold_for_fpr(p_tcs, sel_y["toxicn_ctx"][m_tcs, ctx_y_col], 0.12),
         }
         if net.has_surface_head and fl_txcc is not None and fl_txcs is not None:
             m_sfcc = cal_y["toxicn_ctx"][:, 6] >= 0
@@ -1181,8 +1348,8 @@ def run(args):
             "balanced": float(ev_s_bal),
             "sensitive": float(np.clip(ev_s_sen, 0.10, ev_s_bal)),
         }
-        platt_ev_host = fit_platt(hl_evc[m_evh, 1], cal_y["event"][m_evh, 5])
-        p_evh = expit(platt_ev_host[0] * hl_evc[m_evh, 1] + platt_ev_host[1])
+        platt_ev_host = fit_platt(hl_evc[m_evh, ev_h_idx], cal_y["event"][m_evh, 5])
+        p_evh = expit(platt_ev_host[0] * hl_evc[m_evh, ev_h_idx] + platt_ev_host[1])
         ev_h_bal = max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.09, min_floor=0.35)
         ev_h_con = max(ev_h_bal + 0.08, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.04, min_floor=0.55))
         ev_h_sen = min(ev_h_bal - 0.15, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.16, min_floor=0.20))
@@ -1214,6 +1381,7 @@ def run(args):
         "synth_v4": use_synth_v4,
         "synth_v5": use_synth_v5,
         "synth_v6": use_synth_v6,
+        "social_boost": use_social_boost,
         "cldr_emoji": use_cldr_emoji,
         "ctx_invariance": use_ctx_invariance,
         "homophone_aug": use_homophone_aug,
@@ -1222,7 +1390,7 @@ def run(args):
         "base": str(base_dir),
         "init_from": str(init_from) if init_from else None,
         "labels": list(LABELS),
-        "max_length": MAX_LEN,
+        "max_length": max_len,
         "head_dim": args.head_dim,
         "parameters": int(sum(p.numel() for p in net.parameters())),
         "best_epoch": best_epoch,
@@ -1321,6 +1489,8 @@ if __name__ == "__main__":
     p.add_argument("--synth-v4", action="store_true")
     p.add_argument("--synth-v5", action="store_true")
     p.add_argument("--synth-v6", action="store_true")
+    p.add_argument("--social-boost", action="store_true")
+    p.add_argument("--max-len", type=int, default=MAX_LEN)
     p.add_argument("--cldr-emoji", action="store_true")
     p.add_argument("--ctx-invariance", action="store_true")
     p.add_argument("--homophone-aug", action="store_true")

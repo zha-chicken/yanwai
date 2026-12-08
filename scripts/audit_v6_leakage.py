@@ -23,11 +23,12 @@ from zhtone.yanwai_v6_synth import build_yanwai_v6_rows
 
 
 def main():
-    v6_rows = build_yanwai_v6_rows()
+    social_boost = "--social-boost" in sys.argv
+    v6_rows = build_yanwai_v6_rows(include_social_v6=social_boost)
     ev_tr, ev_cal = build_event_rows(include_v6=True)
     all_synth = v6_rows + ev_tr + ev_cal
     v6_only = [r for r in all_synth if r.group.startswith(("v6_", "ev_v6_"))]
-    print(f"yanwai_v6_synth={len(v6_rows)} | event_v6 train={len(ev_tr)} cal={len(ev_cal)} | new_v6_only={len(v6_only)}")
+    print(f"yanwai_v6_synth={len(v6_rows)} (social_boost={social_boost}) | event_v6 train={len(ev_tr)} cal={len(ev_cal)} | new_v6_only={len(v6_only)}")
 
     # 1. All 7 natural test splits
     raw = ROOT / "data" / "raw"

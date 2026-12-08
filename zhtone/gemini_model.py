@@ -228,14 +228,38 @@ class GeminiToneNet(nn.Module):
         # v2: cls, r_mean, r_max, c_mean, c_max, r*c, r-c (signed!), |r-c|, has_ctx (8h + 1), 2 sarc, 1 host
         # v3: same 8h + 1 pooling + [MODE_EVENT] token + dedicated event heads (3 sarc, 2 host)
         # v4: v3 + dedicated orthogonal surface_hostile head coupled into host_proj & emo_proj
-        in_dim = h * (8 if self.feature_version >= 2 else 6) + 1
+        # v5: v4 + learned attentive reply pool (r_attn) + reply-guided context cross-attention (c_cross)
+        #     (10h + 1) + upstream emotion/attitude trunk (att_h) feeding sarc/surf/host/emo
+        #     + 3 dedicated hostility heads ([0]=standalone, [1]=social/dialogue, [2]=event)
+        in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
-        self.num_host_heads = 2 if self.feature_version >= 3 else 1
+        self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
         self.has_surface_head = self.feature_version >= 4
+        self.has_att_trunk = self.feature_version >= 5
+
+        if self.has_att_trunk:
+            self.r_attn_proj = nn.Sequential(
+                nn.Linear(h, 256),
+                nn.Tanh(),
+                nn.Linear(256, 1),
+            )
+            self.cross_q = nn.Linear(h, 256)
+            self.cross_k = nn.Linear(h, 256)
 
         self.feat_norm = nn.LayerNorm(in_dim)
+
+        if self.has_att_trunk:
+            self.att_proj = nn.Sequential(
+                nn.Linear(in_dim, head_dim),
+                nn.LayerNorm(head_dim),
+                nn.GELU(),
+                nn.Dropout(dropout),
+            )
+            self.att_emo_head = nn.Linear(head_dim, len(LABELS))
+
+        sarc_in_dim = in_dim + (head_dim if self.has_att_trunk else 0)
         self.sarc_proj = nn.Sequential(
-            nn.Linear(in_dim, head_dim),
+            nn.Linear(sarc_in_dim, head_dim),
             nn.LayerNorm(head_dim),
             nn.GELU(),
             nn.Dropout(dropout),
@@ -244,8 +268,9 @@ class GeminiToneNet(nn.Module):
         self.sarc_head = nn.Linear(head_dim, self.num_sarc_heads)
 
         if self.has_surface_head:
+            surf_in_dim = in_dim + (head_dim * 2 if self.has_att_trunk else 0)
             self.surf_proj = nn.Sequential(
-                nn.Linear(in_dim, head_dim),
+                nn.Linear(surf_in_dim, head_dim),
                 nn.LayerNorm(head_dim),
                 nn.GELU(),
                 nn.Dropout(dropout),
@@ -253,17 +278,23 @@ class GeminiToneNet(nn.Module):
             # surface_hostile logit: explicit/overt verbal hostility across all domains
             self.surf_head = nn.Linear(head_dim, 1)
 
-        host_in_dim = in_dim + head_dim * (2 if self.has_surface_head else 1)
+        if self.has_att_trunk:
+            host_in_dim = in_dim + head_dim * 3
+        else:
+            host_in_dim = in_dim + head_dim * (2 if self.has_surface_head else 1)
         self.host_proj = nn.Sequential(
             nn.Linear(host_in_dim, head_dim),
             nn.LayerNorm(head_dim),
             nn.GELU(),
             nn.Dropout(dropout),
         )
-        # hostility logits: [0]=general implicit hostility, ([1]=event implicit hostility in v3+)
+        # hostility logits: v1-v2=[general], v3-v4=[general, event], v5=[standalone, social/dialogue, event]
         self.host_head = nn.Linear(head_dim, self.num_host_heads)
 
-        emo_in_dim = in_dim + head_dim * (3 if self.has_surface_head else 2)
+        if self.has_att_trunk:
+            emo_in_dim = in_dim + head_dim * 4
+        else:
+            emo_in_dim = in_dim + head_dim * (3 if self.has_surface_head else 2)
         self.emo_proj = nn.Sequential(
             nn.Linear(emo_in_dim, head_dim),
             nn.LayerNorm(head_dim),
@@ -272,7 +303,7 @@ class GeminiToneNet(nn.Module):
         )
         self.emo_head = nn.Linear(head_dim, len(LABELS))
 
-    def forward(self, ids, types, mask, has_ctx):
+    def forward(self, ids, types, mask, has_ctx, return_aux: bool = False):
         out = self.bert(
             input_ids=ids,
             token_type_ids=types,
@@ -304,6 +335,53 @@ class GeminiToneNet(nn.Module):
         r_max = _max(r_mask)
         hc = has_ctx.to(h.dtype)
         c_mean = _mean(c_mask) * hc
+
+        if self.has_att_trunk:
+            # Learned attentive reply pool (focuses on key pragmatic/hostile tokens in reply)
+            r_scores = self.r_attn_proj(h).squeeze(-1)
+            safe_r = torch.where(r_mask.any(dim=1, keepdim=True), r_mask, mask.bool())
+            r_scores = r_scores.masked_fill(~safe_r, -1e4)
+            r_w = torch.softmax(r_scores.float(), dim=-1).to(h.dtype)
+            r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
+
+            # Reply-guided cross-attention over context tokens (isolates referenced topic/target in long threads)
+            q = self.cross_q(r_attn)  # [B, 256]
+            k = self.cross_k(h)  # [B, L, 256]
+            c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
+            safe_c = torch.where(c_mask.any(dim=1, keepdim=True), c_mask, mask.bool())
+            c_scores = c_scores.masked_fill(~safe_c, -1e4)
+            c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
+            c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
+
+            c_max = _max(c_mask) * hc
+            prod = (r_attn * c_cross) * hc
+            signed_diff = (r_attn - c_cross) * hc
+            abs_diff = signed_diff.abs()
+            feats = torch.cat(
+                [cls_vec, r_mean, r_attn, r_max, c_mean, c_cross, c_max, prod, signed_diff, abs_diff, hc],
+                dim=-1,
+            )
+            base = self.feat_norm(feats)
+
+            att_h = self.att_proj(base)
+            att_emo_logits = self.att_emo_head(att_h)
+
+            sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
+            sarc_logits = self.sarc_head(sarc_h)
+
+            surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
+            surf_logit = self.surf_head(surf_h).squeeze(-1)
+
+            host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
+            host_logit = self.host_head(host_h)  # [B, 3]
+
+            emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
+            emo_logits = self.emo_head(emo_h)
+
+            if return_aux:
+                return emo_logits, sarc_logits, host_logit, surf_logit, att_emo_logits
+            return emo_logits, sarc_logits, host_logit, surf_logit
+
         prod = (r_mean * c_mean) * hc
         signed_diff = (r_mean - c_mean) * hc
         abs_diff = signed_diff.abs()
@@ -422,7 +500,15 @@ class GeminiPredictor:
                 s_idx = 2
             else:
                 s_idx = 1
-            h_idx = 1 if (d == "event" and num_h >= 2) else 0
+            if num_h >= 3:
+                if d in ("standalone", "weibo-irony"):
+                    h_idx = 0
+                elif d == "event":
+                    h_idx = 2
+                else:
+                    h_idx = 1
+            else:
+                h_idx = 1 if (d == "event" and num_h >= 2) else 0
             sc = cal["sarcasm"].get(d, cal["sarcasm"]["social"])
             hc = cal["hostility"].get(d, cal["hostility"]["standalone"])
             s_probs[i] = expit(sarc_all[i, s_idx] * sc[0] + sc[1])

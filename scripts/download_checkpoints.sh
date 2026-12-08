@@ -16,19 +16,20 @@ tag_for() {
     yanwai-v5-pre) echo "yanwai-v5-pre" ;;
     yanwai-v5) echo "yanwai-v5" ;;
     yanwai-v6-pre) echo "yanwai-v6-pre" ;;
+    yanwai-v6-exp) echo "yanwai-v6-exp" ;;
     *) return 1 ;;
   esac
 }
 
 case "$TARGET" in
-  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre)
+  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp)
     TARGETS=("$TARGET")
     ;;
   all)
-    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5 yanwai-v6-pre)
+    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5 yanwai-v6-pre yanwai-v6-exp)
     ;;
   *)
-    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|all]" >&2
+    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp|all]" >&2
     exit 1
     ;;
 esac

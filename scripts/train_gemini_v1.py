@@ -25,6 +25,8 @@ if __name__ == "__main__":
     p.add_argument("--synth-v4", action="store_true")
     p.add_argument("--synth-v5", action="store_true")
     p.add_argument("--synth-v6", action="store_true")
+    p.add_argument("--social-boost", action="store_true")
+    p.add_argument("--max-len", type=int, default=160)
     p.add_argument("--cldr-emoji", action="store_true")
     p.add_argument("--ctx-invariance", action="store_true")
     p.add_argument("--homophone-aug", action="store_true")

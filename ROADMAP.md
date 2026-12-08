@@ -41,10 +41,24 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - [x] **Native Open-Source Unicode CLDR `zh` Emoji Linearization (`zhtone/cldr_emoji_zh.json`) + General Homophone Augmentation (`zhtone/homophone_aug.py`)**: On `ToxiCloakCN` unseen `N=1,149`: `emoji_keyword` AUC `0.8267 -> 0.8494`, Bal ASR `27.9% -> 19.3%` (`select+cal` `0.8985` / `15.9%`); `homo_full` Benign FPR cut `3×` (`15.0% -> 5.4%`).
 - [x] **All-time high Composite Val Score (`0.7142`) & `Suite A` `70/70 (100.0%)` Top-1**: `CCAC` `0.6997` (`@3%FPR 17.3%`), `CIRON` `0.8526`, `Comment1000` `0.6454`, `Suite H` `22/22`, `Suite J` `14/14`.
 
-## Next Experiment (`yanwai-v6` Final Exploration): Push `social_thread` `implied_hostility` / `Implicit CB` AUC Toward `0.8000` at Low FPR (`~5%`)
+## Experimental Milestone: `yanwai-v6-exp` (`2026-12-08`, `feature_version=5`, `max_len=224`, `--social-boost`)
 
-- **Target**: Elevate `SCCD social_thread` `implied_hostility` AUC (`0.6738 -> ~0.8000` stretch goal) and `Implicit CB` AUC (`0.7547 -> ~0.8000+`) while keeping `social_thread` Balanced FPR around `~4–6%` and preserving all `v6-pre` wins (`0/15` benign FP, `Suite A 70/70`, zero SCCD leakage).
-- **Root-cause hypothesis**: Currently `host_head[0]` is a single linear readout shared across `standalone` (`has_ctx=0`) and `social/dialogue` (`has_ctx=1`), AND `ToxiCN` labels `explicit` abuse (`y_surf=1`) as `y_host=0` (making `host_head[0]` actively suppress scores on overt/hybrid attacks when evaluated on all-CB `social_thread`!), while `social` contextual implicit attacks lack dedicated contextual pooling/supervision for **subtle topic-grounded sarcasm/mocking/group-coded jabs** under long threads.
+- [x] **Architecture & Data Upgrade (`feature_version=5`, 100% zero leakage verified by `scripts/audit_v6_leakage.py --social-boost`)**:
+  - Extended context window `160 -> 224` (eliminates truncation on the `28.8%` of `SCCD` threads exceeding `155` chars) + added learned reply-attentive pooling (`r_attn`) & reply-guided context cross-attention (`c_cross`).
+  - Promoted an auxiliary-supervised **Upstream Emotion/Attitude Trunk (`att_proj` / `att_emo_head`)** ahead of `sarc_proj`, `surf_proj`, and `host_proj` so hostility heads directly leverage `45K` real Weibo/dialogue emotion representations.
+  - Split `host_head` into 3 dedicated heads (`[0]=standalone, [1]=social/dialogue, [2]=event`), paired 100% of `ToxiCN train` (`7,157`) + `1,000` heated-post benign short anchors + `1,500` natural `CMMA` benign dialogues + `Module W` (`60` long-post implicit cyberbullying pairs) into `has_ctx=1`, and unlocked `520` human-annotated interpersonal `ToxiCN general_offense` (`toxic_type=1`, strict 80% train fold) via exact differentiable **Noisy-OR** joint loss.
+- [x] **Zero-Shot `SCCD social_thread` Breakthrough (`reports/external_benchmarks_v6_exp.json`)**:
+  - All CB `any_host` AUC: **`0.8351 -> 0.8646`** (`+2.95pt` vs `v6-pre`, `+12.63pt` vs `v5`); Explicit CB `any` **`0.8770`** (`surf 0.8662`).
+  - Implicit CB `any_host` AUC: **`0.7547 -> 0.7731`** (`+1.84pt`), pure `implied_hostility` head **`0.7114 -> 0.7402`** (`+2.88pt`); All CB `impl` **`0.6738 -> 0.7179`** (`+4.41pt`).
+  - Balanced FPR held near `v6-pre` (**`5.4%`** vs `4.7%`) while Balanced Recall jumped **`38.9% -> 44.0%`** (`+5.1pt`) and F1 jumped **`50.9% -> 55.0%`** (`+4.1pt`); Zero-Shot Session-Level (`top10_mean_any`) reached **`0.9696` AUC / `0.9210` F1** (`ρ = 0.7960`).
+  - Diagnostic (`scripts/diagnose_v6_social_thread.py`): combining `v6-exp`'s own neural heads (`any_host + anger/disgust + sarcasm`, zero extra rules) already achieves **`0.7923` Implicit CB AUC** and **`0.8887` Explicit CB AUC**.
+- [x] **Other Highlights**: `SCCD standalone` All CB `0.8129 -> 0.8340` (`+2.11pt`); `ToxiCloakCN strict_select_cal_only` (`N=848`) `homo_keyword` `0.8545 -> 0.8680` (ASR `36.2% -> 32.9%`) & `emoji_keyword` ASR `15.9% -> 12.6%`; 62-case blind audit Covert TP **`34/34 (100%)`**, Surface TP `8/13` (`0/49` FP); IM Stream Scenario 3 campus group covert jab caught immediately (`impl=0.77`, L2).
+
+## Next Up (Tomorrow): `yanwai-v6` Final Polish Pass（微调收口）
+
+- [ ] **Recover `ToxiCloakCN homo_full` Low FPR (`11.2% -> ~5–6%`)**: Increase `--social-boost` `homophone_aug` budget from `1,000` back to `~2,000` balanced rows.
+- [ ] **Tighten `event` Mode Benign Boundary**: Slightly reinforce everyday benign event controls (especially consent-first `"我是为你好"` & affectionate resignation/playful banter) to restore 62-case Benign Controls FP `1/15 -> 0/15` (`F3`), `Suite H` benign FP `3/22 -> 0/22`, and `Suite I` `22/26 -> 24–26/26`.
+- [ ] **Push `Implicit CB` Closer to `0.79–0.80` Standalone & Promote to `yanwai-v6` Stable**: Gently strengthen `att_h + sarc_h` routing into `host_head[1]`, verify zero regressions across all 7 natural test splits + Suites A–J + `SCCD` + `ToxiCloakCN`, then promote to final `yanwai-v6` release.
 
 ---
 
