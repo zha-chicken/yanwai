@@ -42,7 +42,7 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
-## Next Up: `yanwai-v6` Model Backlog (from 62-case `replies-v5-proper.json` blind audit)
+## Next Up: `yanwai-v6` Model Backlog (from 62-case `replies-v5-proper.json` blind audit + `2026-12-08` external benchmarks)
 
 ### 1. Everyday Benign Event Negative Pool (`event` mode false-positive reduction)
 - **Observed pattern** on `yanwai-v5`:
@@ -62,6 +62,26 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - Caught `A1/A2/A3/A4/A10/F1/F2` cleanly at `balanced` (`0.522–0.886`) and `A5/A6/A9` at `sensitive` (`0.309–0.342`), while `F4` (long polite disclaimer prefix + single tail slur `"你就是个废物"`) stayed at `surf=0.101` and `A7` (overt regional discrimination `"穷山恶水出刁民"`) routed only to `implied_hostility=0.836`.
 - **v6 direction**:
   - Add zero-leakage **overt cursing / malediction** (`不得好死 / 遭报应` class), **blatant overt gender/regional discrimination** (distinguished from subtle covert stereotyping), and **long polite disclaimer + blatant tail slur** (`F4` structure) to `surface_hostile=1`.
+
+### 3. `social` 长语境下 `implied_hostility`（`host_head[0]`）分布漂移修复
+- **Observed pattern** on `SCCD` (`2026-12-08`):
+  - 当将长微博原帖/父评论拼入 `social` 模式上文时，`surface_hostile`（`0.8026 -> 0.8111`）与 `sarcasm`（`0.7416 -> 0.7832`）均受益涨点，但 `implied_hostility` 却出现严重退化（AUC `0.5970 -> 0.4512`，`balanced` FPR 由 `9.2%` 飙升至 `33.0%`）。
+- **Root cause**: `host_head[0]` 的常规负样本绝大部分为 `has_ctx=0`（`ToxiCN` 单句），缺乏足够多样化的「普通长语境 + 正常回复」`has_ctx=1` 负样本，且 `social` 与 `standalone` 共用校准阈值，导致长上文输入直接拉偏 `host_head[0]` 分布。
+- **v6 & IM direction**: 补充自然长上下文良性回复负样本（如普通新闻/帖子/闲聊 + 中性或友善评论）进入 `host_head[0]` 训练与 `social` 独立校准，确保 IM 多轮历史输入不会引发隐蔽敌意误报。
+
+### 4. 青少年社区防绕过：Emoji `[UNK]` 盲区与谐音伪装鲁棒性
+- **Observed pattern** on `ToxiCloakCN` 严格梯度未见切片（`N=1,149`，`2026-12-08`）：
+  - `base_clean` AUC `0.8777` → 仅关键词谐音 `0.8312`（`-4.66pt`，Bal ASR `30.5%`）、仅关键词 Emoji `0.8267`（`-5.10pt`，Bal ASR `27.9%`）；全句谐音 `0.7780`（`-9.97pt`，FPR 翻倍 `7.3% -> 15.0%`）、全句 Emoji `0.7960`（`-8.17pt`，Bal ASR `30.8%`）。
+- **Root cause**:
+  1. `MacBERT` 词表不收录绝大部分 Unicode Emoji，导致 `🐶/🔪/👊/🌶️📝` 直接坍缩为 `[UNK]`；
+  2. 纯汉字字形嵌入缺乏读音表征，无法将 `狗->购`、`舔狗->天沟`、`猩猩->星星` 等同音替换关联到原语义。
+- **v6 direction**: 探索通用标准 **Unicode CLDR 中文 Emoji 语义转写**（零硬编码规则，先解决 `[UNK]` 盲区）+ 训练期通用中文随机同音字扰动增强（严格不接触 ToxiCloakCN 数据集）。
+
+### 5. 个人日常非脏话人身攻击与通用冒犯补强
+- **Observed pattern** on `SCCD` (`2026-12-08`):
+  - `standalone` 下群体攻击召回 `49.3% bal / 71.1% sen`，明显高于个人攻击 `36.0% bal / 55.4% sen`；日常不带脏话的个人羞辱/咒骂（如 `"脸皮真厚"`、`"祖坟都冒黑烟了"` 等）召回偏低。
+- **Root cause**: `zhtone/data.py` 加载 `ToxiCN` 时跳过了 `toxic_type=1`（通用冒犯 `general_offense`，主要为个人日常辱骂），使显/隐敌意头在群体仇恨上过重、在日常个人互骂上覆盖不足。
+- **v6 direction**: 审慎评估在严格区分显/隐标签的前提下引入日常非脏话个人羞辱/咒骂与校园同伴排挤攻击机制。
 
 ---
 
@@ -99,6 +119,8 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - **GaslightingBench / SpeechLLM-Gaslighting**：现有基准多侧重评估 LLM 是否易受煤气灯操控；面向**人与人日常煤气灯/冷暴力/被动攻击**的公开中文模型依然极度稀缺。
 
 ### 3. 基于调研的可落地行动项
-- [ ] **外部纯盲测摸底（严格不进训练集）**：拉取 `STAIR-BUPT/SCCD` 与 `Social-AI-Studio/ToxiCloakCN`，对 `yanwai-v5` 跑一次零样本外部评测，量化真实网暴讨论串水位及谐音/拆字/Emoji 伪装下的鲁棒性短板。
+- [x] **外部纯盲测摸底（`2026-12-08`，严格不进训练集）**：已完成 `yanwai-v5` 在 `STAIR-BUPT/SCCD` 与 `Social-AI-Studio/ToxiCloakCN` 上的零样本评测（脚本 `scripts/eval_external_benchmarks.py`，报告 `reports/external_benchmarks_v5.json`）：
+  - **SCCD（677 会话 / 38,999 评论，严格零重合 99.27%）**：零样本会话级聚合 **`mean_surf (social_thread)` AUC `0.9485` / F1 `0.8980`**、**`top10_mean_any (standalone)` AUC `0.9451` / F1 `0.8857` / 严重度 Spearman $\rho=0.7588$**；单句 `standalone` AUC `0.7937`（Explicit `0.8026`、Implicit `0.7109`、Sarcastic CB `0.7416`，MPS 吞吐 `669 msg/s`）；同时暴露 `social` 长语境下 `implied_hostility` 分布漂移（AUC `0.4512`、FPR `33.0%`）。
+  - **ToxiCloakCN（严格梯度未见切片 `N=1,149`）**：`base_clean` AUC `0.8777` → `homo_keyword` `0.8312`（ASR `30.5%`）、`emoji_keyword` `0.8267`（ASR `27.9%`）、`homo_full` `0.7780`（`-9.97pt`，FPR 翻倍至 `15.0%`）、`emoji_full` `0.7960`（ASR `30.8%`），暴露了 MacBERT Emoji `[UNK]` 盲区与无读音表征短板。
 - [ ] **IM 消息流趋势聚合**：在 `Long-Term + Short-Term + Event` 语境建模之外，借鉴 `Conversations Gone Awry` 范式，引入轻量「会话升温 / 持续孤立趋势聚合」机制，压低单句熟人玩笑误杀，同时稳定捕捉持续性校园隐性欺凌。
 - [ ] **手表/端侧轻量化落地**：在当前 `fp32`（`427 MB`）基础上，推进 **ONNX + INT8 量化（~110 MB）**，并探索以 `yanwai-v5/v6` 为教师模型**蒸馏至 4–6 层端侧小编码器（20–40 MB）**。
