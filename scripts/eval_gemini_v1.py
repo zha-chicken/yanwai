@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRATCH = Path("/Users/benjamin/.gemini/antigravity/brain/e8dbadca-56ab-43a7-8799-d7e4274222ee/scratch")
+SCRATCH = Path(os.environ.get("YANWAI_SCRATCH", "/Users/benjamin/.gemini/antigravity/brain/e8dbadca-56ab-43a7-8799-d7e4274222ee/scratch"))
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 

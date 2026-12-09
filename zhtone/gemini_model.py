@@ -17,6 +17,7 @@ from torch import nn
 from transformers import BertConfig, BertModel, BertTokenizerFast
 
 from .data import LABELS
+from .phonetic import NUM_FINALS, NUM_INITIALS, NUM_TONES
 
 MAX_LEN = 160
 
@@ -217,10 +218,12 @@ class GeminiToneNet(nn.Module):
         head_dim: int = 384,
         dropout: float = 0.2,
         feature_version: int = 1,
+        ortho_drop_p: float = 0.0,
     ):
         super().__init__()
         config.output_hidden_states = True
         self.feature_version = int(feature_version)
+        self.ortho_drop_p = float(ortho_drop_p) if dropout > 0.0 else 0.0
         self.bert = BertModel(config, add_pooling_layer=False)
         self.layer_weights = nn.Parameter(torch.zeros(4))
         h = config.hidden_size
@@ -234,12 +237,41 @@ class GeminiToneNet(nn.Module):
         # v6: v5 + detached probability residual bridge (att_emo_probs + sarc_probs [+ surf_prob]) directly
         #     into surf_head & host_head so hostility heads can leverage 45K Weibo emotion + 27K sarcasm
         #     priors cleanly without distorting emotion/sarcasm calibration or breaking orthogonality.
+        # v7: v5 + native Mandarin Chinese Pinyin phonetic residual embedding (initial+final+tone fused
+        #     into BERT word embeddings via learned gate, zero runtime dependency via model buffers)
+        #     + Multi-Sample Dropout (MSD) across all task readouts for stronger OOD generalization.
+        # v8: v7 + reply-pure surface_hostile head (`surf_proj` reads only reply token pools
+        #     [r_mean, r_attn, r_max], eliminating post-topic pollution in long social/event threads
+        #     while keeping full context cross-attention for sarcasm, implied hostility, and emotion).
         in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
         self.has_surface_head = self.feature_version >= 4
         self.has_att_trunk = self.feature_version >= 5
-        self.has_prob_skip = self.feature_version >= 6
+        self.has_prob_skip = self.feature_version == 6
+        self.has_phonetic = self.feature_version >= 7
+        self.use_msd = self.feature_version >= 7
+        self.reply_pure_surf = self.feature_version >= 8
+
+        if self.has_phonetic:
+            self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_final_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_tone_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.py_init_emb = nn.Embedding(NUM_INITIALS, 64, padding_idx=0)
+            self.py_final_emb = nn.Embedding(NUM_FINALS, 64, padding_idx=0)
+            self.py_tone_emb = nn.Embedding(NUM_TONES, 16, padding_idx=0)
+            self.py_proj = nn.Sequential(
+                nn.LayerNorm(144),
+                nn.Linear(144, 256),
+                nn.GELU(),
+                nn.Linear(256, h),
+            )
+            nn.init.normal_(self.py_proj[-1].weight, mean=0.0, std=0.01)
+            nn.init.zeros_(self.py_proj[-1].bias)
+            self.py_gate = nn.Parameter(torch.tensor(0.05))
+
+        if self.use_msd:
+            self.msd_drops = nn.ModuleList([nn.Dropout(p) for p in (0.10, 0.15, 0.20, 0.25, 0.30)])
 
         if self.has_att_trunk:
             self.r_attn_proj = nn.Sequential(
@@ -272,7 +304,11 @@ class GeminiToneNet(nn.Module):
         self.sarc_head = nn.Linear(head_dim, self.num_sarc_heads)
 
         if self.has_surface_head:
-            surf_in_dim = in_dim + (head_dim * 2 if self.has_att_trunk else 0)
+            if self.reply_pure_surf:
+                self.surf_feat_norm = nn.LayerNorm(h * 3)
+                surf_in_dim = h * 3
+            else:
+                surf_in_dim = in_dim + (head_dim * 2 if self.has_att_trunk else 0)
             self.surf_proj = nn.Sequential(
                 nn.Linear(surf_in_dim, head_dim),
                 nn.LayerNorm(head_dim),
@@ -309,13 +345,70 @@ class GeminiToneNet(nn.Module):
         )
         self.emo_head = nn.Linear(head_dim, len(LABELS))
 
+    def set_phonetic_tables(self, init_ids, final_ids, tone_ids):
+        """Populate registered vocab phonetic lookup buffers from `data/pinyin.txt`."""
+        if not self.has_phonetic:
+            return
+        self.vocab_init_ids.copy_(torch.as_tensor(init_ids, dtype=torch.long, device=self.vocab_init_ids.device))
+        self.vocab_final_ids.copy_(torch.as_tensor(final_ids, dtype=torch.long, device=self.vocab_final_ids.device))
+        self.vocab_tone_ids.copy_(torch.as_tensor(tone_ids, dtype=torch.long, device=self.vocab_tone_ids.device))
+
+    def _msd_linear(self, x, head):
+        if self.use_msd and self.training:
+            return torch.stack([head(d(x)) for d in self.msd_drops], dim=0).mean(dim=0)
+        return head(x)
+
     def forward(self, ids, types, mask, has_ctx, return_aux: bool = False):
-        out = self.bert(
-            input_ids=ids,
-            token_type_ids=types,
-            attention_mask=mask,
-            output_hidden_states=True,
-        )
+        if self.has_phonetic:
+            w_emb = self.bert.embeddings.word_embeddings(ids)
+            pi = self.vocab_init_ids[ids]
+            pf = self.vocab_final_ids[ids]
+            pt = self.vocab_tone_ids[ids]
+            hanzi_mask = (pi > 0) | (pf > 0)
+            has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
+            if self.training:
+                # 25% tone dropout teaches (initial, final) invariance to cross-tone homophones
+                # without perturbing pretrained orthographic BERT word embeddings
+                tone_drop = hanzi_mask & (torch.rand(ids.shape, device=ids.device) < 0.25)
+                pt_eff = pt.masked_fill(tone_drop, 0)
+            else:
+                pt_eff = pt
+            py_cat = torch.cat(
+                [self.py_init_emb(pi), self.py_final_emb(pf), self.py_tone_emb(pt_eff)],
+                dim=-1,
+            )
+            py_vec = self.py_proj(py_cat).to(w_emb.dtype)
+            gate_eff = torch.tanh(self.py_gate).to(w_emb.dtype) * has_py
+            if self.training and self.ortho_drop_p > 0.0 and hanzi_mask.any():
+                # Stochastic orthographic dropout (5/8 pure phonetic + 3/8 wrong-Hanzi + true phonetic)
+                # forces all transformer layers to understand spoken Mandarin across all 100k+ training rows
+                u = torch.rand(ids.shape, device=ids.device)
+                p_zero = self.ortho_drop_p * 0.625
+                zero_m = hanzi_mask & (u < p_zero)
+                swap_m = hanzi_mask & (u >= p_zero) & (u < self.ortho_drop_p)
+                if swap_m.any():
+                    hanzi_embs = w_emb.detach()[hanzi_mask]
+                    if hanzi_embs.size(0) > 1:
+                        rand_idx = torch.randint(0, hanzi_embs.size(0), (int(swap_m.sum().item()),), device=ids.device)
+                        w_emb = w_emb.clone()
+                        w_emb[swap_m] = hanzi_embs[rand_idx]
+                if zero_m.any():
+                    w_emb = w_emb.masked_fill(zero_m.unsqueeze(-1), 0.0)
+                    gate_eff = torch.where(zero_m.unsqueeze(-1), torch.ones_like(gate_eff), gate_eff)
+            py_delta = py_vec * gate_eff
+            out = self.bert(
+                inputs_embeds=w_emb + py_delta,
+                token_type_ids=types,
+                attention_mask=mask,
+                output_hidden_states=True,
+            )
+        else:
+            out = self.bert(
+                input_ids=ids,
+                token_type_ids=types,
+                attention_mask=mask,
+                output_hidden_states=True,
+            )
         # Weighted combination of the last 4 transformer layers
         last4 = torch.stack(out.hidden_states[-4:], dim=0)  # [4, B, L, H]
         lw = torch.softmax(self.layer_weights, dim=0).view(4, 1, 1, 1)
@@ -370,12 +463,16 @@ class GeminiToneNet(nn.Module):
             base = self.feat_norm(feats)
 
             att_h = self.att_proj(base)
-            att_emo_logits = self.att_emo_head(att_h)
+            att_emo_logits = self._msd_linear(att_h, self.att_emo_head)
 
             sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
-            sarc_logits = self.sarc_head(sarc_h)
+            sarc_logits = self._msd_linear(sarc_h, self.sarc_head)
 
-            surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
+            if self.reply_pure_surf:
+                surf_base = self.surf_feat_norm(torch.cat([r_mean, r_attn, r_max], dim=-1))
+                surf_h = self.surf_proj(surf_base)
+            else:
+                surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
             if self.has_prob_skip:
                 att_p = torch.softmax(att_emo_logits.float(), dim=-1).detach().to(h.dtype)
                 sarc_p = torch.sigmoid(sarc_logits.float()).detach().to(h.dtype)
@@ -384,12 +481,12 @@ class GeminiToneNet(nn.Module):
                 host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
                 host_logit = self.host_head(torch.cat([host_h, att_p, sarc_p, surf_p], dim=-1))  # [B, 3]
             else:
-                surf_logit = self.surf_head(surf_h).squeeze(-1)
+                surf_logit = self._msd_linear(surf_h, self.surf_head).squeeze(-1)
                 host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
-                host_logit = self.host_head(host_h)  # [B, 3]
+                host_logit = self._msd_linear(host_h, self.host_head)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
-            emo_logits = self.emo_head(emo_h)
+            emo_logits = self._msd_linear(emo_h, self.emo_head)
 
             if return_aux:
                 return emo_logits, sarc_logits, host_logit, surf_logit, att_emo_logits

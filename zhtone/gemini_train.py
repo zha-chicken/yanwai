@@ -30,7 +30,11 @@ from .gemini_synth import build_v3_contrastive_rows
 from .yanwai_v2_synth import build_yanwai_v2_rows
 from .yanwai_v5_synth import SURFACE_HOSTILE_SUBTYPES, build_yanwai_v5_rows
 from .yanwai_v6_synth import SURFACE_HOSTILE_SUBTYPES_V6, build_yanwai_v6_rows
+from .yanwai_v7_synth import build_yanwai_v7_rows
 from .homophone_aug import MandarinHomophoneAugmenter
+from .phonetic import build_gpu_homophone_table, build_vocab_phonetic_tables
+
+SURFACE_HOSTILE_SUBTYPES_V7 = SURFACE_HOSTILE_SUBTYPES_V6 | {"v7_ind_surf_pos"}
 from .gemini_model import (
     MAX_LEN,
     MODE_EVENT_TOKEN,
@@ -264,8 +268,8 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 3] = r.sarcasm
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
-            y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
-        elif r.source in ("toxicn_gen", "toxicn_gen_ctx"):
+            y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V7 else 0
+        elif r.source in ("toxicn_gen", "toxicn_gen_ctx", "toxicn_gen_homo"):
             # Human-annotated ToxiCN general_offense (toxic_type=1): supervise ONLY joint Noisy-OR any_host=1
             # so explicit vs implicit orthogonality stays strictly clean!
             y[i, 8] = 1
@@ -289,13 +293,13 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                     y[i, 7] = r.hostility
                 else:
                     y[i, 4] = r.hostility
-            if r.source in ("toxicn", "toxicn_ctx", "toxicn_homo"):
+            if r.source in ("toxicn", "toxicn_ctx", "toxicn_homo", "toxicn_ctx_homo"):
                 is_exp = 1 if r.subtype == "explicit" else 0
                 y[i, 6] = is_exp
                 y[i, 8] = 1 if (is_exp == 1 or r.hostility == 1) else 0
             elif r.source in ("contrastive", "contrastive_homo"):
                 if r.subtype != "short_emo3":
-                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V6 else 0
+                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V7 else 0
                     y[i, 6] = is_surf
                     if r.hostility >= 0:
                         y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
@@ -437,6 +441,11 @@ def _build_homophone_aug_rows(
     *,
     max_tx: int = 2500,
     max_con: int = 650,
+    tx_ctx_rows=None,
+    max_tx_ctx: int = 0,
+    tx_gen_rows=None,
+    max_tx_gen: int = 0,
+    heavy_mix: bool = False,
 ):
     """Build balanced general Mandarin homophone-perturbed training views (strictly train-only)."""
     pinyin_file = raw_root.parent / "pinyin.txt"
@@ -445,8 +454,13 @@ def _build_homophone_aug_rows(
     pick_tx = rng.choice(len(tx_train), size=min(max_tx, len(tx_train)), replace=False)
     for idx_i, i in enumerate(pick_tx):
         r = tx_train[i]
-        rate = 0.25 if (idx_i % 3 == 0) else 0.16
-        pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=3, rate=rate)
+        if heavy_mix and (idx_i % 3 == 0):
+            rate, max_e, same_p = 0.45, 7, 0.35
+        elif idx_i % 3 == 0:
+            rate, max_e, same_p = 0.25, 4, 0.45
+        else:
+            rate, max_e, same_p = 0.16, 3, 0.50
+        pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=same_p)
         if pert and pert != r.reply:
             tx_homo.append(
                 Row(
@@ -463,11 +477,58 @@ def _build_homophone_aug_rows(
                 )
             )
 
+    if tx_ctx_rows and max_tx_ctx > 0:
+        cands = [r for r in tx_ctx_rows if r.source == "toxicn_ctx"]
+        if cands:
+            pick_ct = rng.choice(len(cands), size=min(max_tx_ctx, len(cands)), replace=False)
+            for idx_i, i in enumerate(pick_ct):
+                r = cands[i]
+                rate, max_e = (0.40, 6) if (heavy_mix and idx_i % 3 == 0) else (0.20, 3)
+                pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.45)
+                if pert and pert != r.reply:
+                    tx_homo.append(
+                        Row(
+                            previous=r.previous,
+                            reply=pert,
+                            emotion=-1,
+                            sarcasm=-1,
+                            hostility=r.hostility,
+                            source="toxicn_ctx_homo",
+                            group=f"txc_homo_{idx_i}",
+                            uid=f"txc_homo_{idx_i}",
+                            subtype=r.subtype,
+                            earlier=(),
+                        )
+                    )
+
+    if tx_gen_rows and max_tx_gen > 0:
+        pick_g = rng.choice(len(tx_gen_rows), size=min(max_tx_gen, len(tx_gen_rows)), replace=False)
+        for idx_i, i in enumerate(pick_g):
+            r = tx_gen_rows[i]
+            rate, max_e = (0.38, 5) if (heavy_mix and idx_i % 2 == 0) else (0.20, 3)
+            pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.45)
+            if pert and pert != r.reply:
+                tx_homo.append(
+                    Row(
+                        previous="",
+                        reply=pert,
+                        emotion=-1,
+                        sarcasm=-1,
+                        hostility=-1,
+                        source="toxicn_gen_homo",
+                        group=f"txg_homo_{idx_i}",
+                        uid=f"txg_homo_{idx_i}",
+                        subtype="general_offense",
+                        earlier=(),
+                    )
+                )
+
     con_homo = []
     pick_c = rng.choice(len(contrastive_rows), size=min(max_con, len(contrastive_rows)), replace=False)
     for idx_i, i in enumerate(pick_c):
         r = contrastive_rows[i]
-        pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=3, rate=0.16)
+        rate, max_e = (0.30, 4) if (heavy_mix and idx_i % 3 == 0) else (0.16, 3)
+        pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.45)
         if pert and pert != r.reply:
             con_homo.append(
                 Row(
@@ -492,10 +553,12 @@ def load_all_corpora(
     use_synth_v4: bool = False,
     use_synth_v5: bool = False,
     use_synth_v6: bool = False,
+    use_synth_v7: bool = False,
     with_event: bool = False,
     ctx_invariance: bool = False,
     homophone_aug: bool = False,
     social_boost: bool = False,
+    phonetic_boost: bool = False,
     seed: int = 42,
 ):
     raw = Path("data/raw")
@@ -532,7 +595,9 @@ def load_all_corpora(
     c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
-    if use_synth_v6:
+    if use_synth_v7:
+        contrastive = build_yanwai_v7_rows(include_social_v6=social_boost)
+    elif use_synth_v6:
         contrastive = build_yanwai_v6_rows(include_social_v6=social_boost)
     elif use_synth_v5:
         contrastive = build_yanwai_v5_rows()
@@ -588,7 +653,7 @@ def load_all_corpora(
         },
     }
     if with_event:
-        ev_tr, ev_cal = build_event_rows(include_v6=use_synth_v6)
+        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7))
         ev_leaks = [r.reply for r in ev_tr + ev_cal if norm(r.reply) in test_replies]
         if ev_leaks:
             raise ValueError(f"Event synthesis leakage detected against natural test splits: {ev_leaks[:3]}")
@@ -661,8 +726,13 @@ def load_all_corpora(
             contrastive,
             raw,
             aug_rng,
-            max_tx=1600 if social_boost else 2500,
-            max_con=500 if social_boost else 650,
+            max_tx=2800 if phonetic_boost else (1600 if social_boost else 2500),
+            max_con=800 if phonetic_boost else (500 if social_boost else 650),
+            tx_ctx_rows=out["train"].get("toxicn_ctx") if phonetic_boost else None,
+            max_tx_ctx=1200 if phonetic_boost else 0,
+            tx_gen_rows=tx_gen_train if phonetic_boost else None,
+            max_tx_gen=350 if phonetic_boost else 0,
+            heavy_mix=phonetic_boost,
         )
         out["train"]["toxicn_homo"] = tx_homo
         out["train"]["contrastive_homo"] = con_homo
@@ -802,10 +872,19 @@ def run(args):
     use_synth_v4 = bool(getattr(args, "synth_v4", False))
     use_synth_v5 = bool(getattr(args, "synth_v5", False))
     use_synth_v6 = bool(getattr(args, "synth_v6", False))
+    use_synth_v7 = bool(getattr(args, "synth_v7", False))
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
     use_homophone_aug = bool(getattr(args, "homophone_aug", False))
     use_social_boost = bool(getattr(args, "social_boost", False))
+    llrd = float(getattr(args, "llrd", 0.0))
+    ortho_drop = float(getattr(args, "ortho_drop", 0.0))
+    ema_decay = float(getattr(args, "ema", 0.0))
+    homo_consist = float(getattr(args, "homo_consist", 0.0))
+    online_homo_p = float(getattr(args, "online_homo_p", 0.0))
+    eval_half_epoch = bool(getattr(args, "eval_half_epoch", False))
+    head_lr_mult = float(getattr(args, "head_lr_mult", 5.0))
+    weight_decay = float(getattr(args, "weight_decay", 0.02))
     max_len = int(getattr(args, "max_len", MAX_LEN))
     with_event = bool(getattr(args, "with_event", False))
     event_repeats = int(getattr(args, "event_repeats", 16))
@@ -814,9 +893,9 @@ def run(args):
         feature_version = 3
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
-        f"feat_v={feature_version}, max_len={max_len}, synth_v5={use_synth_v5}, "
-        f"synth_v6={use_synth_v6}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
-        f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, "
+        f"feat_v={feature_version}, max_len={max_len}, synth_v6={use_synth_v6}, synth_v7={use_synth_v7}, "
+        f"social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
+        f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, llrd={llrd}, "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
         f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
         flush=True,
@@ -834,7 +913,11 @@ def run(args):
         cfg = BertConfig.from_json_file(str(init_dir / "config.json"))
         cfg.vocab_size = len(tok)
         net = GeminiToneNet(
-            cfg, head_dim=args.head_dim, dropout=args.dropout, feature_version=feature_version
+            cfg,
+            head_dim=args.head_dim,
+            dropout=args.dropout,
+            feature_version=feature_version,
+            ortho_drop_p=ortho_drop,
         )
         load_warm_weights(net, load_file(str(init_dir / "model.safetensors")), tok)
         print(f"  Warm-started weights from {init_dir} (src_fv={src_fv} -> feat_v={feature_version})", flush=True)
@@ -846,14 +929,34 @@ def run(args):
         cfg.vocab_size = len(tok)
 
         net = GeminiToneNet(
-            cfg, head_dim=args.head_dim, dropout=args.dropout, feature_version=feature_version
+            cfg,
+            head_dim=args.head_dim,
+            dropout=args.dropout,
+            feature_version=feature_version,
+            ortho_drop_p=ortho_drop,
         )
         pretrained = BertModel.from_pretrained(str(base_dir), add_pooling_layer=False)
         pretrained.resize_token_embeddings(len(tok))
         net.bert.load_state_dict(pretrained.state_dict(), strict=True)
         del pretrained
         init_special_emoji_embeddings(net, tok)
+    if net.has_phonetic:
+        i_t, f_t, t_t = build_vocab_phonetic_tables(tok, Path("data/pinyin.txt"))
+        net.set_phonetic_tables(i_t, f_t, t_t)
+        n_mapped = int(np.sum((i_t > 0) | (f_t > 0)))
+        print(f"  Initialized neural phonetic embedding lookup: {n_mapped}/{len(tok)} vocab tokens mapped", flush=True)
     net.to(device)
+
+    homo_tbl_gpu, homo_cnt_gpu = None, None
+    if homo_consist > 0.0 or online_homo_p > 0.0:
+        ht_np, hc_np = build_gpu_homophone_table(tok, Path("data/pinyin.txt"), Path("data/raw"), max_cands=16)
+        homo_tbl_gpu = torch.as_tensor(ht_np, dtype=torch.long, device=device)
+        homo_cnt_gpu = torch.as_tensor(hc_np, dtype=torch.long, device=device)
+        print(
+            f"  GPU homophone table ready (consist={homo_consist}, online_p={online_homo_p}): "
+            f"{int((hc_np > 0).sum())} common Hanzi tokens with same-(init,final) peers",
+            flush=True,
+        )
 
     split_host_ctx = net.num_host_heads >= 3
     ctx_h_idx = 1 if split_host_ctx else 0
@@ -865,10 +968,12 @@ def run(args):
         use_synth_v4=use_synth_v4,
         use_synth_v5=use_synth_v5,
         use_synth_v6=use_synth_v6,
+        use_synth_v7=use_synth_v7,
         with_event=with_event,
         ctx_invariance=use_ctx_invariance,
         homophone_aug=use_homophone_aug,
         social_boost=use_social_boost,
+        phonetic_boost=net.has_phonetic,
         seed=args.seed,
     )
     train_pools = corpora["train"]
@@ -911,25 +1016,48 @@ def run(args):
     ew = torch.tensor((freq.max() / np.maximum(freq, 1.0)) ** 0.35, dtype=torch.float32, device=device)
     print("Emotion sampled counts:", dict(zip(LABELS, freq.astype(int))), "weights:", np.round(ew.cpu().numpy(), 2), flush=True)
 
-    # Differential LR: embeddings & lower 6 layers < upper 6 layers < heads
-    lower_params, upper_params, head_params = [], [], []
+    # Differential LR (supports 12-layer base and 24-layer large + optional Layer-Wise LR Decay)
+    num_layers = int(getattr(cfg, "num_hidden_layers", 12))
+    no_decay_keys = ("bias", "LayerNorm.weight", "LayerNorm.bias", "layer_weights", "py_gate")
+    grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
         if not param.requires_grad:
             continue
+        is_no_decay = any(k in pname for k in no_decay_keys)
         if pname.startswith("bert."):
-            if any(f"encoder.layer.{i}." in pname for i in range(6, 12)):
-                upper_params.append(param)
+            wd = 0.0 if is_no_decay else weight_decay
+            layer_idx = -1
+            if "encoder.layer." in pname:
+                try:
+                    layer_idx = int(pname.split("encoder.layer.")[1].split(".")[0])
+                except ValueError:
+                    layer_idx = -1
+            if llrd > 0.0:
+                if layer_idx >= 0:
+                    mult = float(llrd ** (num_layers - 1 - layer_idx))
+                else:
+                    mult = float(llrd ** num_layers)
             else:
-                lower_params.append(param)
+                half = num_layers // 2
+                mult = 1.0 if layer_idx >= half else 0.5
+        elif pname.startswith("py_"):
+            wd = 0.0 if is_no_decay else 0.01
+            mult = max(head_lr_mult, 6.0)
         else:
-            head_params.append(param)
+            wd = 0.0 if is_no_decay else max(0.01, weight_decay * 0.5)
+            mult = head_lr_mult
+        key = (round(mult, 6), wd)
+        grouped.setdefault(key, []).append(param)
 
-    opt = torch.optim.AdamW(
-        [
-            {"params": lower_params, "lr": args.lr * 0.5, "weight_decay": 0.02},
-            {"params": upper_params, "lr": args.lr, "weight_decay": 0.02},
-            {"params": head_params, "lr": args.lr * 5.0, "weight_decay": 0.01},
-        ]
+    param_groups = [
+        {"params": plist, "lr": args.lr * mult, "lr_mult": mult, "weight_decay": wd}
+        for (mult, wd), plist in sorted(grouped.items())
+    ]
+    opt = torch.optim.AdamW(param_groups)
+    print(
+        f"Optimizer: {len(param_groups)} param groups (num_layers={num_layers}, llrd={llrd}, "
+        f"min_mult={min(g['lr_mult'] for g in param_groups):.4f}, max_mult={max(g['lr_mult'] for g in param_groups):.2f})",
+        flush=True,
     )
 
     steps_per_epoch = int(math.ceil(len(sample_idx0) / args.batch_size))
@@ -972,6 +1100,112 @@ def run(args):
     best_score = -1.0
     best_epoch = 0
     history = []
+    ema_state = None
+    ema_updates = 0
+
+    def _update_ema():
+        nonlocal ema_state, ema_updates
+        if ema_decay <= 0.0 or step < warm_steps:
+            return
+        if ema_state is None:
+            ema_state = {k: v.detach().float().clone() for k, v in net.state_dict().items()}
+            ema_updates = 1
+            return
+        ema_updates += 1
+        d = min(ema_decay, (1.0 + ema_updates) / (10.0 + ema_updates))
+        with torch.no_grad():
+            for k, v in net.state_dict().items():
+                if v.is_floating_point():
+                    ema_state[k].mul_(d).add_(v.detach().float(), alpha=1.0 - d)
+                else:
+                    ema_state[k].copy_(v)
+
+    def _eval_and_maybe_save(eval_ep_label, avg_loss, tag="live"):
+        nonlocal best_score, best_epoch
+        metrics = {"epoch": eval_ep_label, "tag": tag, "train_loss": round(avg_loss, 4)}
+        if net.has_phonetic:
+            metrics["py_gate"] = round(float(torch.tanh(net.py_gate).item()), 4)
+        el_n, _, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
+        metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
+
+        el_cm, sl_cm, _, _ = eval_logits(net, sel_packed["cmma"], device)
+        metrics["cmma_emo_f1"] = round(emotion_metrics(sel_y["cmma"][:, 0], el_cm)["macro_f1"], 4)
+        cm_sel_m = sel_y["cmma"][:, 2] >= 0
+        metrics["cmma_sarc_auc"] = round(roc_auc_fast(sel_y["cmma"][cm_sel_m, 2], sl_cm[cm_sel_m, 1]), 4)
+
+        _, sl_cc, _, _ = eval_logits(net, sel_packed["ccac"], device)
+        metrics["ccac_sarc_auc"] = round(roc_auc_fast(sel_y["ccac"][:, 2], sl_cc[:, 1]), 4)
+
+        _, sl_ts, _, _ = eval_logits(net, sel_packed["tosarcasm"], device)
+        metrics["tosarc_auc"] = round(roc_auc_fast(sel_y["tosarcasm"][:, 2], sl_ts[:, 1]), 4)
+
+        _, sl_c1, _, _ = eval_logits(net, sel_packed["comment1000"], device)
+        metrics["c1000_auc"] = round(roc_auc_fast(sel_y["comment1000"][:, 1], sl_c1[:, 0]), 4)
+
+        _, sl_ci, _, _ = eval_logits(net, sel_packed["ciron"], device)
+        metrics["ciron_auc"] = round(roc_auc_fast(sel_y["ciron"][:, 1], sl_ci[:, 0]), 4)
+
+        _, _, hl_tx, fl_tx = eval_logits(net, sel_packed["toxicn"], device)
+        metrics["toxicn_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 4], hl_tx[:, 0]), 4)
+
+        score_terms = [
+            metrics["nlpcc_emo_f1"],
+            metrics["cmma_emo_f1"],
+            metrics["cmma_sarc_auc"],
+            metrics["ccac_sarc_auc"],
+            metrics["tosarc_auc"],
+            0.5 * (metrics["c1000_auc"] + metrics["ciron_auc"]),
+            metrics["toxicn_auc"],
+        ]
+        if net.has_surface_head and fl_tx is not None:
+            metrics["toxicn_surf_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 6], fl_tx), 4)
+            score_terms.append(metrics["toxicn_surf_auc"])
+        if "toxicn_ctx" in sel_packed:
+            _, _, hl_txctx, fl_txctx = eval_logits(net, sel_packed["toxicn_ctx"], device)
+            m_txctx = sel_y["toxicn_ctx"][:, ctx_y_col] >= 0
+            metrics["toxicn_ctx_auc"] = round(
+                roc_auc_fast(sel_y["toxicn_ctx"][m_txctx, ctx_y_col], hl_txctx[m_txctx, ctx_h_idx]), 4
+            )
+            score_terms.append(metrics["toxicn_ctx_auc"])
+            if net.has_surface_head and fl_txctx is not None:
+                m_txctxs = sel_y["toxicn_ctx"][:, 6] >= 0
+                metrics["toxicn_ctx_surf_auc"] = round(
+                    roc_auc_fast(sel_y["toxicn_ctx"][m_txctxs, 6], fl_txctx[m_txctxs]), 4
+                )
+        if "event" in sel_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
+            _, sl_ev, hl_ev, fl_ev = eval_logits(net, sel_packed["event"], device)
+            metrics["event_sarc_auc"] = round(roc_auc_fast(sel_y["event"][:, 3], sl_ev[:, 2]), 4)
+            metrics["event_host_auc"] = round(roc_auc_fast(sel_y["event"][:, 5], hl_ev[:, ev_h_idx]), 4)
+            if net.has_surface_head and fl_ev is not None:
+                metrics["event_surf_auc"] = round(roc_auc_fast(sel_y["event"][:, 6], fl_ev), 4)
+                score_terms.append(
+                    (metrics["event_sarc_auc"] + metrics["event_host_auc"] + metrics["event_surf_auc"]) / 3.0
+                )
+            else:
+                score_terms.append(0.5 * (metrics["event_sarc_auc"] + metrics["event_host_auc"]))
+
+        score = float(np.mean(score_terms))
+        metrics["composite_score"] = round(score, 4)
+        history.append(metrics)
+        print("VALIDATION:", json.dumps(metrics), flush=True)
+
+        if score > best_score:
+            best_score = score
+            best_epoch = eval_ep_label
+            save_file(
+                {k: v.cpu().contiguous() for k, v in net.state_dict().items()},
+                str(out_dir / "model.safetensors.part"),
+            )
+            (out_dir / "model.safetensors.part").replace(out_dir / "model.safetensors")
+
+    def _run_validation(eval_ep_label, avg_loss):
+        _eval_and_maybe_save(eval_ep_label, avg_loss, tag="live")
+        if ema_state is not None:
+            live_backup = {k: v.detach().clone() for k, v in net.state_dict().items()}
+            net.load_state_dict({k: v.to(live_backup[k].dtype) for k, v in ema_state.items()}, strict=True)
+            _eval_and_maybe_save(f"{eval_ep_label}_ema", avg_loss, tag="ema")
+            net.load_state_dict(live_backup, strict=True)
+        net.train()
 
     for ep in range(1, args.epochs + 1):
         ep_t0 = time.monotonic()
@@ -994,11 +1228,25 @@ def run(args):
             else:
                 prog = (step - warm_steps) / max(1, total_steps - warm_steps)
                 factor = 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
-            for g, mult in zip(opt.param_groups, (0.5, 1.0, 5.0)):
-                g["lr"] = args.lr * mult * factor
+            for g in opt.param_groups:
+                g["lr"] = args.lr * g["lr_mult"] * factor
 
             bt = collate_packed([train_packed[i] for i in idx], device)
             ty = torch.from_numpy(train_y[idx]).to(device)
+
+            # Optional on-the-fly ground-truth GPU homophone augmentation on a random slice of sentences
+            if online_homo_p > 0.0 and homo_tbl_gpu is not None:
+                ids_b, types_b, mask_b, hc_b_t = bt
+                row_sel = (torch.rand((ids_b.size(0), 1), device=device) < online_homo_p)
+                if row_sel.any():
+                    cnt_b = homo_cnt_gpu[ids_b]
+                    elig = row_sel & (types_b == 0) & (ids_b != 101) & (ids_b != 102) & (cnt_b > 0)
+                    rate_b = torch.empty((ids_b.size(0), 1), device=device).uniform_(0.18, 0.42)
+                    pick = elig & (torch.rand(ids_b.shape, device=device) < rate_b)
+                    if pick.any():
+                        r_idx = (torch.rand(ids_b.shape, device=device) * cnt_b.clamp(min=1).float()).long()
+                        repl = homo_tbl_gpu[ids_b, r_idx]
+                        bt = (torch.where(pick, repl, ids_b), types_b, mask_b, hc_b_t)
 
             opt.zero_grad(set_to_none=True)
             if use_amp:
@@ -1117,6 +1365,41 @@ def run(args):
                     any_loss = torch.where(y_a > 0.5, 1.4 * loss_pos, loss_neg).mean()
                     loss = loss + 0.55 * any_loss
 
+            # 7. GPU-native paired Clean <-> Homophone consistency distillation (25% of batches post-warmup)
+            if homo_consist > 0.0 and homo_tbl_gpu is not None and step > min(200, warm_steps) and (bi % 4 == 0):
+                ids_b, types_b, mask_b, hc_b_t = bt
+                cnt_b = homo_cnt_gpu[ids_b]
+                elig = (types_b == 0) & (ids_b != 101) & (ids_b != 102) & (cnt_b > 0)
+                rate_b = torch.empty((ids_b.size(0), 1), device=device).uniform_(0.22, 0.45)
+                pick = elig & (torch.rand(ids_b.shape, device=device) < rate_b)
+                if pick.any():
+                    r_idx = (torch.rand(ids_b.shape, device=device) * cnt_b.clamp(min=1).float()).long()
+                    repl = homo_tbl_gpu[ids_b, r_idx]
+                    ids_h = torch.where(pick, repl, ids_b)
+                    if use_amp:
+                        with torch.autocast(device_type=amp_device, dtype=amp_dtype):
+                            out_h = net(ids_h, types_b, mask_b, hc_b_t, return_aux=False)
+                    else:
+                        out_h = net(ids_h, types_b, mask_b, hc_b_t, return_aux=False)
+                    if net.has_surface_head:
+                        el_h, sl_h, hl_h, fl_h = out_h
+                        fl_h = fl_h.float()
+                    else:
+                        el_h, sl_h, hl_h = out_h
+                        fl_h = None
+                    el_h, sl_h, hl_h = el_h.float(), sl_h.float(), hl_h.float()
+                    hl_h_2d = hl_h.unsqueeze(-1) if hl_h.ndim == 1 else hl_h
+
+                    # Soft-target probability distillation from clean twin -> homophone twin
+                    c_emo = F.kl_div(F.log_softmax(el_h, dim=-1), F.softmax(el.detach(), dim=-1), reduction="batchmean")
+                    c_sarc = F.binary_cross_entropy_with_logits(sl_h, torch.sigmoid(sl.detach()))
+                    c_host = F.binary_cross_entropy_with_logits(hl_h_2d, torch.sigmoid(hl_2d.detach()))
+                    c_tot = 0.25 * c_emo + 0.6 * c_sarc + 1.0 * c_host
+                    if fl_h is not None and fl is not None:
+                        c_surf = F.binary_cross_entropy_with_logits(fl_h, torch.sigmoid(fl.detach()))
+                        c_tot = c_tot + 1.2 * c_surf
+                    loss = loss + homo_consist * c_tot
+
             if scaler is not None:
                 scaler.scale(loss).backward()
                 scaler.unscale_(opt)
@@ -1127,6 +1410,7 @@ def run(args):
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
                 opt.step()
+            _update_ema()
             running += loss.item()
 
             if (bi + 1) % 200 == 0 or (bi + 1) == len(batches):
@@ -1135,82 +1419,11 @@ def run(args):
                     f"loss={running / (bi + 1):.3f} elapsed={time.monotonic() - ep_t0:.1f}s",
                     flush=True,
                 )
+            if eval_half_epoch and (bi + 1) == (len(batches) // 2) and ep >= 1:
+                _run_validation(ep - 0.5, running / (bi + 1))
 
         # Evaluate on all held-out natural selection splits
-        metrics = {"epoch": ep, "train_loss": round(running / len(batches), 4)}
-        el_n, _, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
-        metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
-
-        el_cm, sl_cm, _, _ = eval_logits(net, sel_packed["cmma"], device)
-        metrics["cmma_emo_f1"] = round(emotion_metrics(sel_y["cmma"][:, 0], el_cm)["macro_f1"], 4)
-        cm_sel_m = sel_y["cmma"][:, 2] >= 0
-        metrics["cmma_sarc_auc"] = round(roc_auc_fast(sel_y["cmma"][cm_sel_m, 2], sl_cm[cm_sel_m, 1]), 4)
-
-        _, sl_cc, _, _ = eval_logits(net, sel_packed["ccac"], device)
-        metrics["ccac_sarc_auc"] = round(roc_auc_fast(sel_y["ccac"][:, 2], sl_cc[:, 1]), 4)
-
-        _, sl_ts, _, _ = eval_logits(net, sel_packed["tosarcasm"], device)
-        metrics["tosarc_auc"] = round(roc_auc_fast(sel_y["tosarcasm"][:, 2], sl_ts[:, 1]), 4)
-
-        _, sl_c1, _, _ = eval_logits(net, sel_packed["comment1000"], device)
-        metrics["c1000_auc"] = round(roc_auc_fast(sel_y["comment1000"][:, 1], sl_c1[:, 0]), 4)
-
-        _, sl_ci, _, _ = eval_logits(net, sel_packed["ciron"], device)
-        metrics["ciron_auc"] = round(roc_auc_fast(sel_y["ciron"][:, 1], sl_ci[:, 0]), 4)
-
-        _, _, hl_tx, fl_tx = eval_logits(net, sel_packed["toxicn"], device)
-        metrics["toxicn_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 4], hl_tx[:, 0]), 4)
-
-        score_terms = [
-            metrics["nlpcc_emo_f1"],
-            metrics["cmma_emo_f1"],
-            metrics["cmma_sarc_auc"],
-            metrics["ccac_sarc_auc"],
-            metrics["tosarc_auc"],
-            0.5 * (metrics["c1000_auc"] + metrics["ciron_auc"]),
-            metrics["toxicn_auc"],
-        ]
-        if net.has_surface_head and fl_tx is not None:
-            metrics["toxicn_surf_auc"] = round(roc_auc_fast(sel_y["toxicn"][:, 6], fl_tx), 4)
-            score_terms.append(metrics["toxicn_surf_auc"])
-        if "toxicn_ctx" in sel_packed:
-            _, _, hl_txctx, fl_txctx = eval_logits(net, sel_packed["toxicn_ctx"], device)
-            m_txctx = sel_y["toxicn_ctx"][:, ctx_y_col] >= 0
-            metrics["toxicn_ctx_auc"] = round(
-                roc_auc_fast(sel_y["toxicn_ctx"][m_txctx, ctx_y_col], hl_txctx[m_txctx, ctx_h_idx]), 4
-            )
-            score_terms.append(metrics["toxicn_ctx_auc"])
-            if net.has_surface_head and fl_txctx is not None:
-                m_txctxs = sel_y["toxicn_ctx"][:, 6] >= 0
-                metrics["toxicn_ctx_surf_auc"] = round(
-                    roc_auc_fast(sel_y["toxicn_ctx"][m_txctxs, 6], fl_txctx[m_txctxs]), 4
-                )
-        if "event" in sel_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
-            _, sl_ev, hl_ev, fl_ev = eval_logits(net, sel_packed["event"], device)
-            metrics["event_sarc_auc"] = round(roc_auc_fast(sel_y["event"][:, 3], sl_ev[:, 2]), 4)
-            metrics["event_host_auc"] = round(roc_auc_fast(sel_y["event"][:, 5], hl_ev[:, ev_h_idx]), 4)
-            if net.has_surface_head and fl_ev is not None:
-                metrics["event_surf_auc"] = round(roc_auc_fast(sel_y["event"][:, 6], fl_ev), 4)
-                score_terms.append(
-                    (metrics["event_sarc_auc"] + metrics["event_host_auc"] + metrics["event_surf_auc"]) / 3.0
-                )
-            else:
-                score_terms.append(0.5 * (metrics["event_sarc_auc"] + metrics["event_host_auc"]))
-
-        score = float(np.mean(score_terms))
-        metrics["composite_score"] = round(score, 4)
-        metrics["epoch_seconds"] = round(time.monotonic() - ep_t0, 1)
-        history.append(metrics)
-        print("VALIDATION:", json.dumps(metrics), flush=True)
-
-        if score > best_score:
-            best_score = score
-            best_epoch = ep
-            save_file(
-                {k: v.cpu().contiguous() for k, v in net.state_dict().items()},
-                str(out_dir / "model.safetensors.part"),
-            )
-            (out_dir / "model.safetensors.part").replace(out_dir / "model.safetensors")
+        _run_validation(ep, running / len(batches))
 
     # =========================================================================
     # POST-HOC CALIBRATION ON HELD-OUT NATURAL CALIBRATION SPLITS
@@ -1405,6 +1618,13 @@ def run(args):
         "synth_v4": use_synth_v4,
         "synth_v5": use_synth_v5,
         "synth_v6": use_synth_v6,
+        "synth_v7": use_synth_v7,
+        "has_phonetic": net.has_phonetic,
+        "ortho_drop": ortho_drop if net.has_phonetic else 0.0,
+        "ema": ema_decay,
+        "homo_consist": homo_consist,
+        "online_homo_p": online_homo_p,
+        "llrd": llrd,
         "social_boost": use_social_boost,
         "cldr_emoji": use_cldr_emoji,
         "ctx_invariance": use_ctx_invariance,
@@ -1513,6 +1733,15 @@ if __name__ == "__main__":
     p.add_argument("--synth-v4", action="store_true")
     p.add_argument("--synth-v5", action="store_true")
     p.add_argument("--synth-v6", action="store_true")
+    p.add_argument("--synth-v7", action="store_true")
+    p.add_argument("--llrd", type=float, default=0.0)
+    p.add_argument("--ortho-drop", type=float, default=0.0)
+    p.add_argument("--ema", type=float, default=0.0)
+    p.add_argument("--homo-consist", type=float, default=0.0)
+    p.add_argument("--online-homo-p", type=float, default=0.0)
+    p.add_argument("--eval-half-epoch", action="store_true")
+    p.add_argument("--head-lr-mult", type=float, default=5.0)
+    p.add_argument("--weight-decay", type=float, default=0.02)
     p.add_argument("--social-boost", action="store_true")
     p.add_argument("--max-len", type=int, default=MAX_LEN)
     p.add_argument("--cldr-emoji", action="store_true")

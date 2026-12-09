@@ -20,15 +20,24 @@ from zhtone.homophone_aug import MandarinHomophoneAugmenter
 from zhtone.phrase_train import comments
 from zhtone.revision_train import weibo
 from zhtone.yanwai_v6_synth import build_yanwai_v6_rows
+from zhtone.yanwai_v7_synth import build_yanwai_v7_rows
 
 
 def main():
     social_boost = "--social-boost" in sys.argv
-    v6_rows = build_yanwai_v6_rows(include_social_v6=social_boost)
+    synth_v7 = "--synth-v7" in sys.argv
+    if synth_v7:
+        v6_rows = build_yanwai_v7_rows(include_social_v6=True)
+        prefixes = ("v6_", "ev_v6_", "v7_")
+        tag = "yanwai_v7_synth"
+    else:
+        v6_rows = build_yanwai_v6_rows(include_social_v6=social_boost)
+        prefixes = ("v6_", "ev_v6_")
+        tag = "yanwai_v6_synth"
     ev_tr, ev_cal = build_event_rows(include_v6=True)
     all_synth = v6_rows + ev_tr + ev_cal
-    v6_only = [r for r in all_synth if r.group.startswith(("v6_", "ev_v6_"))]
-    print(f"yanwai_v6_synth={len(v6_rows)} (social_boost={social_boost}) | event_v6 train={len(ev_tr)} cal={len(ev_cal)} | new_v6_only={len(v6_only)}")
+    v6_only = [r for r in all_synth if r.group.startswith(prefixes)]
+    print(f"{tag}={len(v6_rows)} (social_boost={social_boost or synth_v7}) | event_v6 train={len(ev_tr)} cal={len(ev_cal)} | audited_new={len(v6_only)}")
 
     # 1. All 7 natural test splits
     raw = ROOT / "data" / "raw"
