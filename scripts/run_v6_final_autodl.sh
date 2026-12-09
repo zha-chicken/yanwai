@@ -29,12 +29,12 @@ done
 echo "=== 4. Running Zero-Leakage Pre-Flight Audit ==="
 python3 scripts/audit_v6_leakage.py --social-boost
 
-OUT="artifacts/yanwai-v6-final"
-echo "=== 5. Training yanwai-v6-final (feature_version=6, max_len=224, CUDA bf16+TF32) ==="
+OUT="artifacts/yanwai-v6"
+echo "=== 5. Training yanwai-v6 (feature_version=5, max_len=224, CUDA bf16+TF32) ==="
 python3 scripts/train_gemini_v1.py \
   --base data/macbert-base \
   --out "$OUT" \
-  --feature-version 6 \
+  --feature-version 5 \
   --max-len 224 \
   --synth-v6 --social-boost --with-event --cldr-emoji --ctx-invariance --homophone-aug \
   --contrastive-repeats 10 --event-repeats 16 \

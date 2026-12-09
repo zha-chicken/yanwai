@@ -1,0 +1,266 @@
+{
+  "architecture": "GeminiToneNet",
+  "feature_version": 5,
+  "synth_v3": false,
+  "synth_v4": false,
+  "synth_v5": false,
+  "synth_v6": true,
+  "social_boost": true,
+  "cldr_emoji": true,
+  "ctx_invariance": true,
+  "homophone_aug": true,
+  "with_event": true,
+  "bce_smooth": 0.02,
+  "base": "data/macbert-base",
+  "init_from": null,
+  "labels": [
+    "neutral",
+    "joy",
+    "sadness",
+    "anger",
+    "fear",
+    "disgust",
+    "surprise"
+  ],
+  "max_length": 224,
+  "head_dim": 384,
+  "parameters": 118527644,
+  "best_epoch": 2,
+  "best_composite_score": 0.7165,
+  "training_seconds": 255.6,
+  "selection_history": [
+    {
+      "epoch": 1,
+      "train_loss": 4.3567,
+      "nlpcc_emo_f1": 0.4878,
+      "cmma_emo_f1": 0.2357,
+      "cmma_sarc_auc": 0.6407,
+      "ccac_sarc_auc": 0.7408,
+      "tosarc_auc": 0.73,
+      "c1000_auc": 0.6635,
+      "ciron_auc": 0.8374,
+      "toxicn_auc": 0.7879,
+      "toxicn_surf_auc": 0.8919,
+      "toxicn_ctx_auc": 0.8263,
+      "toxicn_ctx_surf_auc": 0.9092,
+      "event_sarc_auc": 0.9896,
+      "event_host_auc": 0.9972,
+      "event_surf_auc": 0.9983,
+      "composite_score": 0.7087,
+      "epoch_seconds": 75.6
+    },
+    {
+      "epoch": 2,
+      "train_loss": 2.8843,
+      "nlpcc_emo_f1": 0.4951,
+      "cmma_emo_f1": 0.2498,
+      "cmma_sarc_auc": 0.6345,
+      "ccac_sarc_auc": 0.7191,
+      "tosarc_auc": 0.7726,
+      "c1000_auc": 0.6685,
+      "ciron_auc": 0.8509,
+      "toxicn_auc": 0.803,
+      "toxicn_surf_auc": 0.9011,
+      "toxicn_ctx_auc": 0.8375,
+      "toxicn_ctx_surf_auc": 0.9153,
+      "event_sarc_auc": 0.9788,
+      "event_host_auc": 0.999,
+      "event_surf_auc": 0.9988,
+      "composite_score": 0.7165,
+      "epoch_seconds": 74.7
+    },
+    {
+      "epoch": 3,
+      "train_loss": 2.3345,
+      "nlpcc_emo_f1": 0.4974,
+      "cmma_emo_f1": 0.2455,
+      "cmma_sarc_auc": 0.6346,
+      "ccac_sarc_auc": 0.7273,
+      "tosarc_auc": 0.7678,
+      "c1000_auc": 0.664,
+      "ciron_auc": 0.8074,
+      "toxicn_auc": 0.7829,
+      "toxicn_surf_auc": 0.8974,
+      "toxicn_ctx_auc": 0.8173,
+      "toxicn_ctx_surf_auc": 0.9164,
+      "event_sarc_auc": 0.9757,
+      "event_host_auc": 0.9979,
+      "event_surf_auc": 0.9988,
+      "composite_score": 0.7097,
+      "epoch_seconds": 77.2
+    }
+  ],
+  "default_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  },
+  "default_hostility_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  },
+  "calibration": {
+    "emotion_temperature": 0.9974494524787313,
+    "sarcasm": {
+      "standalone": [
+        0.3669970638700018,
+        -0.2771776437720322
+      ],
+      "weibo-irony": [
+        0.5908588901816421,
+        -1.1158702038715413
+      ],
+      "social": [
+        0.7083272437293127,
+        0.29957558987501365
+      ],
+      "dialogue": [
+        0.4638850267407572,
+        -0.5937837076951505
+      ],
+      "event": [
+        1.0392229597596112,
+        -0.41848676482104025
+      ]
+    },
+    "hostility": {
+      "standalone": [
+        0.36926625962934084,
+        -0.9552222054557604
+      ],
+      "social": [
+        0.45082598873351915,
+        -1.1429016761179194
+      ],
+      "dialogue": [
+        0.45082598873351915,
+        -1.1429016761179194
+      ],
+      "weibo-irony": [
+        0.36926625962934084,
+        -0.9552222054557604
+      ],
+      "event": [
+        1.5305347182249325,
+        0.5470407432621687
+      ]
+    },
+    "surface_hostile": {
+      "standalone": [
+        0.7290457583720875,
+        -1.132179646051129
+      ],
+      "social": [
+        0.6513114892540159,
+        -1.3846199410994295
+      ],
+      "dialogue": [
+        0.6513114892540159,
+        -1.3846199410994295
+      ],
+      "weibo-irony": [
+        0.7290457583720875,
+        -1.132179646051129
+      ],
+      "event": [
+        0.7290457583720875,
+        -1.132179646051129
+      ]
+    }
+  },
+  "thresholds": {
+    "sarcasm": {
+      "standalone": {
+        "conservative": 0.6701100267297987,
+        "balanced": 0.5549036865127486,
+        "sensitive": 0.4668299638072271
+      },
+      "weibo-irony": {
+        "conservative": 0.5596727488460955,
+        "balanced": 0.34645335110957015,
+        "sensitive": 0.18406727958659252
+      },
+      "social": {
+        "conservative": 0.7820580348973665,
+        "balanced": 0.6596664440952216,
+        "sensitive": 0.527415476584296
+      },
+      "dialogue": {
+        "conservative": 0.31954719202524934,
+        "balanced": 0.24305623308396507,
+        "sensitive": 0.18763782796362888
+      },
+      "event": {
+        "conservative": 0.55,
+        "balanced": 0.35,
+        "sensitive": 0.24999999999999997
+      }
+    },
+    "hostility": {
+      "standalone": {
+        "conservative": 0.636857668829068,
+        "balanced": 0.5680857863213522,
+        "sensitive": 0.30051173610744353
+      },
+      "social": {
+        "conservative": 0.6325707684775439,
+        "balanced": 0.5114369565487528,
+        "sensitive": 0.21656011694548308
+      },
+      "dialogue": {
+        "conservative": 0.6325707684775439,
+        "balanced": 0.5114369565487528,
+        "sensitive": 0.21656011694548308
+      },
+      "weibo-irony": {
+        "conservative": 0.636857668829068,
+        "balanced": 0.5680857863213522,
+        "sensitive": 0.30051173610744353
+      },
+      "event": {
+        "conservative": 0.5809829168964646,
+        "balanced": 0.5009829168964647,
+        "sensitive": 0.35098291689646466
+      }
+    },
+    "surface_hostile": {
+      "standalone": {
+        "conservative": 0.8297776831632537,
+        "balanced": 0.7218022528477308,
+        "sensitive": 0.34319616174063206
+      },
+      "social": {
+        "conservative": 0.7712528412080736,
+        "balanced": 0.6598959521777856,
+        "sensitive": 0.25725921344258107
+      },
+      "dialogue": {
+        "conservative": 0.7712528412080736,
+        "balanced": 0.6598959521777856,
+        "sensitive": 0.25725921344258107
+      },
+      "weibo-irony": {
+        "conservative": 0.8297776831632537,
+        "balanced": 0.7218022528477308,
+        "sensitive": 0.34319616174063206
+      },
+      "event": {
+        "conservative": 0.6,
+        "balanced": 0.4421229947407901,
+        "sensitive": 0.29212299474079007
+      }
+    }
+  },
+  "default_surface_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  }
+}

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TARGET="${1:-yanwai-v5}"
+TARGET="${1:-yanwai-v6}"
 GH_BIN="${GH_BIN:-$(command -v gh || echo "$HOME/bin/gh")}"
 
 if [[ ! -x "$GH_BIN" ]]; then
@@ -17,19 +17,20 @@ tag_for() {
     yanwai-v5) echo "yanwai-v5" ;;
     yanwai-v6-pre) echo "yanwai-v6-pre" ;;
     yanwai-v6-exp) echo "yanwai-v6-exp" ;;
+    yanwai-v6) echo "yanwai-v6" ;;
     *) return 1 ;;
   esac
 }
 
 case "$TARGET" in
-  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp)
+  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp|yanwai-v6)
     TARGETS=("$TARGET")
     ;;
   all)
-    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5 yanwai-v6-pre yanwai-v6-exp)
+    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5 yanwai-v6-pre yanwai-v6-exp yanwai-v6)
     ;;
   *)
-    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp|all]" >&2
+    echo "Usage: $0 [yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp|yanwai-v6|all]" >&2
     exit 1
     ;;
 esac

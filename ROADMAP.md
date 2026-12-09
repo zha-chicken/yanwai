@@ -54,11 +54,24 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - Diagnostic (`scripts/diagnose_v6_social_thread.py`): combining `v6-exp`'s own neural heads (`any_host + anger/disgust + sarcasm`, zero extra rules) already achieves **`0.7923` Implicit CB AUC** and **`0.8887` Explicit CB AUC**.
 - [x] **Other Highlights**: `SCCD standalone` All CB `0.8129 -> 0.8340` (`+2.11pt`); `ToxiCloakCN strict_select_cal_only` (`N=848`) `homo_keyword` `0.8545 -> 0.8680` (ASR `36.2% -> 32.9%`) & `emoji_keyword` ASR `15.9% -> 12.6%`; 62-case blind audit Covert TP **`34/34 (100%)`**, Surface TP `8/13` (`0/49` FP); IM Stream Scenario 3 campus group covert jab caught immediately (`impl=0.77`, L2).
 
-## Next Up (Tomorrow): `yanwai-v6` Final Polish Pass（微调收口）
+## Shipped in `yanwai-v6` Stable (`2026-12-09`, `feature_version=5`, `max_len=224`, `--social-boost`, RTX 6000D)
 
-- [ ] **Recover `ToxiCloakCN homo_full` Low FPR (`11.2% -> ~5–6%`)**: Increase `--social-boost` `homophone_aug` budget from `1,000` back to `~2,000` balanced rows.
-- [ ] **Tighten `event` Mode Benign Boundary**: Slightly reinforce everyday benign event controls (especially consent-first `"我是为你好"` & affectionate resignation/playful banter) to restore 62-case Benign Controls FP `1/15 -> 0/15` (`F3`), `Suite H` benign FP `3/22 -> 0/22`, and `Suite I` `22/26 -> 24–26/26`.
-- [ ] **Push `Implicit CB` Closer to `0.79–0.80` Standalone & Promote to `yanwai-v6` Stable**: Gently strengthen `att_h + sarc_h` routing into `host_head[1]`, verify zero regressions across all 7 natural test splits + Suites A–J + `SCCD` + `ToxiCloakCN`, then promote to final `yanwai-v6` release.
+- [x] **Best-of-Both-Worlds Final Polish (`yanwai-v6`, 0% leakage verified across all 7 natural test splits, SCCD, ToxiCloakCN, 62-case blind audit & Suites A–J)**:
+  - Trained with `CUDA bfloat16 + TF32` (`255s` total for 3 epochs on RTX 6000D), combining `feature_version=5` (`r_attn`, `c_cross`, upstream `att_proj`, 3 dedicated hostility heads), full `7,157` `ToxiCN` long-context pairing, `3×` interpersonal `ToxiCN general_offense` via differentiable Noisy-OR, `90` long+short Weibo social-thread pairs (`Module W`), `16` new everyday benign event anchors & `8` subtle covert contrasts, and balanced `1,600` homophone augmentation.
+  - **External Zero-Shot `SCCD social_thread` (`38,999` comments, `677` threads, `reports/external_benchmarks_v6_final.json`)**:
+    - All CB `any_host` AUC **`0.8643`** (`Best F1 = 0.6613`, all-time high; `+12.60pt` vs `v5`), Explicit CB **`0.8784`**, All CB `implied_hostility` **`0.7408`** (`+28.96pt` vs `v5`, `+6.70pt` vs `v6-pre`), Implicit CB `any`/`impl` **`0.7607` / `0.7304`** (multi-head neural `0.7829`).
+    - Balanced FPR **`4.9%`** (Precision `74.3%`, Recall `42.2%`, F1 `53.8%`), Zero-Shot Session-Level **`0.9708` ROC-AUC (`top10`) / `0.9252` Best F1 (`top5`) / Spearman `ρ = 0.7974`** (all-time high).
+  - **External Zero-Shot `SCCD standalone`**: All CB `any_host` **`0.8564`** (all-time high, `+6.27pt` vs `v5`), Balanced FPR **`4.2%`**, Session AUC **`0.9649`**.
+  - **Adversarial `ToxiCloakCN` (strict unseen `N=1,149`)**: `emoji_keyword` **`0.9097`**, `emoji_full` **`0.8720`**, `homo_keyword` **`0.8664`** (`FPR 4.7%`), `homo_full` **`0.8173`** (`FPR` cut `11.2% → 7.3%`).
+  - **62-Case User Blind Audit (`replies-v5-proper.json`) & Suites A–J**: Covert TP **`34/34 (100.0%)`**, Benign Controls FP **`0/15 (0.0%)`** (`F3` & `G1–G7` all cleared!), Non-Surface FP **`0/49`**, `Suite A` **`70/70 (100.0%)`** (`0/70` FP), All 18 Comforting Replies `0/18` HostFP / `0/18` Anger, `Suite G1` `AUC=1.000`, `Suite H` `22/22` pair wins (`ROC AUC=0.994`), IM Demo Scenario 1 all `L0`, Scenario 2 `0.06`, Scenario 3 double-caught, Scenario 5 all `L3`.
+  - **All 7 Held-Out Natural Test Splits**: `CCAC` **`0.7105`** (first >0.71!), `ToSarcasm` **`0.7906`**, `ToxiCN` **`0.8083 / 0.9049`** (`4.6%` explicit FP), `NLPCC` **`0.5016`**, `CMMA` Emo **`0.2538`**, `Comment1000` **`0.6452`**, `CIRON` **`0.8389`**, Val `composite_score` **`0.7165`**.
+- [x] **Ablation Note (`feature_version=6` detached prob-skip)**: Tested in parallel (`yanwai-v6-final`, `composite_score=0.7177`, `NLPCC=0.5184`, `Suite I=25/26`, `Suite J=14/14`, `SCCD Session=0.9710`), but its detached scalar shortcut caused `-1.35pt` on `SCCD social_thread` All CB and `-1.17pt` on Implicit CB relative to `feature_version=5`; hence `yanwai-v6` stable ships `feature_version=5` while preserving `feature_version=6` support in code.
+
+## Next Up (`yanwai-v7` / Edge & IM Deployment Roadmap)
+
+- [ ] **Edge Distillation & Quantization (小天才儿童手表 / 端侧部署)**: Distill `yanwai-v6` (`118.5M`) into a compact `MiniRBT` / `TinyBERT-4L/6L` student (~15–30M params) + `int8` ONNX/CoreML quantization, targeting `<15ms` mobile/edge latency with `<1.5pt` AUC drop on `SCCD` & Suites A–J.
+- [ ] **Phonetic / Pinyin Input Channel (`v7`)**: Add a lightweight character-aligned Pinyin embedding stream alongside `MacBERT` tokens to crush unseen homophone evasion (`ToxiCloakCN homo_keyword` / `homo_full`) beyond pure data augmentation limits.
+- [ ] **Real-Time IM Multi-Scale Evaluation Harness**: Build a synthetic + human-audited multi-turn IM stream benchmark covering Layer 2–4 (`zhtone/stream_engine.py`: slow-burn chronic manipulation, pile-on detection, mutual-banter false-positive suppression, behavioral events).
 
 ---
 

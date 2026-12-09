@@ -376,7 +376,7 @@ def _build_ctx_invariance_rows(
         )
 
     if tx_gen_rows:
-        for rep in range(2):
+        for rep in range(3):
             for i, r in enumerate(tx_gen_rows):
                 post = long_posts[int(rng.integers(0, len(long_posts)))]
                 out.append(
@@ -610,7 +610,7 @@ def load_all_corpora(
             wb["train"],
             aug_rng,
             tag="v6ctx_tr",
-            max_tx=5500 if social_boost else 2400,
+            max_tx=len(tx_train) if social_boost else 2400,
             max_short_benign=900 if social_boost else 600,
             tx_gen_rows=tx_gen_train if social_boost else None,
         )
@@ -661,8 +661,8 @@ def load_all_corpora(
             contrastive,
             raw,
             aug_rng,
-            max_tx=2000 if social_boost else 2500,
-            max_con=550 if social_boost else 650,
+            max_tx=1600 if social_boost else 2500,
+            max_con=500 if social_boost else 650,
         )
         out["train"]["toxicn_homo"] = tx_homo
         out["train"]["contrastive_homo"] = con_homo
@@ -940,6 +940,7 @@ def run(args):
     pos_sa = torch.tensor([1.5], device=device)
     pos_ctx = torch.tensor([1.2], device=device)
     pos_host = torch.tensor([1.8], device=device)
+    pos_host_ctx = torch.tensor([2.1], device=device)
     pos_surf = torch.tensor([1.8], device=device)
 
     amp_device = "cuda" if device.startswith("cuda") else ("mps" if device == "mps" else None)
@@ -1034,7 +1035,7 @@ def run(args):
                     att_loss = F.cross_entropy(
                         att_el[em_mask], ty[em_mask, 0], weight=ew, label_smoothing=0.03
                     )
-                    loss = loss + 0.35 * att_loss
+                    loss = loss + 0.5 * att_loss
 
             def _smooth_bin(t):
                 if bce_smooth > 0.0:
@@ -1080,9 +1081,9 @@ def run(args):
                 ho_ctx_mask = ty[:, 7] >= 0
                 if ho_ctx_mask.any():
                     ho_ctx_loss = F.binary_cross_entropy_with_logits(
-                        hl_2d[ho_ctx_mask, 1], _smooth_bin(ty[ho_ctx_mask, 7].float()), pos_weight=pos_host
+                        hl_2d[ho_ctx_mask, 1], _smooth_bin(ty[ho_ctx_mask, 7].float()), pos_weight=pos_host_ctx
                     )
-                    loss = loss + 1.45 * ho_ctx_loss
+                    loss = loss + 1.5 * ho_ctx_loss
 
             # 4b. Masked event hostility loss (logit 2 in v5+, logit 1 in v3-v4)
             if net.num_host_heads >= 2:
@@ -1113,8 +1114,8 @@ def run(args):
                     y_a = ty[any_mask, 8].float()
                     loss_pos = -torch.log((-torch.expm1(-neg_log_1m_p.clamp(min=1e-5))).clamp(min=1e-6))
                     loss_neg = neg_log_1m_p
-                    any_loss = torch.where(y_a > 0.5, 1.35 * loss_pos, loss_neg).mean()
-                    loss = loss + 0.45 * any_loss
+                    any_loss = torch.where(y_a > 0.5, 1.4 * loss_pos, loss_neg).mean()
+                    loss = loss + 0.55 * any_loss
 
             if scaler is not None:
                 scaler.scale(loss).backward()
