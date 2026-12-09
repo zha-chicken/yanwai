@@ -610,8 +610,8 @@ def load_all_corpora(
             wb["train"],
             aug_rng,
             tag="v6ctx_tr",
-            max_tx=len(tx_train) if social_boost else 2400,
-            max_short_benign=1000 if social_boost else 600,
+            max_tx=5500 if social_boost else 2400,
+            max_short_benign=900 if social_boost else 600,
             tx_gen_rows=tx_gen_train if social_boost else None,
         )
         out["select"]["toxicn_ctx"] = _build_ctx_invariance_rows(
@@ -639,7 +639,7 @@ def load_all_corpora(
             if r.previous.strip() and r.sarcasm == 0 and r.emotion in (0, 1)
         ]
         if cm_ben_cands:
-            pick_cm = aug_rng.choice(len(cm_ben_cands), size=min(1500, len(cm_ben_cands)), replace=False)
+            pick_cm = aug_rng.choice(len(cm_ben_cands), size=min(1200, len(cm_ben_cands)), replace=False)
             out["train"]["cmma_benign_ctx"] = [
                 Row(
                     previous=cm_ben_cands[i].previous,
@@ -661,8 +661,8 @@ def load_all_corpora(
             contrastive,
             raw,
             aug_rng,
-            max_tx=1000 if social_boost else 2500,
-            max_con=450 if social_boost else 650,
+            max_tx=2000 if social_boost else 2500,
+            max_con=550 if social_boost else 650,
         )
         out["train"]["toxicn_homo"] = tx_homo
         out["train"]["contrastive_homo"] = con_homo
@@ -787,8 +787,11 @@ def run(args):
     device = (
         args.device
         if args.device != "auto"
-        else ("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
+        else ("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
     )
+    if device.startswith("cuda"):
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
     torch.set_num_threads(6)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -939,13 +942,26 @@ def run(args):
     pos_host = torch.tensor([1.8], device=device)
     pos_surf = torch.tensor([1.8], device=device)
 
-    use_amp = (device == "mps")
-    amp_dtype = torch.bfloat16 if (use_amp and hasattr(torch, "bfloat16")) else torch.float32
-    # Quick probe whether MPS supports bfloat16 autocast cleanly
-    if use_amp:
+    amp_device = "cuda" if device.startswith("cuda") else ("mps" if device == "mps" else None)
+    use_amp = False
+    amp_dtype = torch.float32
+    scaler = None
+    if amp_device == "cuda":
+        if torch.cuda.is_bf16_supported():
+            use_amp = True
+            amp_dtype = torch.bfloat16
+            print(f"Using CUDA bfloat16 autocast + TF32 ({torch.cuda.get_device_name(0)})", flush=True)
+        else:
+            use_amp = True
+            amp_dtype = torch.float16
+            scaler = torch.amp.GradScaler("cuda")
+            print(f"Using CUDA float16 autocast + GradScaler ({torch.cuda.get_device_name(0)})", flush=True)
+    elif amp_device == "mps" and hasattr(torch, "bfloat16"):
         try:
             with torch.autocast(device_type="mps", dtype=torch.bfloat16):
                 _t = torch.ones((2, 2), device="mps") @ torch.ones((2, 2), device="mps")
+            use_amp = True
+            amp_dtype = torch.bfloat16
             print("Using MPS bfloat16 autocast", flush=True)
         except Exception:
             use_amp = False
@@ -985,7 +1001,7 @@ def run(args):
 
             opt.zero_grad(set_to_none=True)
             if use_amp:
-                with torch.autocast(device_type="mps", dtype=amp_dtype):
+                with torch.autocast(device_type=amp_device, dtype=amp_dtype):
                     out = net(*bt, return_aux=net.has_att_trunk)
             else:
                 out = net(*bt, return_aux=net.has_att_trunk)
@@ -1018,7 +1034,7 @@ def run(args):
                     att_loss = F.cross_entropy(
                         att_el[em_mask], ty[em_mask, 0], weight=ew, label_smoothing=0.03
                     )
-                    loss = loss + 0.5 * att_loss
+                    loss = loss + 0.35 * att_loss
 
             def _smooth_bin(t):
                 if bce_smooth > 0.0:
@@ -1031,7 +1047,7 @@ def run(args):
                 sa_loss = F.binary_cross_entropy_with_logits(
                     sl[sa_mask, 0], _smooth_bin(ty[sa_mask, 1].float()), pos_weight=pos_sa
                 )
-                loss = loss + sa_loss
+                loss = loss + (1.15 if use_social_boost else 1.0) * sa_loss
 
             # 3. Masked contextual sarcasm loss (logit 1)
             ctx_mask = ty[:, 2] >= 0
@@ -1039,7 +1055,7 @@ def run(args):
                 ctx_loss = F.binary_cross_entropy_with_logits(
                     sl[ctx_mask, 1], _smooth_bin(ty[ctx_mask, 2].float()), pos_weight=pos_ctx
                 )
-                loss = loss + ctx_loss
+                loss = loss + (1.10 if use_social_boost else 1.0) * ctx_loss
 
             # 3b. Masked event sarcasm loss (logit 2 in v3+)
             if net.num_sarc_heads >= 3:
@@ -1048,7 +1064,7 @@ def run(args):
                     ev_sa_loss = F.binary_cross_entropy_with_logits(
                         sl[ev_sa_mask, 2], _smooth_bin(ty[ev_sa_mask, 3].float()), pos_weight=pos_ctx
                     )
-                    loss = loss + 1.2 * ev_sa_loss
+                    loss = loss + (1.30 if use_social_boost else 1.2) * ev_sa_loss
 
             # 4. Masked standalone/general hostility loss (logit 0)
             hl_2d = hl.unsqueeze(-1) if hl.ndim == 1 else hl
@@ -1066,7 +1082,7 @@ def run(args):
                     ho_ctx_loss = F.binary_cross_entropy_with_logits(
                         hl_2d[ho_ctx_mask, 1], _smooth_bin(ty[ho_ctx_mask, 7].float()), pos_weight=pos_host
                     )
-                    loss = loss + 1.4 * ho_ctx_loss
+                    loss = loss + 1.45 * ho_ctx_loss
 
             # 4b. Masked event hostility loss (logit 2 in v5+, logit 1 in v3-v4)
             if net.num_host_heads >= 2:
@@ -1075,7 +1091,7 @@ def run(args):
                     ev_ho_loss = F.binary_cross_entropy_with_logits(
                         hl_2d[ev_ho_mask, ev_h_idx], _smooth_bin(ty[ev_ho_mask, 5].float()), pos_weight=pos_ctx
                     )
-                    loss = loss + 1.5 * ev_ho_loss
+                    loss = loss + (1.65 if use_social_boost else 1.5) * ev_ho_loss
 
             # 5. Masked surface hostility loss (explicit / overt verbal hostility in v4+)
             if net.has_surface_head and fl is not None:
@@ -1100,9 +1116,16 @@ def run(args):
                     any_loss = torch.where(y_a > 0.5, 1.35 * loss_pos, loss_neg).mean()
                     loss = loss + 0.45 * any_loss
 
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
-            opt.step()
+            if scaler is not None:
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                scaler.step(opt)
+                scaler.update()
+            else:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                opt.step()
             running += loss.item()
 
             if (bi + 1) % 200 == 0 or (bi + 1) == len(batches):

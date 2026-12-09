@@ -136,6 +136,9 @@ def main():
     # =========================================================================
     # PART 2: ALL EXTERNAL BLIND SUITES (SUITE A - SUITE G, 100% UNSEEN!)
     # =========================================================================
+    if not (SCRATCH / "eval_zhtone_full_results.json").exists():
+        print("\n[Note] Skipping Part 2 (local blind suite JSONs not present on this host).")
+        return
     with open(SCRATCH / "eval_zhtone_full_results.json", encoding="utf-8") as f:
         v3 = json.load(f)
     with open(SCRATCH / "eval_v021_results.json", encoding="utf-8") as f:

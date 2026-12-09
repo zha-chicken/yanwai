@@ -231,11 +231,15 @@ class GeminiToneNet(nn.Module):
         # v5: v4 + learned attentive reply pool (r_attn) + reply-guided context cross-attention (c_cross)
         #     (10h + 1) + upstream emotion/attitude trunk (att_h) feeding sarc/surf/host/emo
         #     + 3 dedicated hostility heads ([0]=standalone, [1]=social/dialogue, [2]=event)
+        # v6: v5 + detached probability residual bridge (att_emo_probs + sarc_probs [+ surf_prob]) directly
+        #     into surf_head & host_head so hostility heads can leverage 45K Weibo emotion + 27K sarcasm
+        #     priors cleanly without distorting emotion/sarcasm calibration or breaking orthogonality.
         in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
         self.has_surface_head = self.feature_version >= 4
         self.has_att_trunk = self.feature_version >= 5
+        self.has_prob_skip = self.feature_version >= 6
 
         if self.has_att_trunk:
             self.r_attn_proj = nn.Sequential(
@@ -276,7 +280,8 @@ class GeminiToneNet(nn.Module):
                 nn.Dropout(dropout),
             )
             # surface_hostile logit: explicit/overt verbal hostility across all domains
-            self.surf_head = nn.Linear(head_dim, 1)
+            surf_head_in = head_dim + (len(LABELS) + self.num_sarc_heads if self.has_prob_skip else 0)
+            self.surf_head = nn.Linear(surf_head_in, 1)
 
         if self.has_att_trunk:
             host_in_dim = in_dim + head_dim * 3
@@ -288,8 +293,9 @@ class GeminiToneNet(nn.Module):
             nn.GELU(),
             nn.Dropout(dropout),
         )
-        # hostility logits: v1-v2=[general], v3-v4=[general, event], v5=[standalone, social/dialogue, event]
-        self.host_head = nn.Linear(head_dim, self.num_host_heads)
+        # hostility logits: v1-v2=[general], v3-v4=[general, event], v5-v6=[standalone, social/dialogue, event]
+        host_head_in = head_dim + (len(LABELS) + self.num_sarc_heads + 1 if self.has_prob_skip else 0)
+        self.host_head = nn.Linear(host_head_in, self.num_host_heads)
 
         if self.has_att_trunk:
             emo_in_dim = in_dim + head_dim * 4
@@ -370,10 +376,17 @@ class GeminiToneNet(nn.Module):
             sarc_logits = self.sarc_head(sarc_h)
 
             surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
-            surf_logit = self.surf_head(surf_h).squeeze(-1)
-
-            host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
-            host_logit = self.host_head(host_h)  # [B, 3]
+            if self.has_prob_skip:
+                att_p = torch.softmax(att_emo_logits.float(), dim=-1).detach().to(h.dtype)
+                sarc_p = torch.sigmoid(sarc_logits.float()).detach().to(h.dtype)
+                surf_logit = self.surf_head(torch.cat([surf_h, att_p, sarc_p], dim=-1)).squeeze(-1)
+                surf_p = torch.sigmoid(surf_logit.float()).unsqueeze(-1).detach().to(h.dtype)
+                host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
+                host_logit = self.host_head(torch.cat([host_h, att_p, sarc_p, surf_p], dim=-1))  # [B, 3]
+            else:
+                surf_logit = self.surf_head(surf_h).squeeze(-1)
+                host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
+                host_logit = self.host_head(host_h)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
             emo_logits = self.emo_head(emo_h)
@@ -424,7 +437,12 @@ class GeminiPredictor:
     def __init__(self, folder, device="auto"):
         self.folder = Path(folder)
         if device == "auto":
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            if torch.cuda.is_available():
+                device = "cuda"
+            elif torch.backends.mps.is_available():
+                device = "mps"
+            else:
+                device = "cpu"
         self.device = torch.device(device)
         self.meta = json.loads((self.folder / "metadata.json").read_text(encoding="utf-8"))
         self.tok = BertTokenizerFast.from_pretrained(str(self.folder))
