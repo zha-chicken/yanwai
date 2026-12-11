@@ -14,10 +14,11 @@ import torch
 from safetensors.torch import load_file
 from scipy.special import expit, softmax
 from torch import nn
+from torch.nn import functional as F
 from transformers import BertConfig, BertModel, BertTokenizerFast
 
 from .data import LABELS
-from .phonetic import NUM_FINALS, NUM_INITIALS, NUM_TONES
+from .phonetic import FINAL_TO_ID, INITIAL_TO_ID, NUM_FINALS, NUM_INITIALS, NUM_TONES
 
 MAX_LEN = 160
 
@@ -209,6 +210,116 @@ def collate_packed(items, device):
     )
 
 
+class PhoneticSequenceEncoder(nn.Module):
+    """Lightweight dual-stream Mandarin syllable sequence encoder (v8 / feature_version=9).
+
+    Operates purely on reply Hanzi phonology (initial + final + tone) using multi-scale
+    n-gram convolutions (k=1..4) and manual self-attention (MPS/ONNX safe), with training-time
+    tone dropout & Mandarin fuzzy consonant/nasal invariance (`z<->zh`, `c<->ch`, `s<->sh`,
+    `n<->l`, `an<->ang`, `en<->eng`, `in<->ing`, `ian<->iang`, `uan<->uang`).
+    """
+
+    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.15):
+        super().__init__()
+        self.d_model = d_model
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+
+        # Static Mandarin fuzzy-phonology peer tables (no external runtime dependencies)
+        f_init = list(range(NUM_INITIALS))
+        for a, b in (("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")):
+            ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
+            f_init[ia], f_init[ib] = ib, ia
+        f_fin = list(range(NUM_FINALS))
+        for a, b in (("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")):
+            fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
+            f_fin[fa], f_fin[fb] = fb, fa
+        self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=torch.long))
+        self.register_buffer("fuzzy_final_peer", torch.tensor(f_fin, dtype=torch.long))
+
+        self.in_proj = nn.Sequential(
+            nn.LayerNorm(d_in),
+            nn.Linear(d_in, d_model),
+            nn.GELU(),
+        )
+        c_ch = d_model // 4
+        self.conv1 = nn.Conv1d(d_model, c_ch, kernel_size=1)
+        self.conv2 = nn.Conv1d(d_model, c_ch, kernel_size=2)
+        self.conv3 = nn.Conv1d(d_model, c_ch, kernel_size=3)
+        self.conv4 = nn.Conv1d(d_model, c_ch, kernel_size=4)
+        self.conv_norm = nn.LayerNorm(d_model)
+        self.conv_drop = nn.Dropout(dropout)
+
+        # Manual multi-head self-attention block (avoids PyTorch 2.8 MPS SDPA L<=8 bug)
+        self.attn_norm = nn.LayerNorm(d_model)
+        self.qkv = nn.Linear(d_model, d_model * 3)
+        self.out_proj = nn.Linear(d_model, d_model)
+        self.attn_drop = nn.Dropout(dropout)
+
+        self.ffn_norm = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, d_model * 2),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_model * 2, d_model),
+            nn.Dropout(dropout),
+        )
+        self.pool_attn = nn.Sequential(
+            nn.Linear(d_model, 128),
+            nn.Tanh(),
+            nn.Linear(128, 1),
+        )
+
+    def forward(self, pi, pf, pt, py_init_emb, py_final_emb, py_tone_emb, r_mask, hanzi_mask, full_mask):
+        py_r_mask = r_mask & hanzi_mask
+        if self.training:
+            # Stronger tone dropout + 12% Mandarin fuzzy initial/final jitter purely in phonetic stream
+            td = py_r_mask & (torch.rand(pt.shape, device=pt.device) < 0.45)
+            pt_eff = pt.masked_fill(td, 0)
+            fi_swap = py_r_mask & (torch.rand(pi.shape, device=pi.device) < 0.12)
+            ff_swap = py_r_mask & (torch.rand(pf.shape, device=pf.device) < 0.12)
+            pi_eff = torch.where(fi_swap, self.fuzzy_init_peer[pi], pi)
+            pf_eff = torch.where(ff_swap, self.fuzzy_final_peer[pf], pf)
+        else:
+            pi_eff, pf_eff, pt_eff = pi, pf, pt
+
+        py_cat = torch.cat([py_init_emb(pi_eff), py_final_emb(pf_eff), py_tone_emb(pt_eff)], dim=-1)
+        m_f = py_r_mask.unsqueeze(-1).to(py_cat.dtype)
+        x = self.in_proj(py_cat) * m_f  # [B, L, D]
+
+        # Multi-scale phonetic n-grams (1..4 syllables) with explicit ONNX-safe padding
+        xt = x.transpose(1, 2)  # [B, D, L]
+        c1 = self.conv1(xt)
+        c2 = self.conv2(F.pad(xt, (0, 1)))
+        c3 = self.conv3(F.pad(xt, (1, 1)))
+        c4 = self.conv4(F.pad(xt, (1, 2)))
+        c_cat = torch.cat([c1, c2, c3, c4], dim=1).transpose(1, 2)
+        x = self.conv_norm(x + self.conv_drop(F.gelu(c_cat))) * m_f
+
+        # Manual multi-head self-attention restricted to reply Hanzi tokens
+        has_any = py_r_mask.any(dim=1, keepdim=True)
+        safe_m = torch.where(has_any, py_r_mask, full_mask.bool())
+        xn = self.attn_norm(x)
+        B, L, D = xn.shape
+        qkv = self.qkv(xn).view(B, L, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        q, k, v = qkv[0], qkv[1], qkv[2]  # [B, H, L, hd]
+        scores = torch.matmul(q, k.transpose(-2, -1)) / (self.head_dim ** 0.5)
+        scores = scores.masked_fill(~safe_m[:, None, None, :], -1e4)
+        w = torch.softmax(scores.float(), dim=-1).to(x.dtype)
+        w = self.attn_drop(w)
+        ctx = torch.matmul(w, v).transpose(1, 2).contiguous().view(B, L, D)
+        x = (x + self.attn_drop(self.out_proj(ctx))) * m_f
+        x = (x + self.ffn(self.ffn_norm(x))) * m_f
+
+        # Attentive + max pool over reply Hanzi tokens, zeroed cleanly if reply has no Hanzi
+        p_scores = self.pool_attn(x).squeeze(-1).masked_fill(~safe_m, -1e4)
+        p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
+        py_attn = torch.bmm(p_w.unsqueeze(1), x).squeeze(1)
+        py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+        has_py = has_any.to(x.dtype)
+        return torch.cat([py_attn, py_max], dim=-1) * has_py, has_py
+
+
 class GeminiToneNet(nn.Module):
     """Multi-task Chinese tone encoder with coupled sarcasm -> hostility -> true-emotion heads."""
 
@@ -243,6 +354,10 @@ class GeminiToneNet(nn.Module):
         # v8: v7 + reply-pure surface_hostile head (`surf_proj` reads only reply token pools
         #     [r_mean, r_attn, r_max], eliminating post-topic pollution in long social/event threads
         #     while keeping full context cross-attention for sarcasm, implied hostility, and emotion).
+        # v9: v8 + Dual-Stream Phonetic Sequence Encoder (parallel multi-scale 1..4-syllable CNN +
+        #     1-layer manual self-attention over reply Hanzi phonology with tone dropout & Mandarin
+        #     fuzzy initial/final invariance) + late gated residual fusion into surf_h & host_h +
+        #     auxiliary phonetic-only supervision heads during training.
         in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
@@ -252,6 +367,7 @@ class GeminiToneNet(nn.Module):
         self.has_phonetic = self.feature_version >= 7
         self.use_msd = self.feature_version >= 7
         self.reply_pure_surf = self.feature_version >= 8
+        self.has_dual_phonetic = self.feature_version >= 9
 
         if self.has_phonetic:
             self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
@@ -269,6 +385,25 @@ class GeminiToneNet(nn.Module):
             nn.init.normal_(self.py_proj[-1].weight, mean=0.0, std=0.01)
             nn.init.zeros_(self.py_proj[-1].bias)
             self.py_gate = nn.Parameter(torch.tensor(0.05))
+
+        if self.has_dual_phonetic:
+            self.py_seq_encoder = PhoneticSequenceEncoder(d_in=144, d_model=256, n_heads=4, dropout=min(dropout, 0.2))
+            self.py_to_surf = nn.Sequential(
+                nn.Linear(512, head_dim),
+                nn.LayerNorm(head_dim),
+                nn.GELU(),
+                nn.Dropout(dropout),
+            )
+            self.py_to_host = nn.Sequential(
+                nn.Linear(512, head_dim),
+                nn.LayerNorm(head_dim),
+                nn.GELU(),
+                nn.Dropout(dropout),
+            )
+            self.py_surf_gate = nn.Parameter(torch.tensor(0.15))
+            self.py_host_gate = nn.Parameter(torch.tensor(0.15))
+            self.py_aux_surf_head = nn.Linear(head_dim, 1)
+            self.py_aux_host_head = nn.Linear(head_dim, self.num_host_heads)
 
         if self.use_msd:
             self.msd_drops = nn.ModuleList([nn.Dropout(p) for p in (0.10, 0.15, 0.20, 0.25, 0.30)])
@@ -468,11 +603,37 @@ class GeminiToneNet(nn.Module):
             sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
             sarc_logits = self._msd_linear(sarc_h, self.sarc_head)
 
+            py_surf_aux = None
+            py_host_aux = None
+            has_py_reply = None
+            if self.has_dual_phonetic:
+                py_pooled, has_py_reply = self.py_seq_encoder(
+                    pi,
+                    pf,
+                    pt,
+                    self.py_init_emb,
+                    self.py_final_emb,
+                    self.py_tone_emb,
+                    r_mask,
+                    hanzi_mask,
+                    mask,
+                )
+                py_pooled = py_pooled.to(h.dtype)
+                has_py_reply = has_py_reply.to(h.dtype)
+                py_surf_h = self.py_to_surf(py_pooled) * has_py_reply
+                py_host_h = self.py_to_host(py_pooled) * has_py_reply
+                if return_aux:
+                    py_surf_aux = self._msd_linear(py_surf_h, self.py_aux_surf_head).squeeze(-1)
+                    py_host_aux = self._msd_linear(py_host_h, self.py_aux_host_head)
+
             if self.reply_pure_surf:
                 surf_base = self.surf_feat_norm(torch.cat([r_mean, r_attn, r_max], dim=-1))
                 surf_h = self.surf_proj(surf_base)
             else:
                 surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
+            if self.has_dual_phonetic:
+                surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
+
             if self.has_prob_skip:
                 att_p = torch.softmax(att_emo_logits.float(), dim=-1).detach().to(h.dtype)
                 sarc_p = torch.sigmoid(sarc_logits.float()).detach().to(h.dtype)
@@ -483,12 +644,25 @@ class GeminiToneNet(nn.Module):
             else:
                 surf_logit = self._msd_linear(surf_h, self.surf_head).squeeze(-1)
                 host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
+                if self.has_dual_phonetic:
+                    host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
                 host_logit = self._msd_linear(host_h, self.host_head)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
             emo_logits = self._msd_linear(emo_h, self.emo_head)
 
             if return_aux:
+                if self.has_dual_phonetic:
+                    return (
+                        emo_logits,
+                        sarc_logits,
+                        host_logit,
+                        surf_logit,
+                        att_emo_logits,
+                        py_surf_aux,
+                        py_host_aux,
+                        has_py_reply.squeeze(-1),
+                    )
                 return emo_logits, sarc_logits, host_logit, surf_logit, att_emo_logits
             return emo_logits, sarc_logits, host_logit, surf_logit
 
@@ -544,6 +718,9 @@ class GeminiPredictor:
         self.meta = json.loads((self.folder / "metadata.json").read_text(encoding="utf-8"))
         self.tok = BertTokenizerFast.from_pretrained(str(self.folder))
         cfg = BertConfig.from_json_file(str(self.folder / "config.json"))
+        if self.device.type == "mps":
+            # Work around PyTorch 2.8 Apple MPS SDPA silent corruption on short sequences (L <= 8)
+            cfg._attn_implementation = "eager"
         self.net = GeminiToneNet(
             cfg,
             head_dim=self.meta.get("head_dim", 384),

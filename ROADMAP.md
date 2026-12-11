@@ -77,7 +77,7 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - [x] **Controlled Ablation Takeaways (11 Runs across `macbert-base`, `macbert-large`, `lert-large`, `roberta-wwm-ext-large`)**:
   - Gentle residual phonetic init (`std=0.01, py_gate=0.05`) + clean static balanced homophone pool + 25% Tone Dropout outperformed aggressive embedding-space noise (`ortho_drop=0.08`, `-1.7pt` on `SCCD`) and soft-logit `homo_consist` / `online_homo_p=0.12` (which corrupted subtle implicit/contrastive labels by `-2pt`).
   - On 24-layer large backbones (`343.7M`), compact `head_dim=384` + `dropout=0.24` + `wd=0.035` + `llrd=0.93` + `EMA 0.998` prevented ToxiCN memorization while unlocking massive gains over `v6`.
-- [x] **Champion Models Ready for Release (`/root/autodl-tmp/yanwai/releases_v7/`)**:
+- [x] **Champion Models Shipped (`checkpoints/yanwai-v7*` & GitHub Release `yanwai-v7`)**:
   - **Flagship 24-Layer Champion — `yanwai-v7` (`chinese-roberta-wwm-ext-large`, `343.7M`, `fv=8`, `1.5_ema`)**:
     - `best_composite_score` **`0.7232`** (all-time high, vs `v6` `0.7165`).
     - **External Zero-Shot `SCCD social_thread` (`38,999` comments, 0% leakage)**: All CB `any` **`0.8673`** (`AP = 0.7055` first >0.70!, `Best F1 = 0.6652`, all-time high), `surf` **`0.8637`** (`+1.18pt`), Explicit CB **`0.8794`**, Implicit CB `any` **`0.7786`** (`+1.79pt`, `Best F1 0.2242` `+2.49pt`), Balanced F1 **`58.34%`** (`+4.54pt`, `P 73.8% / R 48.2% / FPR 5.75%`), Individual CB recall `39.6% → 43.6%`, Group CB recall `46.1% → 55.2%`, Session `top10` **`0.9725` AUC / `0.9246` F1**.
@@ -90,11 +90,31 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - **24-Layer Implicit & Zero-FP Specialist — `yanwai-v7-macbert-large` (`chinese-macbert-large`, `343.7M`, `fv=8`, `1.5_ema`)**:
     - All-time single-model high **`SCCD social_thread Implicit CB 0.7839`** (`+2.32pt`), `SCCD standalone` lowest FPR **`3.49%`**, `Suite H` **`22/22 (ROC AUC = 1.000, 0/22 FP)`**, `Suite J` **`14/14`**, `62-case` **`cov 34/34 | ben_fp 0/15 (0%)`**, `Comfort 18` `0/18 HostFP`, `NLPCC` **`0.5082`**, `CMMA Sarc` **`0.6738`**, `CIRON` **`0.8724`**.
 
-## Next Up (`yanwai-v8` / Edge Distillation & Real-Time IM Deployment)
+---
 
-- [ ] **Teacher-Student Edge Distillation & Quantization (小天才儿童手表 / 端侧部署 — paused per user priority until ready)**: Distill `yanwai-v7` (`343.7M` RoBERTa-large teacher) into `yanwai-v7-lite` (`116M`) or a compact `MiniRBT` / `TinyBERT-4L/6L` student (~15–30M params) + `int8` ONNX/CoreML quantization, targeting `<15ms` edge latency while preserving `v7` large accuracy.
-- [ ] **Real-Time IM Multi-Scale Evaluation Harness**: Build a synthetic + human-audited multi-turn IM stream benchmark covering Layer 2–4 (`zhtone/stream_engine.py`: slow-burn chronic manipulation, pile-on detection, mutual-banter false-positive suppression, behavioral events).
-- [ ] **Emoji Cloaking Deepening (paused per user priority — not needed for Xiaotiancai smartwatch)**: Optional multi-modal / visual-glyph emoji handling if targeting broader youth social platforms later.
+## Strategic Three-Phase Plan (`2026-12-11` Locked In)
+
+1. **Phase 1 — Model Breakthrough (`yanwai-v8` + `v8-lite` + Edge `v8-tiny`)**: Close all real-world blind gaps discovered on `v7`, break the unseen homophone ceiling with Dual-Stream Phonetic modeling (`feature_version=9`), and distill dual 24-layer `v8` teachers into `v8-lite` (`118M`) & ultra-compact `v8-tiny` (`15–40M` + `INT8 ONNX`) for children's smartwatches.
+2. **Phase 2 — Open-Source on HuggingFace**: Package `GeminiToneNet` as native `PretrainedConfig` / `PreTrainedModel` (`AutoModel.from_pretrained(..., trust_remote_code=True)` + `model.predict()`), complete license/data provenance audit (Apache-2.0 HFL bases, MIT `pinyin.txt`, Unicode CLDR; weights + clean code only), publish bilingual Model Cards + live interactive HuggingFace Spaces Demo (Single / Dialogue / Event / Xiaotiancai IM Stream Simulator).
+3. **Phase 3 — Youth-Safety Partnerships (e.g., Xiaotiancai)**: Pitch with live HuggingFace Demo, public zero-shot benchmarks (`SCCD` / `ToxiCloakCN`), and verified edge latency/memory & privacy-preserving local inference reports.
+
+## Active Sprint: `yanwai-v8` (`feature_version=9`, Local Prep Complete -> Ready for GPU Training)
+
+### Root-Cause Findings from `v7` / `v7-lite` Real-World Blind Audits (`2026-12-11`)
+- **Short Raw Profanity Blind Spot (`2–10 chars`, e.g. website screenshots on `v7-lite`)**: `ToxiCN` (crawled from Tieba/Zhihu post-moderation) contains **0** occurrences of `操你妈`/`草泥马`/`cnm`/`nmsl`, **0** toxic occurrences of `妈死`, and **0** `explicit` rows `<= 4` chars (median 28 chars); prior synthetic `surf=1` rows also had `0` rows `<= 12` chars (min 14, median 30), while `surf=0` had thousands of 2–8 char benign utterances.
+- **Everyday Benign `event` Shortcuts (67-case `replies-v7.json` audit: `B–E 32/32`, `F 14/14`, `A 7/8`, `H 9/10`, `G 5/8`)**: `event_synth` had `0` rows with `对不起`/`请你吃饭`/`帮不了`, and `2/2` rows with `排满` were `host=1`, causing false positives on sincere colleague gratitude after overtime help (`G8`), sincere apologies (`G3`), and polite full-schedule refusals (`G4`).
+- **3rd-Person Concise Narrative Events & Victim-Blaming**: `94.6%` of `event_synth` contexts used 2nd-person `你...`, hurting concise 3rd-person irony (`interesting-v7.json`); friend "both-sides" victim-blaming (`H7`) & overt regional slurs (`A5`) needed sharper boundaries.
+- **PyTorch 2.8 Apple MPS Short-Sequence SDPA Bug (`L <= 8`)**: Fixed in `zhtone/gemini_model.py` (`cfg._attn_implementation = "eager"` on MPS), restoring `<= 2e-6` CPU/MPS parity across `v5–v8`.
+
+### Implemented & Audited Locally (Ready for AutoDL GPU Training)
+- [x] **Apple MPS `L <= 8` Silent Corruption Fix (`zhtone/gemini_model.py`)**: Verified `max_diff <= 2e-6` CPU vs MPS across `v5`, `v6`, `v7-lite`, `v7`, `v7-macbert-large`.
+- [x] **`feature_version=9` Dual-Stream Phonetic Sequence Encoder (`zhtone/gemini_model.py`)**: Parallel multi-scale 1..4-syllable CNN + manual self-attention over reply Hanzi phonology with 45% tone dropout + 12% Mandarin fuzzy initial/final invariance (`z↔zh`, `c↔ch`, `s↔sh`, `n↔l`, `an↔ang`, `en↔eng`, `in↔ing`, `ian↔iang`, `uan↔uang`), gated late fusion into `surf_h`/`host_h`, pure-ASCII bypass, and auxiliary phonetic-only training supervision (`--py-aux-weight 0.25`). Only `+1.1M` params.
+- [x] **Zero-Leakage `zhtone/yanwai_v8_synth.py` (436 new rows across Modules Y1–Y5)**: Short/ultra-short raw profanity, family-cursing, internet swear abbreviations (`2–12 chars`) vs hard benign short exclamations/kinship/bereavement/ASCII acronyms; sincere workplace gratitude/apology/polite-refusal `event` controls; concise 3rd-person narrative irony; victim-blaming invalidation; overt vs covert regional/identity slurs. Verified **0/0 overlap** across all 7 natural test splits, `SCCD` (38,999), `ToxiCloakCN` unseen, all user blind files (`replies-v5/v6/v7`, `interesting-v7`, website probes), `demo_im_stream.py`, and Suites H/I/J via `scripts/audit_v6_leakage.py --synth-v8`.
+- [x] **Event Noisy-OR + Multi-Teacher Knowledge Distillation (`zhtone/gemini_train.py`, `scripts/train_gemini_v1.py`)**: Added `--teachers`, `--kd-alpha`, `--kd-temp`, `--kd-unlabeled-weight`, `--kd-exclude-prefixes` with zero-VRAM precomputed ensemble logits so `v8` + `v8-macbert-large` dual teachers cleanly distill into `v8-lite` (`118M`) & edge `v8-tiny` (`15–40M`).
+- [ ] **GPU Training Run (`yanwai-v8` + `yanwai-v8-macbert-large` → Distilled `yanwai-v8-lite` & Edge `yanwai-v8-tiny`)**: Train on AutoDL GPU, benchmark across all 7 splits + `SCCD` + `ToxiCloakCN` + `v8` blind stress suite + `INT8 ONNX` edge CPU latency.
+- [ ] **Real-Time IM Multi-Scale Evaluation Harness**: Build a synthetic + human-audited multi-turn IM stream benchmark covering Layer 2–4 (`zhtone/stream_engine.py`).
+- [ ] **HuggingFace Native Packaging (`AutoModel` + Model Card + Spaces Demo)**: Prepare `modeling_yanwai.py` / `configuration_yanwai.py` (`trust_remote_code=True`), license audit, and interactive Gradio Space.
+- [ ] **Emoji Cloaking Deepening (paused per user priority — not needed for Xiaotiancai smartwatch)**.
 
 ---
 

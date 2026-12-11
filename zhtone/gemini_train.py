@@ -31,6 +31,7 @@ from .yanwai_v2_synth import build_yanwai_v2_rows
 from .yanwai_v5_synth import SURFACE_HOSTILE_SUBTYPES, build_yanwai_v5_rows
 from .yanwai_v6_synth import SURFACE_HOSTILE_SUBTYPES_V6, build_yanwai_v6_rows
 from .yanwai_v7_synth import build_yanwai_v7_rows
+from .yanwai_v8_synth import SURFACE_HOSTILE_SUBTYPES_V8, build_yanwai_v8_event_rows, build_yanwai_v8_rows
 from .homophone_aug import MandarinHomophoneAugmenter
 from .phonetic import build_gpu_homophone_table, build_vocab_phonetic_tables
 
@@ -40,6 +41,7 @@ from .gemini_model import (
     MODE_EVENT_TOKEN,
     SPECIAL_EMOJI_TOKENS,
     SPECIAL_TOKENS_V3,
+    GeminiPredictor,
     GeminiToneNet,
     collate_packed,
     pack_batch_inputs,
@@ -268,7 +270,10 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 3] = r.sarcasm
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
-            y[i, 6] = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V7 else 0
+            is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V8 else 0
+            y[i, 6] = is_surf
+            if r.hostility >= 0:
+                y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
         elif r.source in ("toxicn_gen", "toxicn_gen_ctx", "toxicn_gen_homo"):
             # Human-annotated ToxiCN general_offense (toxic_type=1): supervise ONLY joint Noisy-OR any_host=1
             # so explicit vs implicit orthogonality stays strictly clean!
@@ -299,7 +304,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 8] = 1 if (is_exp == 1 or r.hostility == 1) else 0
             elif r.source in ("contrastive", "contrastive_homo"):
                 if r.subtype != "short_emo3":
-                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V7 else 0
+                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V8 else 0
                     y[i, 6] = is_surf
                     if r.hostility >= 0:
                         y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
@@ -547,6 +552,53 @@ def _build_homophone_aug_rows(
     return tx_homo, con_homo
 
 
+def _precompute_teacher_logits(teacher_paths, all_train, device, exclude_prefixes=(), batch_size: int = 128):
+    """Precompute ensembled soft teacher logits across all_train once (zero teacher VRAM during training)."""
+    n = len(all_train)
+    acc_emo = np.zeros((n, 7), dtype=np.float64)
+    acc_sarc = np.zeros((n, 3), dtype=np.float64)
+    acc_host = np.zeros((n, 3), dtype=np.float64)
+    acc_surf = np.zeros((n,), dtype=np.float64)
+    k = len(teacher_paths)
+    for ti, tp in enumerate(teacher_paths):
+        t0 = time.monotonic()
+        print(f"  [KD] Precomputing teacher {ti + 1}/{k}: {tp} ...", flush=True)
+        pred = GeminiPredictor(str(tp), device=device)
+        t_packed = pack_rows_mixed_emoji(
+            pred.tok,
+            all_train,
+            max_len=int(pred.meta.get("max_length", MAX_LEN)),
+            cldr_emoji=pred.cldr_emoji,
+        )
+        el, sl, hl, fl = eval_logits(pred.net, t_packed, pred.device, batch_size=batch_size)
+        if sl.shape[1] != 3 or hl.shape[1] != 3 or fl is None:
+            raise ValueError(f"Teacher {tp} must have 3 sarcasm heads, 3 hostility heads, and surface head (fv>=5)")
+        acc_emo += el
+        acc_sarc += sl
+        acc_host += hl
+        acc_surf += fl
+        del pred, t_packed
+        if str(device).startswith("cuda"):
+            torch.cuda.empty_cache()
+        print(f"  [KD] Teacher {ti + 1}/{k} done in {time.monotonic() - t0:.1f}s", flush=True)
+
+    valid = np.ones((n,), dtype=np.bool_)
+    if exclude_prefixes:
+        ex_tuple = tuple(exclude_prefixes)
+        for i, r in enumerate(all_train):
+            if r.group.startswith(ex_tuple):
+                valid[i] = False
+        print(f"  [KD] Excluded {int((~valid).sum())}/{n} rows matching prefixes {ex_tuple}", flush=True)
+
+    return {
+        "emo": (acc_emo / k).astype(np.float16),
+        "sarc": (acc_sarc / k).astype(np.float16),
+        "host": (acc_host / k).astype(np.float16),
+        "surf": (acc_surf / k).astype(np.float16),
+        "valid": valid,
+    }
+
+
 def load_all_corpora(
     *,
     use_synth_v3: bool = False,
@@ -554,6 +606,7 @@ def load_all_corpora(
     use_synth_v5: bool = False,
     use_synth_v6: bool = False,
     use_synth_v7: bool = False,
+    use_synth_v8: bool = False,
     with_event: bool = False,
     ctx_invariance: bool = False,
     homophone_aug: bool = False,
@@ -595,7 +648,9 @@ def load_all_corpora(
     c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
-    if use_synth_v7:
+    if use_synth_v8:
+        contrastive = build_yanwai_v8_rows(include_social_v6=social_boost)
+    elif use_synth_v7:
         contrastive = build_yanwai_v7_rows(include_social_v6=social_boost)
     elif use_synth_v6:
         contrastive = build_yanwai_v6_rows(include_social_v6=social_boost)
@@ -653,7 +708,11 @@ def load_all_corpora(
         },
     }
     if with_event:
-        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7))
+        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7 or use_synth_v8))
+        if use_synth_v8:
+            ev8_tr, ev8_cal = build_yanwai_v8_event_rows()
+            ev_tr = ev_tr + ev8_tr
+            ev_cal = ev_cal + ev8_cal
         ev_leaks = [r.reply for r in ev_tr + ev_cal if norm(r.reply) in test_replies]
         if ev_leaks:
             raise ValueError(f"Event synthesis leakage detected against natural test splits: {ev_leaks[:3]}")
@@ -727,7 +786,7 @@ def load_all_corpora(
             raw,
             aug_rng,
             max_tx=2800 if phonetic_boost else (1600 if social_boost else 2500),
-            max_con=800 if phonetic_boost else (500 if social_boost else 650),
+            max_con=1000 if (phonetic_boost and use_synth_v8) else (800 if phonetic_boost else (500 if social_boost else 650)),
             tx_ctx_rows=out["train"].get("toxicn_ctx") if phonetic_boost else None,
             max_tx_ctx=1200 if phonetic_boost else 0,
             tx_gen_rows=tx_gen_train if phonetic_boost else None,
@@ -873,6 +932,7 @@ def run(args):
     use_synth_v5 = bool(getattr(args, "synth_v5", False))
     use_synth_v6 = bool(getattr(args, "synth_v6", False))
     use_synth_v7 = bool(getattr(args, "synth_v7", False))
+    use_synth_v8 = bool(getattr(args, "synth_v8", False))
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
     use_homophone_aug = bool(getattr(args, "homophone_aug", False))
@@ -882,6 +942,12 @@ def run(args):
     ema_decay = float(getattr(args, "ema", 0.0))
     homo_consist = float(getattr(args, "homo_consist", 0.0))
     online_homo_p = float(getattr(args, "online_homo_p", 0.0))
+    py_aux_weight = float(getattr(args, "py_aux_weight", 0.25 if feature_version >= 9 else 0.0))
+    teachers = list(getattr(args, "teachers", None) or [])
+    kd_alpha = float(getattr(args, "kd_alpha", 0.35))
+    kd_temp = float(getattr(args, "kd_temp", 2.0))
+    kd_unlabeled_weight = float(getattr(args, "kd_unlabeled_weight", 0.20))
+    kd_exclude_prefixes = list(getattr(args, "kd_exclude_prefixes", None) or [])
     eval_half_epoch = bool(getattr(args, "eval_half_epoch", False))
     head_lr_mult = float(getattr(args, "head_lr_mult", 5.0))
     weight_decay = float(getattr(args, "weight_decay", 0.02))
@@ -894,8 +960,9 @@ def run(args):
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
         f"feat_v={feature_version}, max_len={max_len}, synth_v6={use_synth_v6}, synth_v7={use_synth_v7}, "
-        f"social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
-        f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, llrd={llrd}, "
+        f"synth_v8={use_synth_v8}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
+        f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, llrd={llrd}, py_aux={py_aux_weight}, "
+        f"teachers={len(teachers)} (kd_a={kd_alpha}, T={kd_temp}), "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
         f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
         flush=True,
@@ -912,6 +979,8 @@ def run(args):
             tok.add_special_tokens({"additional_special_tokens": [MODE_EVENT_TOKEN]})
         cfg = BertConfig.from_json_file(str(init_dir / "config.json"))
         cfg.vocab_size = len(tok)
+        if device == "mps":
+            cfg._attn_implementation = "eager"
         net = GeminiToneNet(
             cfg,
             head_dim=args.head_dim,
@@ -927,6 +996,8 @@ def run(args):
         tok.add_special_tokens({"additional_special_tokens": sp_toks})
         cfg = BertConfig.from_json_file(str(base_dir / "config.json"))
         cfg.vocab_size = len(tok)
+        if device == "mps":
+            cfg._attn_implementation = "eager"
 
         net = GeminiToneNet(
             cfg,
@@ -962,6 +1033,7 @@ def run(args):
     ctx_h_idx = 1 if split_host_ctx else 0
     ev_h_idx = 2 if split_host_ctx else 1
     ctx_y_col = 7 if split_host_ctx else 4
+    ev_tok_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN) if MODE_EVENT_TOKEN in tok.get_vocab() else -1
 
     corpora = load_all_corpora(
         use_synth_v3=use_synth_v3,
@@ -969,6 +1041,7 @@ def run(args):
         use_synth_v5=use_synth_v5,
         use_synth_v6=use_synth_v6,
         use_synth_v7=use_synth_v7,
+        use_synth_v8=use_synth_v8,
         with_event=with_event,
         ctx_invariance=use_ctx_invariance,
         homophone_aug=use_homophone_aug,
@@ -983,6 +1056,16 @@ def run(args):
         offsets[name] = len(all_train)
         all_train.extend(rs)
         print(f"  train/{name:16s}: {len(rs):6d} rows", flush=True)
+
+    kd_targets = None
+    if teachers and kd_alpha > 0.0:
+        kd_targets = _precompute_teacher_logits(
+            teachers,
+            all_train,
+            device=device,
+            exclude_prefixes=kd_exclude_prefixes,
+            batch_size=max(64, args.batch_size),
+        )
 
     print(f"Tokenizing training & validation pools (max_len={max_len})...", flush=True)
     train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=max_len, cldr_emoji=use_cldr_emoji)
@@ -1016,9 +1099,17 @@ def run(args):
     ew = torch.tensor((freq.max() / np.maximum(freq, 1.0)) ** 0.35, dtype=torch.float32, device=device)
     print("Emotion sampled counts:", dict(zip(LABELS, freq.astype(int))), "weights:", np.round(ew.cpu().numpy(), 2), flush=True)
 
-    # Differential LR (supports 12-layer base and 24-layer large + optional Layer-Wise LR Decay)
+    # Differential LR (supports 4/6/12/24-layer encoders + optional Layer-Wise LR Decay)
     num_layers = int(getattr(cfg, "num_hidden_layers", 12))
-    no_decay_keys = ("bias", "LayerNorm.weight", "LayerNorm.bias", "layer_weights", "py_gate")
+    no_decay_keys = (
+        "bias",
+        "LayerNorm.weight",
+        "LayerNorm.bias",
+        "layer_weights",
+        "py_gate",
+        "py_surf_gate",
+        "py_host_gate",
+    )
     grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
         if not param.requires_grad:
@@ -1125,6 +1216,9 @@ def run(args):
         metrics = {"epoch": eval_ep_label, "tag": tag, "train_loss": round(avg_loss, 4)}
         if net.has_phonetic:
             metrics["py_gate"] = round(float(torch.tanh(net.py_gate).item()), 4)
+        if net.has_dual_phonetic:
+            metrics["py_surf_gate"] = round(float(torch.tanh(net.py_surf_gate).item()), 4)
+            metrics["py_host_gate"] = round(float(torch.tanh(net.py_host_gate).item()), 4)
         el_n, _, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
         metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
 
@@ -1256,7 +1350,17 @@ def run(args):
                 out = net(*bt, return_aux=net.has_att_trunk)
 
             att_el = None
-            if net.has_att_trunk:
+            py_fl = None
+            py_hl = None
+            has_py_r = None
+            if net.has_dual_phonetic:
+                el, sl, hl, fl, att_el, py_fl, py_hl, has_py_r = out
+                fl = fl.float()
+                att_el = att_el.float()
+                py_fl = py_fl.float()
+                py_hl = py_hl.float()
+                has_py_r = has_py_r.float()
+            elif net.has_att_trunk:
                 el, sl, hl, fl, att_el = out
                 fl = fl.float()
                 att_el = att_el.float()
@@ -1352,18 +1456,113 @@ def run(args):
                     loss = loss + 1.2 * sf_loss
 
             # 6. Exact differentiable Noisy-OR joint any-hostility loss (preserves surf vs impl orthogonality
-            #    while unlocking ToxiCN general_offense & tightening joint social/standalone decision boundary)
+            #    while unlocking ToxiCN general_offense & tightening joint social/standalone/event decision boundary)
             if use_social_boost and net.has_surface_head and fl is not None:
                 any_mask = ty[:, 8] >= 0
                 if any_mask.any():
                     hc_b = bt[3].squeeze(-1) > 0.5
-                    h_for_any = torch.where(hc_b, hl_2d[:, ctx_h_idx], hl_2d[:, 0])
+                    is_ev_b = (bt[0] == ev_tok_id).any(dim=1) if ev_tok_id >= 0 else torch.zeros_like(hc_b)
+                    h_for_any = torch.where(
+                        is_ev_b,
+                        hl_2d[:, ev_h_idx],
+                        torch.where(hc_b, hl_2d[:, ctx_h_idx], hl_2d[:, 0]),
+                    )
                     neg_log_1m_p = F.softplus(fl[any_mask]) + F.softplus(h_for_any[any_mask])
                     y_a = ty[any_mask, 8].float()
                     loss_pos = -torch.log((-torch.expm1(-neg_log_1m_p.clamp(min=1e-5))).clamp(min=1e-6))
                     loss_neg = neg_log_1m_p
                     any_loss = torch.where(y_a > 0.5, 1.4 * loss_pos, loss_neg).mean()
                     loss = loss + 0.55 * any_loss
+
+            # 6b. Auxiliary pure-phonetic supervision (v8 / fv>=9): forces parallel syllable encoder
+            #     to learn Mandarin toxicity purely from pronunciation (tone-dropout & fuzzy-initial invariant)
+            if net.has_dual_phonetic and py_aux_weight > 0.0 and py_fl is not None and py_hl is not None:
+                py_ok = has_py_r > 0.5
+                py_loss = torch.tensor(0.0, device=device)
+                py_sf_m = (ty[:, 6] >= 0) & py_ok
+                if py_sf_m.any():
+                    py_loss = py_loss + 1.2 * F.binary_cross_entropy_with_logits(
+                        py_fl[py_sf_m], _smooth_bin(ty[py_sf_m, 6].float()), pos_weight=pos_surf
+                    )
+                py_ho_m = (ty[:, 4] >= 0) & py_ok
+                if py_ho_m.any():
+                    py_loss = py_loss + 0.7 * F.binary_cross_entropy_with_logits(
+                        py_hl[py_ho_m, 0], _smooth_bin(ty[py_ho_m, 4].float()), pos_weight=pos_host
+                    )
+                if split_host_ctx:
+                    py_hc_m = (ty[:, 7] >= 0) & py_ok
+                    if py_hc_m.any():
+                        py_loss = py_loss + 0.8 * F.binary_cross_entropy_with_logits(
+                            py_hl[py_hc_m, 1], _smooth_bin(ty[py_hc_m, 7].float()), pos_weight=pos_host_ctx
+                        )
+                loss = loss + py_aux_weight * py_loss
+
+            # 6c. Multi-Teacher Knowledge Distillation (transfers dual-teacher soft targets into
+            #     flagship/lite/tiny students across both labeled and cross-corpus unlabeled heads)
+            if kd_targets is not None and kd_alpha > 0.0:
+                t_valid = torch.from_numpy(kd_targets["valid"][idx]).to(device)
+                if t_valid.any():
+                    T = kd_temp
+                    T2 = T * T
+                    t_el = torch.from_numpy(kd_targets["emo"][idx]).to(device=device, dtype=torch.float32)
+                    t_sl = torch.from_numpy(kd_targets["sarc"][idx]).to(device=device, dtype=torch.float32)
+                    t_hl = torch.from_numpy(kd_targets["host"][idx]).to(device=device, dtype=torch.float32)
+                    t_fl = torch.from_numpy(kd_targets["surf"][idx]).to(device=device, dtype=torch.float32)
+
+                    kd_loss = torch.tensor(0.0, device=device)
+                    # Emotion KL
+                    em_kd_l = em_mask & t_valid
+                    if em_kd_l.any():
+                        kd_loss = kd_loss + F.kl_div(
+                            F.log_softmax(el[em_kd_l] / T, dim=-1),
+                            F.softmax(t_el[em_kd_l] / T, dim=-1),
+                            reduction="batchmean",
+                        ) * T2
+                    em_kd_u = (~em_mask) & t_valid
+                    if kd_unlabeled_weight > 0.0 and em_kd_u.any():
+                        kd_loss = kd_loss + kd_unlabeled_weight * F.kl_div(
+                            F.log_softmax(el[em_kd_u] / T, dim=-1),
+                            F.softmax(t_el[em_kd_u] / T, dim=-1),
+                            reduction="batchmean",
+                        ) * T2
+
+                    def _bin_kd(s_z, t_z, m):
+                        if not m.any():
+                            return 0.0
+                        return F.binary_cross_entropy_with_logits(
+                            s_z[m] / T, torch.sigmoid(t_z[m] / T)
+                        ) * T2
+
+                    # Sarcasm KD across standalone / contextual / event heads
+                    kd_loss = kd_loss + _bin_kd(sl[:, 0], t_sl[:, 0], sa_mask & t_valid)
+                    kd_loss = kd_loss + _bin_kd(sl[:, 1], t_sl[:, 1], ctx_mask & t_valid)
+                    if net.num_sarc_heads >= 3:
+                        kd_loss = kd_loss + _bin_kd(sl[:, 2], t_sl[:, 2], (ty[:, 3] >= 0) & t_valid)
+
+                    # Hostility KD across standalone / contextual / event heads
+                    kd_loss = kd_loss + 1.2 * _bin_kd(hl_2d[:, 0], t_hl[:, 0], ho_mask & t_valid)
+                    if split_host_ctx:
+                        kd_loss = kd_loss + 1.4 * _bin_kd(hl_2d[:, 1], t_hl[:, 1], (ty[:, 7] >= 0) & t_valid)
+                    if net.num_host_heads >= 2:
+                        kd_loss = kd_loss + 1.3 * _bin_kd(hl_2d[:, ev_h_idx], t_hl[:, 2], (ty[:, 5] >= 0) & t_valid)
+
+                    # Surface hostility KD (labeled + cross-corpus unlabeled natural rows)
+                    if net.has_surface_head and fl is not None:
+                        sf_kd_l = (ty[:, 6] >= 0) & t_valid
+                        kd_loss = kd_loss + 1.3 * _bin_kd(fl, t_fl, sf_kd_l)
+                        if kd_unlabeled_weight > 0.0:
+                            sf_kd_u = (ty[:, 6] < 0) & t_valid
+                            kd_loss = kd_loss + kd_unlabeled_weight * _bin_kd(fl, t_fl, sf_kd_u)
+                            # Also transfer standalone/contextual hostility priors onto NLPCC/CCAC/CMMA
+                            hc_b2 = bt[3].squeeze(-1) > 0.5
+                            is_ev_b2 = (bt[0] == ev_tok_id).any(dim=1) if ev_tok_id >= 0 else torch.zeros_like(hc_b2)
+                            u_sa_h = (~hc_b2) & (~is_ev_b2) & (ty[:, 4] < 0) & t_valid
+                            kd_loss = kd_loss + kd_unlabeled_weight * _bin_kd(hl_2d[:, 0], t_hl[:, 0], u_sa_h)
+                            if split_host_ctx:
+                                u_ctx_h = hc_b2 & (~is_ev_b2) & (ty[:, 7] < 0) & t_valid
+                                kd_loss = kd_loss + kd_unlabeled_weight * _bin_kd(hl_2d[:, 1], t_hl[:, 1], u_ctx_h)
+
+                    loss = loss + kd_alpha * kd_loss
 
             # 7. GPU-native paired Clean <-> Homophone consistency distillation (25% of batches post-warmup)
             if homo_consist > 0.0 and homo_tbl_gpu is not None and step > min(200, warm_steps) and (bi % 4 == 0):
@@ -1619,7 +1818,13 @@ def run(args):
         "synth_v5": use_synth_v5,
         "synth_v6": use_synth_v6,
         "synth_v7": use_synth_v7,
+        "synth_v8": use_synth_v8,
         "has_phonetic": net.has_phonetic,
+        "has_dual_phonetic": net.has_dual_phonetic,
+        "py_aux_weight": py_aux_weight if net.has_dual_phonetic else 0.0,
+        "teachers": teachers,
+        "kd_alpha": kd_alpha if teachers else 0.0,
+        "kd_temp": kd_temp if teachers else 0.0,
         "ortho_drop": ortho_drop if net.has_phonetic else 0.0,
         "ema": ema_decay,
         "homo_consist": homo_consist,
@@ -1734,6 +1939,13 @@ if __name__ == "__main__":
     p.add_argument("--synth-v5", action="store_true")
     p.add_argument("--synth-v6", action="store_true")
     p.add_argument("--synth-v7", action="store_true")
+    p.add_argument("--synth-v8", action="store_true")
+    p.add_argument("--py-aux-weight", type=float, default=0.25)
+    p.add_argument("--teachers", nargs="*", default=None)
+    p.add_argument("--kd-alpha", type=float, default=0.35)
+    p.add_argument("--kd-temp", type=float, default=2.0)
+    p.add_argument("--kd-unlabeled-weight", type=float, default=0.20)
+    p.add_argument("--kd-exclude-prefixes", nargs="*", default=None)
     p.add_argument("--llrd", type=float, default=0.0)
     p.add_argument("--ortho-drop", type=float, default=0.0)
     p.add_argument("--ema", type=float, default=0.0)

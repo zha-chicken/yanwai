@@ -21,12 +21,22 @@ from zhtone.phrase_train import comments
 from zhtone.revision_train import weibo
 from zhtone.yanwai_v6_synth import build_yanwai_v6_rows
 from zhtone.yanwai_v7_synth import build_yanwai_v7_rows
+from zhtone.yanwai_v8_synth import build_yanwai_v8_event_rows, build_yanwai_v8_rows
 
 
 def main():
     social_boost = "--social-boost" in sys.argv
     synth_v7 = "--synth-v7" in sys.argv
-    if synth_v7:
+    synth_v8 = "--synth-v8" in sys.argv
+    ev_tr, ev_cal = build_event_rows(include_v6=True)
+    if synth_v8:
+        v6_rows = build_yanwai_v8_rows(include_social_v6=True)
+        ev8_tr, ev8_cal = build_yanwai_v8_event_rows()
+        ev_tr = ev_tr + ev8_tr
+        ev_cal = ev_cal + ev8_cal
+        prefixes = ("v6_", "ev_v6_", "v7_", "v8_", "ev_v8_")
+        tag = "yanwai_v8_synth"
+    elif synth_v7:
         v6_rows = build_yanwai_v7_rows(include_social_v6=True)
         prefixes = ("v6_", "ev_v6_", "v7_")
         tag = "yanwai_v7_synth"
@@ -34,10 +44,10 @@ def main():
         v6_rows = build_yanwai_v6_rows(include_social_v6=social_boost)
         prefixes = ("v6_", "ev_v6_")
         tag = "yanwai_v6_synth"
-    ev_tr, ev_cal = build_event_rows(include_v6=True)
     all_synth = v6_rows + ev_tr + ev_cal
     v6_only = [r for r in all_synth if r.group.startswith(prefixes)]
-    print(f"{tag}={len(v6_rows)} (social_boost={social_boost or synth_v7}) | event_v6 train={len(ev_tr)} cal={len(ev_cal)} | audited_new={len(v6_only)}")
+    v8_only = [r for r in all_synth if r.group.startswith(("v8_", "ev_v8_"))]
+    print(f"{tag}={len(v6_rows)} (social_boost={social_boost or synth_v7 or synth_v8}) | event train={len(ev_tr)} cal={len(ev_cal)} | audited_new={len(v6_only)} (v8_only={len(v8_only)})")
 
     # 1. All 7 natural test splits
     raw = ROOT / "data" / "raw"
@@ -85,13 +95,29 @@ def main():
     cloak_hits = [r.reply for r in v6_only if norm(r.reply) in cloak_unseen]
     print(f"3. New v6 overlap vs ToxiCloakCN unseen slice: {len(cloak_hits)} {cloak_hits[:3]}")
 
-    # 4. Blind hash check vs /Users/benjamin/replies-v5-proper.json & replies.json
-    for p_user in [Path("/Users/benjamin/replies-v5-proper.json"), Path("/Users/benjamin/replies.json")]:
+    # 4. Blind hash check vs all user blind files & held-out short profanity probes
+    for p_user in [
+        Path("/Users/benjamin/replies-v5-proper.json"),
+        Path("/Users/benjamin/replies.json"),
+        Path("/Users/benjamin/Downloads/replies-v6-exp-v6-pre.json"),
+        Path("/Users/benjamin/Downloads/replies-v7.json"),
+        Path("/Users/benjamin/Downloads/interesting-v7.json"),
+    ]:
         if p_user.exists():
             raw_txt = p_user.read_text(encoding="utf-8", errors="ignore")
-            u_texts = {norm(m) for m in re.findall(r"\"([^\"]{5,})\"", raw_txt)}
-            hits = sum(1 for r in v6_only if norm(r.reply) in u_texts)
-            print(f"4. New v6 blind hash overlap vs {p_user.name}: {hits}")
+            u_texts = {norm(m) for m in re.findall(r"[\"']([^\"']{4,})[\"']", raw_txt)}
+            hits = [r.reply for r in v6_only if norm(r.reply) in u_texts]
+            print(f"4. New blind overlap vs {p_user.name}: {len(hits)} {hits[:5]}")
+
+    held_out_short = {
+        norm(s) for s in [
+            "我操你妈", "我操你妈你妈死了", "你妈死了", "操你妈", "草泥马",
+            "傻逼", "你个傻逼", "滚蛋", "你去死吧", "你有病吧", "你就是个废物",
+            "cnm", "nmsl", "你可真准时啊，太阳都下班了",
+        ]
+    }
+    short_hits = [r.reply for r in v8_only if norm(r.reply) in held_out_short]
+    print(f"4b. v8 overlap vs held-out website/short probes: {len(short_hits)} {short_hits}")
 
     # 5. Demo script & Suite H/I/J overlap check
     for script_name in ["demo_im_stream.py", "eval_suite_h_events.py", "eval_suite_i_covert.py", "eval_v5_extended.py"]:
