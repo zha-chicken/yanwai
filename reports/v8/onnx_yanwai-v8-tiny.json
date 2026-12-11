@@ -1,0 +1,87 @@
+{
+  "model": "artifacts/yanwai-v8-tiny",
+  "fp32_mb": 53.93,
+  "int8_mb": 14.69,
+  "benchmarks": {
+    "fp32_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 2.15,
+        "p95_ms": 2.2,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 4.27,
+        "p95_ms": 4.62,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 5.17,
+        "p95_ms": 5.57,
+        "max_logit_diff": 0.0
+      }
+    },
+    "fp32_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 1.25,
+        "p95_ms": 1.36,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 2.94,
+        "p95_ms": 3.02,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 3.16,
+        "p95_ms": 3.78,
+        "max_logit_diff": 0.0
+      }
+    },
+    "int8_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 1.23,
+        "p95_ms": 1.52,
+        "max_logit_diff": 0.0501
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 4.46,
+        "p95_ms": 4.8,
+        "max_logit_diff": 0.1572
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 5.59,
+        "p95_ms": 6.03,
+        "max_logit_diff": 0.3755
+      }
+    },
+    "int8_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 1.12,
+        "p95_ms": 1.22,
+        "max_logit_diff": 0.0501
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 2.81,
+        "p95_ms": 3.41,
+        "max_logit_diff": 0.1572
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 3.32,
+        "p95_ms": 4.04,
+        "max_logit_diff": 0.3755
+      }
+    }
+  }
+}

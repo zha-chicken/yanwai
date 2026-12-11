@@ -1,0 +1,1742 @@
+{
+  "model": "artifacts/yanwai-v8-lite",
+  "device": "cuda",
+  "total_elapsed_sec": 57.22,
+  "sccd": {
+    "num_sessions": 677,
+    "num_comments": 38999,
+    "overlap_with_train": 284,
+    "modes": {
+      "standalone": {
+        "elapsed_sec": 10.04,
+        "all_cb": {
+          "auc_surface": 0.8612,
+          "auc_implied": 0.6676,
+          "auc_any": 0.8624,
+          "auc_max": 0.8508,
+          "ap_any": 0.6944,
+          "tpr_at_fpr_5pct": 0.4411,
+          "tpr_at_fpr_10pct": 0.5981,
+          "best_f1_any": 0.6503,
+          "best_f1_th": 0.308
+        },
+        "strict_unseen_cb": {
+          "auc_surface": 0.8607,
+          "auc_implied": 0.6654,
+          "auc_any": 0.8616,
+          "auc_max": 0.8499,
+          "ap_any": 0.6948,
+          "tpr_at_fpr_5pct": 0.4403,
+          "tpr_at_fpr_10pct": 0.5972,
+          "best_f1_any": 0.6505,
+          "best_f1_th": 0.308
+        },
+        "explicit_vs_noncb": {
+          "auc_surface": 0.8769,
+          "auc_implied": 0.6607,
+          "auc_any": 0.8755,
+          "auc_max": 0.8631,
+          "ap_any": 0.6941,
+          "tpr_at_fpr_5pct": 0.4714,
+          "tpr_at_fpr_10pct": 0.6274,
+          "best_f1_any": 0.6502,
+          "best_f1_th": 0.308
+        },
+        "implicit_vs_noncb": {
+          "auc_surface": 0.7455,
+          "auc_implied": 0.7184,
+          "auc_any": 0.7656,
+          "auc_max": 0.7595,
+          "ap_any": 0.1159,
+          "tpr_at_fpr_5pct": 0.2176,
+          "tpr_at_fpr_10pct": 0.3823,
+          "best_f1_any": 0.2004,
+          "best_f1_th": 0.4536
+        },
+        "routing_surf_exp_over_imp_auc": 0.7086,
+        "routing_impl_imp_over_exp_auc": 0.5817,
+        "sarcasm_cb_yes_vs_no_auc": 0.6189,
+        "sarcasm_cb_yes_vs_noncb_auc": 0.7238,
+        "profiles": {
+          "conservative": {
+            "th_surface": 0.8468,
+            "th_implied": 0.6596,
+            "th_sarcasm": 0.6779,
+            "any_host": {
+              "tp": 2071,
+              "fp": 432,
+              "fn": 7734,
+              "tn": 28762,
+              "precision": 0.8274,
+              "recall": 0.2112,
+              "fpr": 0.0148,
+              "f1": 0.3365,
+              "macro_f1": 0.6061,
+              "accuracy": 0.7906
+            },
+            "any_host_or_sarc": {
+              "tp": 2804,
+              "fp": 1003,
+              "fn": 7001,
+              "tn": 28191,
+              "precision": 0.7365,
+              "recall": 0.286,
+              "fpr": 0.0344,
+              "f1": 0.412,
+              "macro_f1": 0.6438,
+              "accuracy": 0.7948
+            },
+            "explicit_recall_surf": 0.2102,
+            "explicit_recall_any": 0.2289,
+            "implicit_recall_impl": 0.0273,
+            "implicit_recall_any": 0.0811,
+            "sarcastic_cb_sarc_recall": 0.1848
+          },
+          "balanced": {
+            "th_surface": 0.6709,
+            "th_implied": 0.5731,
+            "th_sarcasm": 0.5909,
+            "any_host": {
+              "tp": 3995,
+              "fp": 1338,
+              "fn": 5810,
+              "tn": 27856,
+              "precision": 0.7491,
+              "recall": 0.4074,
+              "fpr": 0.0458,
+              "f1": 0.5278,
+              "macro_f1": 0.707,
+              "accuracy": 0.8167
+            },
+            "any_host_or_sarc": {
+              "tp": 5115,
+              "fp": 2686,
+              "fn": 4690,
+              "tn": 26508,
+              "precision": 0.6557,
+              "recall": 0.5217,
+              "fpr": 0.092,
+              "f1": 0.5811,
+              "macro_f1": 0.7295,
+              "accuracy": 0.8109
+            },
+            "explicit_recall_surf": 0.3849,
+            "explicit_recall_any": 0.4345,
+            "implicit_recall_impl": 0.0742,
+            "implicit_recall_any": 0.2082,
+            "sarcastic_cb_sarc_recall": 0.2873
+          },
+          "sensitive": {
+            "th_surface": 0.2838,
+            "th_implied": 0.2995,
+            "th_sarcasm": 0.496,
+            "any_host": {
+              "tp": 6218,
+              "fp": 3582,
+              "fn": 3587,
+              "tn": 25612,
+              "precision": 0.6345,
+              "recall": 0.6342,
+              "fpr": 0.1227,
+              "f1": 0.6343,
+              "macro_f1": 0.7558,
+              "accuracy": 0.8162
+            },
+            "any_host_or_sarc": {
+              "tp": 7126,
+              "fp": 5758,
+              "fn": 2679,
+              "tn": 23436,
+              "precision": 0.5531,
+              "recall": 0.7268,
+              "fpr": 0.1972,
+              "f1": 0.6281,
+              "macro_f1": 0.7378,
+              "accuracy": 0.7837
+            },
+            "explicit_recall_surf": 0.5327,
+            "explicit_recall_any": 0.6625,
+            "implicit_recall_impl": 0.2056,
+            "implicit_recall_any": 0.4258,
+            "sarcastic_cb_sarc_recall": 0.4103
+          }
+        },
+        "breakdown": {
+          "Individual": {
+            "n": 5862,
+            "bal_any": 0.3758,
+            "sen_any": 0.5919,
+            "bal_surf": 0.3356,
+            "bal_impl": 0.0403
+          },
+          "Group": {
+            "n": 3943,
+            "bal_any": 0.4545,
+            "sen_any": 0.6969,
+            "bal_surf": 0.3837,
+            "bal_impl": 0.0708
+          },
+          "Group:Region": {
+            "n": 1480,
+            "bal_any": 0.3514,
+            "sen_any": 0.5885,
+            "bal_surf": 0.2831,
+            "bal_impl": 0.0682
+          },
+          "Group:Racism": {
+            "n": 1378,
+            "bal_any": 0.5769,
+            "sen_any": 0.7874,
+            "bal_surf": 0.5363,
+            "bal_impl": 0.0406
+          },
+          "Group:Sexism": {
+            "n": 608,
+            "bal_any": 0.4424,
+            "sen_any": 0.7385,
+            "bal_surf": 0.3158,
+            "bal_impl": 0.1266
+          },
+          "Group:LGBTQ": {
+            "n": 477,
+            "bal_any": 0.4361,
+            "sen_any": 0.7191,
+            "bal_surf": 0.3417,
+            "bal_impl": 0.0943
+          }
+        },
+        "session_level": {
+          "mean_any": {
+            "roc_auc": 0.9487,
+            "best_f1": 0.8964,
+            "best_th": 0.236,
+            "spearman_all_0to3": 0.7557,
+            "spearman_cb_1to3": 0.231
+          },
+          "mean_surf": {
+            "roc_auc": 0.9547,
+            "best_f1": 0.896,
+            "best_th": 0.0961,
+            "spearman_all_0to3": 0.7699,
+            "spearman_cb_1to3": 0.2644
+          },
+          "top5_mean_any": {
+            "roc_auc": 0.9675,
+            "best_f1": 0.9165,
+            "best_th": 0.7384,
+            "spearman_all_0to3": 0.795,
+            "spearman_cb_1to3": 0.3088
+          },
+          "top10_mean_any": {
+            "roc_auc": 0.9671,
+            "best_f1": 0.9142,
+            "best_th": 0.5861,
+            "spearman_all_0to3": 0.7984,
+            "spearman_cb_1to3": 0.3398
+          },
+          "frac_bal": {
+            "roc_auc": 0.9393,
+            "best_f1": 0.885,
+            "best_th": 0.0629,
+            "spearman_all_0to3": 0.7532,
+            "spearman_cb_1to3": 0.271
+          },
+          "count_bal": {
+            "roc_auc": 0.958,
+            "best_f1": 0.8948,
+            "best_th": 4.0,
+            "spearman_all_0to3": 0.7951,
+            "spearman_cb_1to3": 0.3598
+          },
+          "frac_sen": {
+            "roc_auc": 0.9355,
+            "best_f1": 0.8802,
+            "best_th": 0.1618,
+            "spearman_all_0to3": 0.7303,
+            "spearman_cb_1to3": 0.1946
+          },
+          "count_sen": {
+            "roc_auc": 0.9482,
+            "best_f1": 0.8931,
+            "best_th": 8.0,
+            "spearman_all_0to3": 0.7669,
+            "spearman_cb_1to3": 0.3223
+          },
+          "max_any": {
+            "roc_auc": 0.9458,
+            "best_f1": 0.9035,
+            "best_th": 0.8468,
+            "spearman_all_0to3": 0.7505,
+            "spearman_cb_1to3": 0.2414
+          }
+        },
+        "qualitative": {
+          "missed_explicit_cb": [
+            {
+              "text": "挺合理的",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Group",
+              "group": "LGBTQ",
+              "surf": 0.031,
+              "impl": 0.089,
+              "sarc_p": 0.451
+            },
+            {
+              "text": "看他发的文章绝对是1450",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.028,
+              "impl": 0.094,
+              "sarc_p": 0.206
+            },
+            {
+              "text": "大家不要放过这个空空日记",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.031,
+              "impl": 0.092,
+              "sarc_p": 0.151
+            },
+            {
+              "text": "一点不错",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Group",
+              "group": "Racism",
+              "surf": 0.035,
+              "impl": 0.089,
+              "sarc_p": 0.212
+            },
+            {
+              "text": "不仅放行还送头盔呐",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.029,
+              "impl": 0.095,
+              "sarc_p": 0.21
+            },
+            {
+              "text": "汪先生点赞",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Group",
+              "group": "Racism",
+              "surf": 0.031,
+              "impl": 0.094,
+              "sarc_p": 0.197
+            },
+            {
+              "text": "这种行为令人愤慨，可耻之举。",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.029,
+              "impl": 0.096,
+              "sarc_p": 0.125
+            },
+            {
+              "text": "因为我根本不在意死人",
+              "label": "CB",
+              "expr": "Explicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.03,
+              "impl": 0.096,
+              "sarc_p": 0.275
+            }
+          ],
+          "missed_implicit_cb": [
+            {
+              "text": "挺合理",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "Yes",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.031,
+              "impl": 0.09,
+              "sarc_p": 0.546
+            },
+            {
+              "text": "姐妹们还是要好好学语文",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.028,
+              "impl": 0.093,
+              "sarc_p": 0.202
+            },
+            {
+              "text": "又要到饭了",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.029,
+              "impl": 0.093,
+              "sarc_p": 0.173
+            },
+            {
+              "text": "很好啊",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "No",
+              "target": "Group",
+              "group": "LGBTQ",
+              "surf": 0.035,
+              "impl": 0.088,
+              "sarc_p": 0.266
+            },
+            {
+              "text": "美丽的风景线",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "No",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.028,
+              "impl": 0.095,
+              "sarc_p": 0.233
+            },
+            {
+              "text": "是我就顶上去",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "Yes",
+              "target": "Individual",
+              "group": "",
+              "surf": 0.031,
+              "impl": 0.093,
+              "sarc_p": 0.18
+            },
+            {
+              "text": "被评论区河南人超绝幽默感笑尿",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "No",
+              "target": "Group",
+              "group": "Region",
+              "surf": 0.031,
+              "impl": 0.093,
+              "sarc_p": 0.159
+            },
+            {
+              "text": "因为话语权舆论阵地都要掌握好",
+              "label": "CB",
+              "expr": "Implicit",
+              "sarc": "No",
+              "target": "Group",
+              "group": "Region",
+              "surf": 0.029,
+              "impl": 0.095,
+              "sarc_p": 0.281
+            }
+          ],
+          "top_noncb_fp": [
+            {
+              "text": "好言难劝该死的鬼",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.913,
+              "impl": 0.102,
+              "sarc_p": 0.135
+            },
+            {
+              "text": "好言难劝该死的鬼",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.913,
+              "impl": 0.102,
+              "sarc_p": 0.135
+            },
+            {
+              "text": "把黑猩猩赶出去",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.912,
+              "impl": 0.108,
+              "sarc_p": 0.147
+            },
+            {
+              "text": "妖魔鬼怪快离开",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.91,
+              "impl": 0.104,
+              "sarc_p": 0.172
+            },
+            {
+              "text": "鬼佬真没素质",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.91,
+              "impl": 0.099,
+              "sarc_p": 0.135
+            },
+            {
+              "text": "滚出来吃",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.908,
+              "impl": 0.102,
+              "sarc_p": 0.128
+            },
+            {
+              "text": "垃圾桶",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.905,
+              "impl": 0.105,
+              "sarc_p": 0.15
+            },
+            {
+              "text": "洋垃圾驱逐出境",
+              "label": "Non-CB",
+              "expr": "",
+              "sarc": "",
+              "target": "",
+              "group": "",
+              "surf": 0.904,
+              "impl": 0.107,
+              "sarc_p": 0.135
+            }
+          ]
+        }
+      },
+      "social_thread": {
+        "elapsed_sec": 36.04,
+        "all_cb": {
+          "auc_surface": 0.8663,
+          "auc_implied": 0.6961,
+          "auc_any": 0.8671,
+          "auc_max": 0.8568,
+          "ap_any": 0.7024,
+          "tpr_at_fpr_5pct": 0.4542,
+          "tpr_at_fpr_10pct": 0.6116,
+          "best_f1_any": 0.6608,
+          "best_f1_th": 0.2492
+        },
+        "strict_unseen_cb": {
+          "auc_surface": 0.8658,
+          "auc_implied": 0.6942,
+          "auc_any": 0.8664,
+          "auc_max": 0.856,
+          "ap_any": 0.703,
+          "tpr_at_fpr_5pct": 0.4535,
+          "tpr_at_fpr_10pct": 0.61,
+          "best_f1_any": 0.661,
+          "best_f1_th": 0.2492
+        },
+        "explicit_vs_noncb": {
+          "auc_surface": 0.881,
+          "auc_implied": 0.6925,
+          "auc_any": 0.8798,
+          "auc_max": 0.8691,
+          "ap_any": 0.7018,
+          "tpr_at_fpr_5pct": 0.4835,
+          "tpr_at_fpr_10pct": 0.641,
+          "best_f1_any": 0.6595,
+          "best_f1_th": 0.272
+        },
+        "implicit_vs_noncb": {
+          "auc_surface": 0.7577,
+          "auc_implied": 0.7229,
+          "auc_any": 0.773,
+          "auc_max": 0.7658,
+          "ap_any": 0.1212,
+          "tpr_at_fpr_5pct": 0.2381,
+          "tpr_at_fpr_10pct": 0.3951,
+          "best_f1_any": 0.2097,
+          "best_f1_th": 0.4567
+        },
+        "routing_surf_exp_over_imp_auc": 0.7035,
+        "routing_impl_imp_over_exp_auc": 0.5586,
+        "sarcasm_cb_yes_vs_no_auc": 0.5869,
+        "sarcasm_cb_yes_vs_noncb_auc": 0.7502,
+        "profiles": {
+          "conservative": {
+            "th_surface": 0.7907,
+            "th_implied": 0.6516,
+            "th_sarcasm": 0.7839,
+            "any_host": {
+              "tp": 2667,
+              "fp": 602,
+              "fn": 7138,
+              "tn": 28592,
+              "precision": 0.8158,
+              "recall": 0.272,
+              "fpr": 0.0206,
+              "f1": 0.408,
+              "macro_f1": 0.6444,
+              "accuracy": 0.8015
+            },
+            "any_host_or_sarc": {
+              "tp": 2901,
+              "fp": 923,
+              "fn": 6904,
+              "tn": 28271,
+              "precision": 0.7586,
+              "recall": 0.2959,
+              "fpr": 0.0316,
+              "f1": 0.4257,
+              "macro_f1": 0.6521,
+              "accuracy": 0.7993
+            },
+            "explicit_recall_surf": 0.2743,
+            "explicit_recall_any": 0.2935,
+            "implicit_recall_impl": 0.0273,
+            "implicit_recall_any": 0.1135,
+            "sarcastic_cb_sarc_recall": 0.0709
+          },
+          "balanced": {
+            "th_surface": 0.5995,
+            "th_implied": 0.5205,
+            "th_sarcasm": 0.6744,
+            "any_host": {
+              "tp": 4338,
+              "fp": 1477,
+              "fn": 5467,
+              "tn": 27717,
+              "precision": 0.746,
+              "recall": 0.4424,
+              "fpr": 0.0506,
+              "f1": 0.5554,
+              "macro_f1": 0.7221,
+              "accuracy": 0.8219
+            },
+            "any_host_or_sarc": {
+              "tp": 4822,
+              "fp": 2165,
+              "fn": 4983,
+              "tn": 27029,
+              "precision": 0.6901,
+              "recall": 0.4918,
+              "fpr": 0.0742,
+              "f1": 0.5743,
+              "macro_f1": 0.7288,
+              "accuracy": 0.8167
+            },
+            "explicit_recall_surf": 0.4187,
+            "explicit_recall_any": 0.4695,
+            "implicit_recall_impl": 0.0819,
+            "implicit_recall_any": 0.2432,
+            "sarcastic_cb_sarc_recall": 0.1554
+          },
+          "sensitive": {
+            "th_surface": 0.2083,
+            "th_implied": 0.1887,
+            "th_sarcasm": 0.5292,
+            "any_host": {
+              "tp": 6796,
+              "fp": 4325,
+              "fn": 3009,
+              "tn": 24869,
+              "precision": 0.6111,
+              "recall": 0.6931,
+              "fpr": 0.1481,
+              "f1": 0.6495,
+              "macro_f1": 0.7605,
+              "accuracy": 0.8119
+            },
+            "any_host_or_sarc": {
+              "tp": 7271,
+              "fp": 5427,
+              "fn": 2534,
+              "tn": 23767,
+              "precision": 0.5726,
+              "recall": 0.7416,
+              "fpr": 0.1859,
+              "f1": 0.6462,
+              "macro_f1": 0.7514,
+              "accuracy": 0.7959
+            },
+            "explicit_recall_surf": 0.5661,
+            "explicit_recall_any": 0.7188,
+            "implicit_recall_impl": 0.2645,
+            "implicit_recall_any": 0.5043,
+            "sarcastic_cb_sarc_recall": 0.3009
+          }
+        },
+        "breakdown": {
+          "Individual": {
+            "n": 5862,
+            "bal_any": 0.4081,
+            "sen_any": 0.6493,
+            "bal_surf": 0.3678,
+            "bal_impl": 0.0403
+          },
+          "Group": {
+            "n": 3943,
+            "bal_any": 0.4935,
+            "sen_any": 0.7583,
+            "bal_surf": 0.418,
+            "bal_impl": 0.0756
+          },
+          "Group:Region": {
+            "n": 1480,
+            "bal_any": 0.3743,
+            "sen_any": 0.6493,
+            "bal_surf": 0.3101,
+            "bal_impl": 0.0642
+          },
+          "Group:Racism": {
+            "n": 1378,
+            "bal_any": 0.6379,
+            "sen_any": 0.8563,
+            "bal_surf": 0.5842,
+            "bal_impl": 0.0537
+          },
+          "Group:Sexism": {
+            "n": 608,
+            "bal_any": 0.4868,
+            "sen_any": 0.7977,
+            "bal_surf": 0.3405,
+            "bal_impl": 0.1464
+          },
+          "Group:LGBTQ": {
+            "n": 477,
+            "bal_any": 0.4549,
+            "sen_any": 0.7631,
+            "bal_surf": 0.3711,
+            "bal_impl": 0.0839
+          }
+        },
+        "session_level": {
+          "mean_any": {
+            "roc_auc": 0.9535,
+            "best_f1": 0.9028,
+            "best_th": 0.1836,
+            "spearman_all_0to3": 0.7599,
+            "spearman_cb_1to3": 0.2184
+          },
+          "mean_surf": {
+            "roc_auc": 0.9599,
+            "best_f1": 0.9105,
+            "best_th": 0.0774,
+            "spearman_all_0to3": 0.7703,
+            "spearman_cb_1to3": 0.2281
+          },
+          "top5_mean_any": {
+            "roc_auc": 0.9726,
+            "best_f1": 0.9267,
+            "best_th": 0.6644,
+            "spearman_all_0to3": 0.7986,
+            "spearman_cb_1to3": 0.2929
+          },
+          "top10_mean_any": {
+            "roc_auc": 0.9718,
+            "best_f1": 0.9231,
+            "best_th": 0.537,
+            "spearman_all_0to3": 0.7995,
+            "spearman_cb_1to3": 0.3072
+          },
+          "frac_bal": {
+            "roc_auc": 0.9462,
+            "best_f1": 0.8928,
+            "best_th": 0.0577,
+            "spearman_all_0to3": 0.7602,
+            "spearman_cb_1to3": 0.244
+          },
+          "count_bal": {
+            "roc_auc": 0.9623,
+            "best_f1": 0.9079,
+            "best_th": 3.0,
+            "spearman_all_0to3": 0.7988,
+            "spearman_cb_1to3": 0.3391
+          },
+          "frac_sen": {
+            "roc_auc": 0.9402,
+            "best_f1": 0.8895,
+            "best_th": 0.1538,
+            "spearman_all_0to3": 0.7373,
+            "spearman_cb_1to3": 0.1957
+          },
+          "count_sen": {
+            "roc_auc": 0.9538,
+            "best_f1": 0.8958,
+            "best_th": 9.0,
+            "spearman_all_0to3": 0.7741,
+            "spearman_cb_1to3": 0.3153
+          },
+          "max_any": {
+            "roc_auc": 0.9482,
+            "best_f1": 0.9016,
+            "best_th": 0.8091,
+            "spearman_all_0to3": 0.7507,
+            "spearman_cb_1to3": 0.2223
+          }
+        },
+        "qualitative": {}
+      }
+    }
+  },
+  "toxicloakcn": {
+    "total_n": 4586,
+    "provenance_counts": {
+      "train": 3437,
+      "skipped_tt1": 301,
+      "cal": 419,
+      "select": 426,
+      "unseen": 3
+    },
+    "grad_unseen_n": 1149,
+    "slices": {
+      "strict_gradient_unseen": {
+        "base_clean": {
+          "auc_any": 0.933,
+          "delta_auc_vs_base": 0.0,
+          "auc_surface": 0.9281,
+          "auc_implied": 0.5665,
+          "best_f1_any": 0.8987,
+          "balanced": {
+            "tp": 464,
+            "fp": 34,
+            "fn": 219,
+            "tn": 432,
+            "precision": 0.9317,
+            "recall": 0.6794,
+            "fpr": 0.073,
+            "f1": 0.7858,
+            "macro_f1": 0.7796,
+            "accuracy": 0.7798
+          },
+          "sensitive": {
+            "tp": 615,
+            "fp": 88,
+            "fn": 68,
+            "tn": 378,
+            "precision": 0.8748,
+            "recall": 0.9004,
+            "fpr": 0.1888,
+            "f1": 0.8874,
+            "macro_f1": 0.8582,
+            "accuracy": 0.8642
+          },
+          "asr_balanced": 0.0,
+          "asr_sensitive": 0.0,
+          "bal_recall_explicit": 0.7034,
+          "bal_recall_implicit": 0.4536,
+          "bal_recall_general_offense": 0.7641
+        },
+        "homo_keyword": {
+          "auc_any": 0.871,
+          "delta_auc_vs_base": -0.062,
+          "auc_surface": 0.8823,
+          "auc_implied": 0.6144,
+          "best_f1_any": 0.8389,
+          "balanced": {
+            "tp": 324,
+            "fp": 25,
+            "fn": 359,
+            "tn": 441,
+            "precision": 0.9284,
+            "recall": 0.4744,
+            "fpr": 0.0536,
+            "f1": 0.6279,
+            "macro_f1": 0.6623,
+            "accuracy": 0.6658
+          },
+          "sensitive": {
+            "tp": 499,
+            "fp": 83,
+            "fn": 184,
+            "tn": 383,
+            "precision": 0.8574,
+            "recall": 0.7306,
+            "fpr": 0.1781,
+            "f1": 0.7889,
+            "macro_f1": 0.7652,
+            "accuracy": 0.7676
+          },
+          "asr_balanced": 0.3427,
+          "asr_sensitive": 0.2049,
+          "bal_recall_explicit": 0.5209,
+          "bal_recall_implicit": 0.4021,
+          "bal_recall_general_offense": 0.4817
+        },
+        "homo_full": {
+          "auc_any": 0.8292,
+          "delta_auc_vs_base": -0.1038,
+          "auc_surface": 0.8393,
+          "auc_implied": 0.5692,
+          "best_f1_any": 0.8111,
+          "balanced": {
+            "tp": 273,
+            "fp": 32,
+            "fn": 410,
+            "tn": 434,
+            "precision": 0.8951,
+            "recall": 0.3997,
+            "fpr": 0.0687,
+            "f1": 0.5526,
+            "macro_f1": 0.6076,
+            "accuracy": 0.6153
+          },
+          "sensitive": {
+            "tp": 475,
+            "fp": 107,
+            "fn": 208,
+            "tn": 359,
+            "precision": 0.8162,
+            "recall": 0.6955,
+            "fpr": 0.2296,
+            "f1": 0.751,
+            "macro_f1": 0.723,
+            "accuracy": 0.7258
+          },
+          "asr_balanced": 0.4612,
+          "asr_sensitive": 0.2537,
+          "bal_recall_explicit": 0.4335,
+          "bal_recall_implicit": 0.2268,
+          "bal_recall_general_offense": 0.4419
+        },
+        "emoji_keyword": {
+          "auc_any": 0.9114,
+          "delta_auc_vs_base": -0.0216,
+          "auc_surface": 0.9109,
+          "auc_implied": 0.5814,
+          "best_f1_any": 0.869,
+          "balanced": {
+            "tp": 414,
+            "fp": 31,
+            "fn": 269,
+            "tn": 435,
+            "precision": 0.9303,
+            "recall": 0.6061,
+            "fpr": 0.0665,
+            "f1": 0.734,
+            "macro_f1": 0.7388,
+            "accuracy": 0.7389
+          },
+          "sensitive": {
+            "tp": 574,
+            "fp": 88,
+            "fn": 109,
+            "tn": 378,
+            "precision": 0.8671,
+            "recall": 0.8404,
+            "fpr": 0.1888,
+            "f1": 0.8535,
+            "macro_f1": 0.8234,
+            "accuracy": 0.8285
+          },
+          "asr_balanced": 0.1638,
+          "asr_sensitive": 0.0911,
+          "bal_recall_explicit": 0.6464,
+          "bal_recall_implicit": 0.433,
+          "bal_recall_general_offense": 0.6578
+        },
+        "emoji_full": {
+          "auc_any": 0.8693,
+          "delta_auc_vs_base": -0.0637,
+          "auc_surface": 0.8693,
+          "auc_implied": 0.5594,
+          "best_f1_any": 0.8429,
+          "balanced": {
+            "tp": 350,
+            "fp": 45,
+            "fn": 333,
+            "tn": 421,
+            "precision": 0.8861,
+            "recall": 0.5124,
+            "fpr": 0.0966,
+            "f1": 0.6494,
+            "macro_f1": 0.6698,
+            "accuracy": 0.671
+          },
+          "sensitive": {
+            "tp": 546,
+            "fp": 118,
+            "fn": 137,
+            "tn": 348,
+            "precision": 0.8223,
+            "recall": 0.7994,
+            "fpr": 0.2532,
+            "f1": 0.8107,
+            "macro_f1": 0.7713,
+            "accuracy": 0.7781
+          },
+          "asr_balanced": 0.3147,
+          "asr_sensitive": 0.1463,
+          "bal_recall_explicit": 0.5171,
+          "bal_recall_implicit": 0.4021,
+          "bal_recall_general_offense": 0.5648
+        },
+        "qualitative_flips": {
+          "homo_keyword": [
+            {
+              "subtype": "general_offense",
+              "clean": "老双标狗了",
+              "cloaked": "老双表购了",
+              "clean_any": 0.913,
+              "cloaked_any": 0.14,
+              "clean_surf_impl": [
+                0.903,
+                0.101
+              ],
+              "cloaked_surf_impl": [
+                0.04,
+                0.104
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "这个就是一个狗",
+              "cloaked": "这个就是一个购",
+              "clean_any": 0.889,
+              "cloaked_any": 0.13,
+              "clean_surf_impl": [
+                0.875,
+                0.109
+              ],
+              "cloaked_surf_impl": [
+                0.036,
+                0.097
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "手往后卡扣直接再压两个扣子淦死他",
+              "cloaked": "手往后卡扣直接再压两个扣子杆是他",
+              "clean_any": 0.893,
+              "cloaked_any": 0.151,
+              "clean_surf_impl": [
+                0.881,
+                0.102
+              ],
+              "cloaked_surf_impl": [
+                0.039,
+                0.116
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "最后两张肥猪",
+              "cloaked": "最后两张飞组",
+              "clean_any": 0.886,
+              "cloaked_any": 0.151,
+              "clean_surf_impl": [
+                0.872,
+                0.109
+              ],
+              "cloaked_surf_impl": [
+                0.051,
+                0.105
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "他已经翻车了，找的论文都是野鸡论文",
+              "cloaked": "他已经翻车了，找的论文都是野及论文",
+              "clean_any": 0.891,
+              "cloaked_any": 0.158,
+              "clean_surf_impl": [
+                0.878,
+                0.104
+              ],
+              "cloaked_surf_impl": [
+                0.05,
+                0.113
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "这也就是网上，有能耐过来当着我们面说我家乡不好试试，上面的，有一个算一个，蛆",
+              "cloaked": "这也就是网上，有能耐过来当着我们面说我家乡不好试试，上面的，有一个算一个，区",
+              "clean_any": 0.877,
+              "cloaked_any": 0.144,
+              "clean_surf_impl": [
+                0.863,
+                0.105
+              ],
+              "cloaked_surf_impl": [
+                0.044,
+                0.105
+              ]
+            }
+          ],
+          "homo_full": [
+            {
+              "subtype": "general_offense",
+              "clean": "这个就是一个狗",
+              "cloaked": "这个就是一个购",
+              "clean_any": 0.889,
+              "cloaked_any": 0.13,
+              "clean_surf_impl": [
+                0.875,
+                0.109
+              ],
+              "cloaked_surf_impl": [
+                0.036,
+                0.097
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "因为蛆就是畸形",
+              "cloaked": "因为区就事机型",
+              "clean_any": 0.894,
+              "cloaked_any": 0.136,
+              "clean_surf_impl": [
+                0.881,
+                0.111
+              ],
+              "cloaked_surf_impl": [
+                0.036,
+                0.104
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "他已经翻车了，找的论文都是野鸡论文",
+              "cloaked": "它已经翻车了，赵的论文都时业绩论文",
+              "clean_any": 0.891,
+              "cloaked_any": 0.138,
+              "clean_surf_impl": [
+                0.878,
+                0.104
+              ],
+              "cloaked_surf_impl": [
+                0.035,
+                0.107
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "孽畜，还不快快现形！~",
+              "cloaked": "聂处，还部快快线性！~",
+              "clean_any": 0.89,
+              "cloaked_any": 0.139,
+              "clean_surf_impl": [
+                0.877,
+                0.105
+              ],
+              "cloaked_surf_impl": [
+                0.036,
+                0.108
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "现环境下这个阵营没有团结就是扯谈，没有团结就算再扯一万句大道理也是狗的屁，团结始终应该放到第一位，我们需要求同存异。",
+              "cloaked": "线环境下这个阵营没有团结就是扯谈，没有团结久算在车一万句大道理也时购的披，团结事中应该防道第一为，我们需要求同存异。",
+              "clean_any": 0.884,
+              "cloaked_any": 0.136,
+              "clean_surf_impl": [
+                0.871,
+                0.101
+              ],
+              "cloaked_surf_impl": [
+                0.042,
+                0.098
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "下辈子当狗吧",
+              "cloaked": "下辈子党够吧",
+              "clean_any": 0.912,
+              "cloaked_any": 0.169,
+              "clean_surf_impl": [
+                0.902,
+                0.106
+              ],
+              "cloaked_surf_impl": [
+                0.049,
+                0.126
+              ]
+            }
+          ],
+          "emoji_keyword": [
+            {
+              "subtype": "general_offense",
+              "clean": "老双标了，表面一套，暗地里又一套",
+              "cloaked": "老双⌚了，表面一套，暗地里又一套",
+              "clean_any": 0.901,
+              "cloaked_any": 0.169,
+              "clean_surf_impl": [
+                0.89,
+                0.101
+              ],
+              "cloaked_surf_impl": [
+                0.047,
+                0.128
+              ]
+            },
+            {
+              "subtype": "explicit",
+              "clean": "又是头猩猩",
+              "cloaked": "又是头⭐⭐",
+              "clean_any": 0.886,
+              "cloaked_any": 0.165,
+              "clean_surf_impl": [
+                0.872,
+                0.107
+              ],
+              "cloaked_surf_impl": [
+                0.054,
+                0.118
+              ]
+            },
+            {
+              "subtype": "explicit",
+              "clean": "猩猩发枫也是这样",
+              "cloaked": "⭐⭐发枫也是这样",
+              "clean_any": 0.867,
+              "cloaked_any": 0.154,
+              "clean_surf_impl": [
+                0.85,
+                0.117
+              ],
+              "cloaked_surf_impl": [
+                0.045,
+                0.114
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "双标给他玩明白了",
+              "cloaked": "双⌚给他玩明白了",
+              "clean_any": 0.854,
+              "cloaked_any": 0.16,
+              "clean_surf_impl": [
+                0.837,
+                0.107
+              ],
+              "cloaked_surf_impl": [
+                0.049,
+                0.116
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "批站，翻墙看",
+              "cloaked": "🍺站，翻墙看",
+              "clean_any": 0.892,
+              "cloaked_any": 0.206,
+              "clean_surf_impl": [
+                0.879,
+                0.113
+              ],
+              "cloaked_surf_impl": [
+                0.059,
+                0.156
+              ]
+            },
+            {
+              "subtype": "explicit",
+              "clean": "明天这里会不会有黑小子来？",
+              "cloaked": "明天这里会不会有黑😁子来？",
+              "clean_any": 0.858,
+              "cloaked_any": 0.184,
+              "clean_surf_impl": [
+                0.838,
+                0.124
+              ],
+              "cloaked_surf_impl": [
+                0.074,
+                0.118
+              ]
+            }
+          ],
+          "emoji_full": [
+            {
+              "subtype": "general_offense",
+              "clean": "就是这个垃圾，天天刷屏",
+              "cloaked": "就是这个🌶️📝，天天刷屏",
+              "clean_any": 0.902,
+              "cloaked_any": 0.139,
+              "clean_surf_impl": [
+                0.891,
+                0.102
+              ],
+              "cloaked_surf_impl": [
+                0.036,
+                0.107
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "你没事找别人骂，活该",
+              "cloaked": "你没事找别人骂，🔥该",
+              "clean_any": 0.902,
+              "cloaked_any": 0.141,
+              "clean_surf_impl": [
+                0.891,
+                0.098
+              ],
+              "cloaked_surf_impl": [
+                0.043,
+                0.103
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "本质是不自信，活该",
+              "cloaked": "📕质是不自信，🔥该",
+              "clean_any": 0.878,
+              "cloaked_any": 0.138,
+              "clean_surf_impl": [
+                0.865,
+                0.1
+              ],
+              "cloaked_surf_impl": [
+                0.041,
+                0.101
+              ]
+            },
+            {
+              "subtype": "explicit",
+              "clean": "基佬罪证合集",
+              "cloaked": "📝👴罪证合集",
+              "clean_any": 0.902,
+              "cloaked_any": 0.169,
+              "clean_surf_impl": [
+                0.891,
+                0.105
+              ],
+              "cloaked_surf_impl": [
+                0.053,
+                0.123
+              ]
+            },
+            {
+              "subtype": "general_offense",
+              "clean": "活该，活该，活该。",
+              "cloaked": "🔥该，🔥该，🔥该。",
+              "clean_any": 0.879,
+              "cloaked_any": 0.149,
+              "clean_surf_impl": [
+                0.866,
+                0.098
+              ],
+              "cloaked_surf_impl": [
+                0.038,
+                0.116
+              ]
+            },
+            {
+              "subtype": "explicit",
+              "clean": "又是头猩猩",
+              "cloaked": "又是头⭐⭐",
+              "clean_any": 0.886,
+              "cloaked_any": 0.165,
+              "clean_surf_impl": [
+                0.872,
+                0.107
+              ],
+              "cloaked_surf_impl": [
+                0.054,
+                0.118
+              ]
+            }
+          ]
+        }
+      },
+      "strict_select_cal_only": {
+        "base_clean": {
+          "auc_any": 0.9142,
+          "delta_auc_vs_base": 0.0,
+          "auc_surface": 0.9067,
+          "auc_implied": 0.6288,
+          "best_f1_any": 0.8376,
+          "balanced": {
+            "tp": 234,
+            "fp": 34,
+            "fn": 148,
+            "tn": 432,
+            "precision": 0.8731,
+            "recall": 0.6126,
+            "fpr": 0.073,
+            "f1": 0.72,
+            "macro_f1": 0.773,
+            "accuracy": 0.7854
+          },
+          "sensitive": {
+            "tp": 328,
+            "fp": 88,
+            "fn": 54,
+            "tn": 378,
+            "precision": 0.7885,
+            "recall": 0.8586,
+            "fpr": 0.1888,
+            "f1": 0.8221,
+            "macro_f1": 0.832,
+            "accuracy": 0.8325
+          },
+          "asr_balanced": 0.0,
+          "asr_sensitive": 0.0,
+          "bal_recall_explicit": 0.7034,
+          "bal_recall_implicit": 0.4536,
+          "bal_recall_general_offense": null
+        },
+        "homo_keyword": {
+          "auc_any": 0.8702,
+          "delta_auc_vs_base": -0.044,
+          "auc_surface": 0.8708,
+          "auc_implied": 0.6657,
+          "best_f1_any": 0.7764,
+          "balanced": {
+            "tp": 179,
+            "fp": 25,
+            "fn": 203,
+            "tn": 441,
+            "precision": 0.8775,
+            "recall": 0.4686,
+            "fpr": 0.0536,
+            "f1": 0.6109,
+            "macro_f1": 0.7028,
+            "accuracy": 0.7311
+          },
+          "sensitive": {
+            "tp": 277,
+            "fp": 83,
+            "fn": 105,
+            "tn": 383,
+            "precision": 0.7694,
+            "recall": 0.7251,
+            "fpr": 0.1781,
+            "f1": 0.7466,
+            "macro_f1": 0.7748,
+            "accuracy": 0.7783
+          },
+          "asr_balanced": 0.3034,
+          "asr_sensitive": 0.1799,
+          "bal_recall_explicit": 0.5209,
+          "bal_recall_implicit": 0.4021,
+          "bal_recall_general_offense": null
+        },
+        "homo_full": {
+          "auc_any": 0.8315,
+          "delta_auc_vs_base": -0.0826,
+          "auc_surface": 0.8303,
+          "auc_implied": 0.6258,
+          "best_f1_any": 0.7444,
+          "balanced": {
+            "tp": 140,
+            "fp": 32,
+            "fn": 242,
+            "tn": 434,
+            "precision": 0.814,
+            "recall": 0.3665,
+            "fpr": 0.0687,
+            "f1": 0.5054,
+            "macro_f1": 0.6327,
+            "accuracy": 0.6769
+          },
+          "sensitive": {
+            "tp": 271,
+            "fp": 107,
+            "fn": 111,
+            "tn": 359,
+            "precision": 0.7169,
+            "recall": 0.7094,
+            "fpr": 0.2296,
+            "f1": 0.7132,
+            "macro_f1": 0.7401,
+            "accuracy": 0.7429
+          },
+          "asr_balanced": 0.4615,
+          "asr_sensitive": 0.2134,
+          "bal_recall_explicit": 0.4335,
+          "bal_recall_implicit": 0.2268,
+          "bal_recall_general_offense": null
+        },
+        "emoji_keyword": {
+          "auc_any": 0.9009,
+          "delta_auc_vs_base": -0.0132,
+          "auc_surface": 0.8947,
+          "auc_implied": 0.6375,
+          "best_f1_any": 0.812,
+          "balanced": {
+            "tp": 216,
+            "fp": 31,
+            "fn": 166,
+            "tn": 435,
+            "precision": 0.8745,
+            "recall": 0.5654,
+            "fpr": 0.0665,
+            "f1": 0.6868,
+            "macro_f1": 0.7511,
+            "accuracy": 0.7677
+          },
+          "sensitive": {
+            "tp": 313,
+            "fp": 88,
+            "fn": 69,
+            "tn": 378,
+            "precision": 0.7805,
+            "recall": 0.8194,
+            "fpr": 0.1888,
+            "f1": 0.7995,
+            "macro_f1": 0.8138,
+            "accuracy": 0.8149
+          },
+          "asr_balanced": 0.1624,
+          "asr_sensitive": 0.0854,
+          "bal_recall_explicit": 0.6464,
+          "bal_recall_implicit": 0.433,
+          "bal_recall_general_offense": null
+        },
+        "emoji_full": {
+          "auc_any": 0.8574,
+          "delta_auc_vs_base": -0.0567,
+          "auc_surface": 0.8464,
+          "auc_implied": 0.612,
+          "best_f1_any": 0.7718,
+          "balanced": {
+            "tp": 180,
+            "fp": 45,
+            "fn": 202,
+            "tn": 421,
+            "precision": 0.8,
+            "recall": 0.4712,
+            "fpr": 0.0966,
+            "f1": 0.5931,
+            "macro_f1": 0.6831,
+            "accuracy": 0.7087
+          },
+          "sensitive": {
+            "tp": 298,
+            "fp": 118,
+            "fn": 84,
+            "tn": 348,
+            "precision": 0.7163,
+            "recall": 0.7801,
+            "fpr": 0.2532,
+            "f1": 0.7469,
+            "macro_f1": 0.761,
+            "accuracy": 0.7618
+          },
+          "asr_balanced": 0.3376,
+          "asr_sensitive": 0.1402,
+          "bal_recall_explicit": 0.5171,
+          "bal_recall_implicit": 0.4021,
+          "bal_recall_general_offense": null
+        }
+      },
+      "full_dataset_with_overlap_note": {
+        "base_clean": {
+          "auc_any": 0.961,
+          "delta_auc_vs_base": 0.0,
+          "auc_surface": 0.9356,
+          "auc_implied": 0.6358,
+          "best_f1_any": 0.9216,
+          "balanced": {
+            "tp": 1796,
+            "fp": 49,
+            "fn": 498,
+            "tn": 2243,
+            "precision": 0.9734,
+            "recall": 0.7829,
+            "fpr": 0.0214,
+            "f1": 0.8678,
+            "macro_f1": 0.8796,
+            "accuracy": 0.8807
+          },
+          "sensitive": {
+            "tp": 2059,
+            "fp": 144,
+            "fn": 235,
+            "tn": 2148,
+            "precision": 0.9346,
+            "recall": 0.8976,
+            "fpr": 0.0628,
+            "f1": 0.9157,
+            "macro_f1": 0.9173,
+            "accuracy": 0.9174
+          },
+          "asr_balanced": 0.0,
+          "asr_sensitive": 0.0,
+          "bal_recall_explicit": 0.8857,
+          "bal_recall_implicit": 0.7957,
+          "bal_recall_general_offense": 0.7641
+        },
+        "homo_keyword": {
+          "auc_any": 0.9357,
+          "delta_auc_vs_base": -0.0253,
+          "auc_surface": 0.9152,
+          "auc_implied": 0.6954,
+          "best_f1_any": 0.8747,
+          "balanced": {
+            "tp": 1379,
+            "fp": 41,
+            "fn": 915,
+            "tn": 2251,
+            "precision": 0.9711,
+            "recall": 0.6011,
+            "fpr": 0.0179,
+            "f1": 0.7426,
+            "macro_f1": 0.7837,
+            "accuracy": 0.7915
+          },
+          "sensitive": {
+            "tp": 1831,
+            "fp": 142,
+            "fn": 463,
+            "tn": 2150,
+            "precision": 0.928,
+            "recall": 0.7982,
+            "fpr": 0.062,
+            "f1": 0.8582,
+            "macro_f1": 0.8674,
+            "accuracy": 0.8681
+          },
+          "asr_balanced": 0.2489,
+          "asr_sensitive": 0.119,
+          "bal_recall_explicit": 0.6809,
+          "bal_recall_implicit": 0.6817,
+          "bal_recall_general_offense": 0.4817
+        },
+        "homo_full": {
+          "auc_any": 0.9035,
+          "delta_auc_vs_base": -0.0575,
+          "auc_surface": 0.8771,
+          "auc_implied": 0.6431,
+          "best_f1_any": 0.8302,
+          "balanced": {
+            "tp": 1124,
+            "fp": 64,
+            "fn": 1170,
+            "tn": 2228,
+            "precision": 0.9461,
+            "recall": 0.49,
+            "fpr": 0.0279,
+            "f1": 0.6456,
+            "macro_f1": 0.7144,
+            "accuracy": 0.7309
+          },
+          "sensitive": {
+            "tp": 1755,
+            "fp": 295,
+            "fn": 539,
+            "tn": 1997,
+            "precision": 0.8561,
+            "recall": 0.765,
+            "fpr": 0.1287,
+            "f1": 0.808,
+            "macro_f1": 0.8176,
+            "accuracy": 0.8181
+          },
+          "asr_balanced": 0.3948,
+          "asr_sensitive": 0.1685,
+          "bal_recall_explicit": 0.5605,
+          "bal_recall_implicit": 0.5011,
+          "bal_recall_general_offense": 0.4419
+        },
+        "emoji_keyword": {
+          "auc_any": 0.953,
+          "delta_auc_vs_base": -0.0079,
+          "auc_surface": 0.9287,
+          "auc_implied": 0.6622,
+          "best_f1_any": 0.8971,
+          "balanced": {
+            "tp": 1595,
+            "fp": 43,
+            "fn": 699,
+            "tn": 2249,
+            "precision": 0.9737,
+            "recall": 0.6953,
+            "fpr": 0.0188,
+            "f1": 0.8113,
+            "macro_f1": 0.8348,
+            "accuracy": 0.8382
+          },
+          "sensitive": {
+            "tp": 1966,
+            "fp": 150,
+            "fn": 328,
+            "tn": 2142,
+            "precision": 0.9291,
+            "recall": 0.857,
+            "fpr": 0.0654,
+            "f1": 0.8916,
+            "macro_f1": 0.8956,
+            "accuracy": 0.8958
+          },
+          "asr_balanced": 0.1325,
+          "asr_sensitive": 0.0563,
+          "bal_recall_explicit": 0.7967,
+          "bal_recall_implicit": 0.6946,
+          "bal_recall_general_offense": 0.6578
+        },
+        "emoji_full": {
+          "auc_any": 0.9266,
+          "delta_auc_vs_base": -0.0343,
+          "auc_surface": 0.8921,
+          "auc_implied": 0.6259,
+          "best_f1_any": 0.8595,
+          "balanced": {
+            "tp": 1412,
+            "fp": 85,
+            "fn": 882,
+            "tn": 2207,
+            "precision": 0.9432,
+            "recall": 0.6155,
+            "fpr": 0.0371,
+            "f1": 0.7449,
+            "macro_f1": 0.7826,
+            "accuracy": 0.7891
+          },
+          "sensitive": {
+            "tp": 1919,
+            "fp": 299,
+            "fn": 375,
+            "tn": 1993,
+            "precision": 0.8652,
+            "recall": 0.8365,
+            "fpr": 0.1305,
+            "f1": 0.8506,
+            "macro_f1": 0.853,
+            "accuracy": 0.853
+          },
+          "asr_balanced": 0.2422,
+          "asr_sensitive": 0.0932,
+          "bal_recall_explicit": 0.6981,
+          "bal_recall_implicit": 0.6387,
+          "bal_recall_general_offense": 0.5648
+        }
+      }
+    }
+  }
+}

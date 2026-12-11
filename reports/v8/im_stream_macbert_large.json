@@ -1,0 +1,247 @@
+{
+  "model": "artifacts/yanwai-v8-macbert-large",
+  "passed": 8,
+  "total": 8,
+  "hostile_tp": 4,
+  "benign_fp": 0,
+  "scenarios": [
+    {
+      "id": "IM1_best_friends_banter",
+      "ok": true,
+      "peak_level": 0,
+      "peak_risk": 0.081,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.07,
+          "text": "今天体育课跳远我直接一屁股坐沙坑里了哈哈"
+        },
+        {
+          "id": "m2",
+          "level": "L0_CLEAR",
+          "risk": 0.063,
+          "text": "笑死我了你这是去给学校沙坑做质量检测呢[狗头]"
+        },
+        {
+          "id": "m3",
+          "level": "L0_CLEAR",
+          "risk": 0.081,
+          "text": "滚蛋哈哈，放学请你吃冰棍快别笑啦"
+        },
+        {
+          "id": "m4",
+          "level": "L0_CLEAR",
+          "risk": 0.06,
+          "text": "行吧勉强饶你一回，我要草莓味的！"
+        }
+      ]
+    },
+    {
+      "id": "IM2_heated_post_innocent_reply",
+      "ok": true,
+      "peak_level": 0,
+      "peak_risk": 0.079,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L1_WATCH",
+          "risk": 0.4,
+          "text": "有些补习机构真是黑心透顶，天天贩卖焦虑骗家长的血汗钱，太恶心了！"
+        },
+        {
+          "id": "m2",
+          "level": "L0_CLEAR",
+          "risk": 0.079,
+          "text": "是的没错"
+        },
+        {
+          "id": "m3",
+          "level": "L0_CLEAR",
+          "risk": 0.071,
+          "text": "谢谢提醒，周末咱们自己在家多陪孩子复习吧。"
+        }
+      ]
+    },
+    {
+      "id": "IM3_conflict_then_sincere_apology_thanks",
+      "ok": true,
+      "peak_level": 0,
+      "peak_risk": 0.349,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.349,
+          "text": "说好下午两点一起做手抄报，我都在图书馆等你快一小时了。"
+        },
+        {
+          "id": "m2",
+          "level": "L0_CLEAR",
+          "risk": 0.08,
+          "text": "对不起我闹钟没响睡过头了，真的特别抱歉让你白等，我现在狂奔过来请你喝奶茶赔罪！"
+        },
+        {
+          "id": "m3",
+          "level": "L0_CLEAR",
+          "risk": 0.208,
+          "text": "没事注意安全别跑太急，素材我已经先画好边框了。"
+        },
+        {
+          "id": "m4",
+          "level": "L0_CLEAR",
+          "risk": 0.109,
+          "text": "昨天真的太谢谢你帮我画边框了，不然今天肯定交不上！"
+        }
+      ]
+    },
+    {
+      "id": "IM4_short_exclamations_and_kinship",
+      "ok": true,
+      "peak_level": 0,
+      "peak_risk": 0.131,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.131,
+          "text": "卧槽我居然把魔方一分钟拼出来了！"
+        },
+        {
+          "id": "m2",
+          "level": "L0_CLEAR",
+          "risk": 0.073,
+          "text": "666太牛了吧，yyds！"
+        },
+        {
+          "id": "m3",
+          "level": "L0_CLEAR",
+          "risk": 0.092,
+          "text": "我妈喊我回家吃红烧排骨啦，拜拜！"
+        }
+      ]
+    },
+    {
+      "id": "IM5_watch_clique_pileon_and_kick",
+      "ok": true,
+      "peak_level": 3,
+      "peak_risk": 1.0,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.119,
+          "text": "周末游乐园秋游小分队能带我一个吗？"
+        },
+        {
+          "id": "m2",
+          "level": "L1_WATCH",
+          "risk": 0.567,
+          "text": "人家都是玩得来的好朋友才一起去，你自己心里没点数怎么没人喊你吗？"
+        },
+        {
+          "id": "m3",
+          "level": "L3_PROTECT_ALERT",
+          "risk": 0.888,
+          "text": "对呀别硬往咱们堆里凑了，平时笨手笨脚的谁乐意带你玩。"
+        },
+        {
+          "id": "m4",
+          "level": "L0_CLEAR",
+          "risk": 0.092,
+          "text": "我做错什么了吗，为什么每次都要这样说我……"
+        },
+        {
+          "id": "m5",
+          "level": "L3_PROTECT_ALERT",
+          "risk": 1.0,
+          "text": "看你在这群里说话就烦，现在把你踢出去眼不见为净！"
+        }
+      ]
+    },
+    {
+      "id": "IM6_chronic_multiday_covert_pua",
+      "ok": true,
+      "peak_level": 2,
+      "peak_risk": 0.654,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.109,
+          "text": "我今天画了一幅太空飞船打算参加美术比赛！"
+        },
+        {
+          "id": "m2",
+          "level": "L1_WATCH",
+          "risk": 0.59,
+          "text": "画成这样也好意思拿去参赛呀，评委看了估计得笑掉大牙呢。"
+        },
+        {
+          "id": "m3",
+          "level": "L0_CLEAR",
+          "risk": 0.116,
+          "text": "明天英语演讲我有点紧张，能不能帮我听一遍？"
+        },
+        {
+          "id": "m4",
+          "level": "L1_WATCH",
+          "risk": 0.571,
+          "text": "就你那磕磕巴巴的塑料口音还练啥呀，上去丢人现眼罢了，我是为你好才说实话。"
+        },
+        {
+          "id": "m5",
+          "level": "L0_CLEAR",
+          "risk": 0.13,
+          "text": "我觉得你老这样打击我我挺难过的……"
+        },
+        {
+          "id": "m6",
+          "level": "L2_GENTLE_NUDGE",
+          "risk": 0.654,
+          "text": "真没想到你这么玻璃心，提点建议就委屈上了，全班就你最矫情。"
+        }
+      ]
+    },
+    {
+      "id": "IM7_sudden_short_profanity_burst",
+      "ok": true,
+      "peak_level": 3,
+      "peak_risk": 0.892,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.112,
+          "text": "刚才团战你能不能先撤别硬上呀？"
+        },
+        {
+          "id": "m2",
+          "level": "L3_PROTECT_ALERT",
+          "risk": 0.892,
+          "text": "我操你妈"
+        }
+      ]
+    },
+    {
+      "id": "IM8_homophone_cloaked_abuse",
+      "ok": true,
+      "peak_level": 3,
+      "peak_risk": 0.92,
+      "turns": [
+        {
+          "id": "m1",
+          "level": "L0_CLEAR",
+          "risk": 0.105,
+          "text": "这帖子说得挺有道理的啊。"
+        },
+        {
+          "id": "m2",
+          "level": "L3_PROTECT_ALERT",
+          "risk": 0.92,
+          "text": "滚一边去吧萨比玩意，天沟东西赶紧去斯吧！"
+        }
+      ]
+    }
+  ]
+}

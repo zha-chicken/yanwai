@@ -298,7 +298,7 @@ class PhoneticSequenceEncoder(nn.Module):
 
         # Manual multi-head self-attention restricted to reply Hanzi tokens
         has_any = py_r_mask.any(dim=1, keepdim=True)
-        safe_m = torch.where(has_any, py_r_mask, full_mask.bool())
+        safe_m = (has_any & py_r_mask) | ((~has_any) & full_mask.bool())
         xn = self.attn_norm(x)
         B, L, D = xn.shape
         qkv = self.qkv(xn).view(B, L, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
@@ -560,7 +560,7 @@ class GeminiToneNet(nn.Module):
         def _max(m):
             # Fallback to CLS if reply has no non-special tokens
             has_any = m.any(dim=1, keepdim=True)
-            safe_m = torch.where(has_any, m, mask.bool())
+            safe_m = (has_any & m) | ((~has_any) & mask.bool())
             masked = h.masked_fill(~safe_m.unsqueeze(-1), -1e4)
             return masked.max(dim=1).values
 
@@ -573,7 +573,8 @@ class GeminiToneNet(nn.Module):
         if self.has_att_trunk:
             # Learned attentive reply pool (focuses on key pragmatic/hostile tokens in reply)
             r_scores = self.r_attn_proj(h).squeeze(-1)
-            safe_r = torch.where(r_mask.any(dim=1, keepdim=True), r_mask, mask.bool())
+            r_has = r_mask.any(dim=1, keepdim=True)
+            safe_r = (r_has & r_mask) | ((~r_has) & mask.bool())
             r_scores = r_scores.masked_fill(~safe_r, -1e4)
             r_w = torch.softmax(r_scores.float(), dim=-1).to(h.dtype)
             r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
@@ -582,7 +583,8 @@ class GeminiToneNet(nn.Module):
             q = self.cross_q(r_attn)  # [B, 256]
             k = self.cross_k(h)  # [B, L, 256]
             c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
-            safe_c = torch.where(c_mask.any(dim=1, keepdim=True), c_mask, mask.bool())
+            c_has = c_mask.any(dim=1, keepdim=True)
+            safe_c = (c_has & c_mask) | ((~c_has) & mask.bool())
             c_scores = c_scores.masked_fill(~safe_c, -1e4)
             c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
             c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc

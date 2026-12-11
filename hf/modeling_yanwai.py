@@ -1,0 +1,540 @@
+"""Self-contained HuggingFace PreTrainedModel for 言外 (Yanwai).
+
+Supports one-line loading with `AutoModel.from_pretrained(..., trust_remote_code=True)`:
+    from transformers import AutoModel, AutoTokenizer
+    model = AutoModel.from_pretrained("zha-chicken/yanwai-v8", trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained("zha-chicken/yanwai-v8")
+    res = model.predict("你可真是个人才。", context="项目复盘刚讲完，资深同事当着全组说", domain="event", tokenizer=tok)
+
+Zero regex hostility post-processing rules; zero external runtime dependencies beyond torch & transformers.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple, Union
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+from transformers import BertModel, PreTrainedModel
+from transformers.utils import ModelOutput
+
+from .configuration_yanwai import YanwaiConfig
+
+# Static Mandarin phonology table sizes (exact match to zhtone/phonetic.py)
+INITIALS = [
+    "<NONE>", "<ZERO>",
+    "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h",
+    "j", "q", "x", "zh", "ch", "sh", "r", "z", "c", "s", "y", "w",
+]
+FINALS = [
+    "<NONE>",
+    "a", "o", "e", "i", "u", "v", "er",
+    "ai", "ei", "ao", "ou", "an", "en", "ang", "eng", "ong",
+    "ia", "ie", "iao", "iu", "ian", "in", "iang", "ing", "iong",
+    "ua", "uo", "uai", "ui", "uan", "un", "uang", "ueng",
+    "ve", "van", "vn", "<OTHER>",
+]
+INITIAL_TO_ID = {s: i for i, s in enumerate(INITIALS)}
+FINAL_TO_ID = {s: i for i, s in enumerate(FINALS)}
+NUM_INITIALS = len(INITIALS)
+NUM_FINALS = len(FINALS)
+NUM_TONES = 6
+
+MODE_EVENT_TOKEN = "[MODE_EVENT]"
+EMOJI_SPECS = [
+    ("[EMO_IRONIC_SMILE]", ("🙂", "[微笑]")),
+    ("[EMO_WARM_SMILE]", ("😊", "😄", "😃", "😁", "🥰", "☺️", "[开心]", "[嘻嘻]", "[愉快]")),
+    ("[EMO_DOGE]", ("🙃", "🐶", "[狗头]", "[doge]", "[二哈]")),
+    ("[EMO_ROLL_EYE]", ("🙄", "[白眼]")),
+    ("[EMO_CELEBRATE]", ("🎉", "🎊", "🥳", "[庆祝]", "[撒花]")),
+    ("[EMO_ANGRY]", ("😡", "😠", "🤬", "[怒]", "[愤怒]")),
+    ("[EMO_DISGUST]", ("🤢", "🤮", "[吐]", "[恶心]")),
+    ("[EMO_SAD]", ("😢", "😭", "😞", "😔", "[泪]", "[悲伤]", "[大哭]")),
+    ("[EMO_FEAR]", ("😨", "😱", "😰", "[害怕]", "[惊恐]")),
+    ("[EMO_SURPRISE]", ("😲", "😮", "🤯", "[吃惊]", "[惊讶]")),
+]
+SYMBOL_TO_TOKEN = {sym.lower(): tok for tok, syms in EMOJI_SPECS for sym in syms}
+EMOJI_RE = re.compile("|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN, key=len, reverse=True)), re.IGNORECASE)
+SYMBOL_TO_TOKEN_V6 = {k: v for k, v in SYMBOL_TO_TOKEN.items() if k != "🐶"}
+EMOJI_RE_V6 = re.compile("|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN_V6, key=len, reverse=True)), re.IGNORECASE)
+
+_CLDR_CACHE = None
+
+
+def _get_cldr_emoji():
+    global _CLDR_CACHE
+    if _CLDR_CACHE is None:
+        p = Path(__file__).resolve().parent / "cldr_emoji_zh.json"
+        if p.exists():
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            pat = re.compile("|".join(re.escape(k) for k in sorted(raw, key=len, reverse=True)))
+            _CLDR_CACHE = (raw, pat)
+        else:
+            _CLDR_CACHE = ({}, None)
+    return _CLDR_CACHE
+
+
+def _normalize_text(text: str, keep_emoji_tokens: bool = True, cldr_emoji: bool = False) -> str:
+    if not text:
+        return ""
+    s = unicodedata.normalize("NFKC", str(text)).strip()
+    if keep_emoji_tokens:
+        if cldr_emoji:
+            s = EMOJI_RE_V6.sub(lambda m: f" {SYMBOL_TO_TOKEN_V6[m.group(0).lower()]} ", s)
+            cldr_map, cldr_re = _get_cldr_emoji()
+            if cldr_re is not None:
+                s = cldr_re.sub(lambda m: cldr_map[m.group(0)], s)
+        else:
+            s = EMOJI_RE.sub(lambda m: f" {SYMBOL_TO_TOKEN[m.group(0).lower()]} ", s)
+    else:
+        s = EMOJI_RE.sub(" ", s)
+    return " ".join(s.split())
+
+
+def _pack_inputs(tok, replies, contexts, earlier_list=None, max_len=224, is_event=None, cldr_emoji=True):
+    n = len(replies)
+    if earlier_list is None:
+        earlier_list = [() for _ in range(n)]
+    if is_event is None:
+        is_event = [False] * n
+    ev_tok_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
+    has_ev_tok = ev_tok_id is not None and ev_tok_id != tok.unk_token_id
+    r_clean = [_normalize_text(r, True, cldr_emoji) for r in replies]
+    p_clean = [_normalize_text(p, True, cldr_emoji) for p in contexts]
+    e_clean = [" ; ".join(_normalize_text(x, True, cldr_emoji) for x in ear if x) for ear in earlier_list]
+    r_enc = tok(r_clean, add_special_tokens=False)["input_ids"]
+    p_enc = tok(p_clean, add_special_tokens=False)["input_ids"]
+    e_enc = tok(e_clean, add_special_tokens=False)["input_ids"]
+
+    items = []
+    for i in range(n):
+        r_ids = r_enc[i][: max_len - 4]
+        p_ids = p_enc[i]
+        e_ids = e_enc[i]
+        tail = list(p_ids)
+        if e_ids:
+            tail = tail + [tok.sep_token_id] + e_ids
+        if is_event[i] and has_ev_tok:
+            tail = [ev_tok_id] + tail
+        budget = max_len - len(r_ids) - 3
+        if budget <= 0:
+            tail = []
+        elif len(tail) > budget:
+            if is_event[i] and has_ev_tok and budget >= 2:
+                tail = [ev_tok_id] + tail[-(budget - 1):]
+            else:
+                tail = tail[-budget:]
+        has_ctx = 1.0 if len(tail) > 0 else 0.0
+        if tail:
+            ids = [tok.cls_token_id] + r_ids + [tok.sep_token_id] + tail + [tok.sep_token_id]
+            types = [0] * (len(r_ids) + 2) + [1] * (len(tail) + 1)
+        else:
+            ids = [tok.cls_token_id] + r_ids + [tok.sep_token_id]
+            types = [0] * (len(r_ids) + 2)
+        items.append((ids, types, has_ctx))
+    return items
+
+
+def _sigmoid_scalar(x: float) -> float:
+    if x >= 0:
+        z = math.exp(-x)
+        return 1.0 / (1.0 + z)
+    z = math.exp(x)
+    return z / (1.0 + z)
+
+
+@dataclass
+class YanwaiOutput(ModelOutput):
+    emotion_logits: torch.FloatTensor = None
+    sarcasm_logits: torch.FloatTensor = None
+    hostility_logits: torch.FloatTensor = None
+    surface_hostile_logits: Optional[torch.FloatTensor] = None
+
+
+class PhoneticSequenceEncoder(nn.Module):
+    """Lightweight dual-stream Mandarin syllable sequence encoder (v8 / feature_version=9)."""
+
+    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.0):
+        super().__init__()
+        self.d_model = d_model
+        self.n_heads = n_heads
+        self.head_dim = d_model // n_heads
+
+        f_init = list(range(NUM_INITIALS))
+        for a, b in (("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")):
+            ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
+            f_init[ia], f_init[ib] = ib, ia
+        f_fin = list(range(NUM_FINALS))
+        for a, b in (("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")):
+            fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
+            f_fin[fa], f_fin[fb] = fb, fa
+        self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=torch.long))
+        self.register_buffer("fuzzy_final_peer", torch.tensor(f_fin, dtype=torch.long))
+
+        self.in_proj = nn.Sequential(nn.LayerNorm(d_in), nn.Linear(d_in, d_model), nn.GELU())
+        c_ch = d_model // 4
+        self.conv1 = nn.Conv1d(d_model, c_ch, kernel_size=1)
+        self.conv2 = nn.Conv1d(d_model, c_ch, kernel_size=2)
+        self.conv3 = nn.Conv1d(d_model, c_ch, kernel_size=3)
+        self.conv4 = nn.Conv1d(d_model, c_ch, kernel_size=4)
+        self.conv_norm = nn.LayerNorm(d_model)
+        self.conv_drop = nn.Dropout(dropout)
+
+        self.attn_norm = nn.LayerNorm(d_model)
+        self.qkv = nn.Linear(d_model, d_model * 3)
+        self.out_proj = nn.Linear(d_model, d_model)
+        self.attn_drop = nn.Dropout(dropout)
+
+        self.ffn_norm = nn.LayerNorm(d_model)
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, d_model * 2),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(d_model * 2, d_model),
+            nn.Dropout(dropout),
+        )
+        self.pool_attn = nn.Sequential(nn.Linear(d_model, 128), nn.Tanh(), nn.Linear(128, 1))
+
+    def forward(self, pi, pf, pt, py_init_emb, py_final_emb, py_tone_emb, r_mask, hanzi_mask, full_mask):
+        py_r_mask = r_mask & hanzi_mask
+        py_cat = torch.cat([py_init_emb(pi), py_final_emb(pf), py_tone_emb(pt)], dim=-1)
+        m_f = py_r_mask.unsqueeze(-1).to(py_cat.dtype)
+        x = self.in_proj(py_cat) * m_f
+
+        xt = x.transpose(1, 2)
+        c1 = self.conv1(xt)
+        c2 = self.conv2(F.pad(xt, (0, 1)))
+        c3 = self.conv3(F.pad(xt, (1, 1)))
+        c4 = self.conv4(F.pad(xt, (1, 2)))
+        c_cat = torch.cat([c1, c2, c3, c4], dim=1).transpose(1, 2)
+        x = self.conv_norm(x + self.conv_drop(F.gelu(c_cat))) * m_f
+
+        has_any = py_r_mask.any(dim=1, keepdim=True)
+        safe_m = (has_any & py_r_mask) | ((~has_any) & full_mask.bool())
+        xn = self.attn_norm(x)
+        B, L, D = xn.shape
+        qkv = self.qkv(xn).view(B, L, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        q, k, v = qkv[0], qkv[1], qkv[2]
+        scores = torch.matmul(q, k.transpose(-2, -1)) / (self.head_dim ** 0.5)
+        scores = scores.masked_fill(~safe_m[:, None, None, :], -1e4)
+        w = self.attn_drop(torch.softmax(scores.float(), dim=-1).to(x.dtype))
+        ctx = torch.matmul(w, v).transpose(1, 2).contiguous().view(B, L, D)
+        x = (x + self.attn_drop(self.out_proj(ctx))) * m_f
+        x = (x + self.ffn(self.ffn_norm(x))) * m_f
+
+        p_scores = self.pool_attn(x).squeeze(-1).masked_fill(~safe_m, -1e4)
+        p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
+        py_attn = torch.bmm(p_w.unsqueeze(1), x).squeeze(1)
+        py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+        has_py = has_any.to(x.dtype)
+        return torch.cat([py_attn, py_max], dim=-1) * has_py, has_py
+
+
+class YanwaiForPragmatics(PreTrainedModel):
+    """Multi-task Chinese pragmatics model predicting 7-class underlying emotion, sarcasm,
+    implied hostility, and surface hostility."""
+
+    config_class = YanwaiConfig
+
+    def __init__(self, config: YanwaiConfig):
+        super().__init__(config)
+        config.output_hidden_states = True
+        self.feature_version = int(config.feature_version)
+        head_dim = int(config.head_dim)
+        dropout = float(config.head_dropout)
+        self.bert = BertModel(config, add_pooling_layer=False)
+        self.layer_weights = nn.Parameter(torch.zeros(4))
+        h = config.hidden_size
+
+        in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
+        self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
+        self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
+        self.has_surface_head = self.feature_version >= 4
+        self.has_att_trunk = self.feature_version >= 5
+        self.has_prob_skip = self.feature_version == 6
+        self.has_phonetic = self.feature_version >= 7
+        self.use_msd = self.feature_version >= 7
+        self.reply_pure_surf = self.feature_version >= 8
+        self.has_dual_phonetic = self.feature_version >= 9
+
+        if self.has_phonetic:
+            self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_final_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_tone_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.py_init_emb = nn.Embedding(NUM_INITIALS, 64, padding_idx=0)
+            self.py_final_emb = nn.Embedding(NUM_FINALS, 64, padding_idx=0)
+            self.py_tone_emb = nn.Embedding(NUM_TONES, 16, padding_idx=0)
+            self.py_proj = nn.Sequential(
+                nn.LayerNorm(144), nn.Linear(144, 256), nn.GELU(), nn.Linear(256, h)
+            )
+            self.py_gate = nn.Parameter(torch.tensor(0.05))
+
+        if self.has_dual_phonetic:
+            self.py_seq_encoder = PhoneticSequenceEncoder(d_in=144, d_model=256, n_heads=4, dropout=dropout)
+            self.py_to_surf = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+            self.py_to_host = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+            self.py_surf_gate = nn.Parameter(torch.tensor(0.15))
+            self.py_host_gate = nn.Parameter(torch.tensor(0.15))
+            self.py_aux_surf_head = nn.Linear(head_dim, 1)
+            self.py_aux_host_head = nn.Linear(head_dim, self.num_host_heads)
+
+        if self.use_msd:
+            self.msd_drops = nn.ModuleList([nn.Dropout(p) for p in (0.10, 0.15, 0.20, 0.25, 0.30)])
+
+        if self.has_att_trunk:
+            self.r_attn_proj = nn.Sequential(nn.Linear(h, 256), nn.Tanh(), nn.Linear(256, 1))
+            self.cross_q = nn.Linear(h, 256)
+            self.cross_k = nn.Linear(h, 256)
+
+        self.feat_norm = nn.LayerNorm(in_dim)
+        num_labels = len(config.labels)
+
+        if self.has_att_trunk:
+            self.att_proj = nn.Sequential(nn.Linear(in_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+            self.att_emo_head = nn.Linear(head_dim, num_labels)
+
+        sarc_in_dim = in_dim + (head_dim if self.has_att_trunk else 0)
+        self.sarc_proj = nn.Sequential(nn.Linear(sarc_in_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+        self.sarc_head = nn.Linear(head_dim, self.num_sarc_heads)
+
+        if self.has_surface_head:
+            if self.reply_pure_surf:
+                self.surf_feat_norm = nn.LayerNorm(h * 3)
+                surf_in_dim = h * 3
+            else:
+                surf_in_dim = in_dim + (head_dim * 2 if self.has_att_trunk else 0)
+            self.surf_proj = nn.Sequential(nn.Linear(surf_in_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+            surf_head_in = head_dim + (num_labels + self.num_sarc_heads if self.has_prob_skip else 0)
+            self.surf_head = nn.Linear(surf_head_in, 1)
+
+        if self.has_att_trunk:
+            host_in_dim = in_dim + head_dim * 3
+        else:
+            host_in_dim = in_dim + head_dim * (2 if self.has_surface_head else 1)
+        self.host_proj = nn.Sequential(nn.Linear(host_in_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+        host_head_in = head_dim + (num_labels + self.num_sarc_heads + 1 if self.has_prob_skip else 0)
+        self.host_head = nn.Linear(host_head_in, self.num_host_heads)
+
+        if self.has_att_trunk:
+            emo_in_dim = in_dim + head_dim * 4
+        else:
+            emo_in_dim = in_dim + head_dim * (3 if self.has_surface_head else 2)
+        self.emo_proj = nn.Sequential(nn.Linear(emo_in_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+        self.emo_head = nn.Linear(head_dim, num_labels)
+
+    def to(self, *args, **kwargs):
+        res = super().to(*args, **kwargs)
+        # Work around PyTorch 2.8 Apple MPS SDPA silent corruption on short sequences (L <= 8)
+        try:
+            dev = next(res.parameters()).device
+            if dev.type == "mps":
+                res.config._attn_implementation = "eager"
+                res.bert.config._attn_implementation = "eager"
+        except StopIteration:
+            pass
+        return res
+
+    def forward(
+        self,
+        input_ids: torch.LongTensor,
+        token_type_ids: Optional[torch.LongTensor] = None,
+        attention_mask: Optional[torch.LongTensor] = None,
+        has_ctx: Optional[torch.FloatTensor] = None,
+    ) -> YanwaiOutput:
+        ids = input_ids
+        if token_type_ids is None:
+            token_type_ids = torch.zeros_like(ids)
+        if attention_mask is None:
+            attention_mask = (ids != 0).long()
+        if has_ctx is None:
+            has_ctx = (token_type_ids == 1).any(dim=1, keepdim=True).float()
+        types = token_type_ids
+        mask = attention_mask
+
+        if self.has_phonetic:
+            w_emb = self.bert.embeddings.word_embeddings(ids)
+            pi = self.vocab_init_ids[ids]
+            pf = self.vocab_final_ids[ids]
+            pt = self.vocab_tone_ids[ids]
+            hanzi_mask = (pi > 0) | (pf > 0)
+            has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
+            py_cat = torch.cat([self.py_init_emb(pi), self.py_final_emb(pf), self.py_tone_emb(pt)], dim=-1)
+            py_delta = self.py_proj(py_cat).to(w_emb.dtype) * (torch.tanh(self.py_gate).to(w_emb.dtype) * has_py)
+            out = self.bert(inputs_embeds=w_emb + py_delta, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
+        else:
+            out = self.bert(input_ids=ids, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
+
+        last4 = torch.stack(out.hidden_states[-4:], dim=0)
+        lw = torch.softmax(self.layer_weights, dim=0).view(4, 1, 1, 1)
+        h = (last4 * lw).sum(dim=0)
+
+        words = mask.bool() & (ids != 101) & (ids != 102)
+        r_mask = words & (types == 0)
+        c_mask = words & (types == 1)
+
+        def _mean(m):
+            mf = m.unsqueeze(-1).to(h.dtype)
+            return (h * mf).sum(1) / mf.sum(1).clamp(min=1.0)
+
+        def _max(m):
+            has_any = m.any(dim=1, keepdim=True)
+            safe_m = (has_any & m) | ((~has_any) & mask.bool())
+            return h.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+
+        cls_vec = h[:, 0]
+        r_mean = _mean(r_mask)
+        r_max = _max(r_mask)
+        hc = has_ctx.to(h.dtype)
+        c_mean = _mean(c_mask) * hc
+
+        r_scores = self.r_attn_proj(h).squeeze(-1)
+        r_has = r_mask.any(dim=1, keepdim=True)
+        safe_r = (r_has & r_mask) | ((~r_has) & mask.bool())
+        r_w = torch.softmax(r_scores.masked_fill(~safe_r, -1e4).float(), dim=-1).to(h.dtype)
+        r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
+
+        q = self.cross_q(r_attn)
+        k = self.cross_k(h)
+        c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
+        c_has = c_mask.any(dim=1, keepdim=True)
+        safe_c = (c_has & c_mask) | ((~c_has) & mask.bool())
+        c_w = torch.softmax(c_scores.masked_fill(~safe_c, -1e4).float(), dim=-1).to(h.dtype)
+        c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
+
+        c_max = _max(c_mask) * hc
+        prod = (r_attn * c_cross) * hc
+        signed_diff = (r_attn - c_cross) * hc
+        abs_diff = signed_diff.abs()
+        base = self.feat_norm(torch.cat([cls_vec, r_mean, r_attn, r_max, c_mean, c_cross, c_max, prod, signed_diff, abs_diff, hc], dim=-1))
+
+        att_h = self.att_proj(base)
+        sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
+        sarc_logits = self.sarc_head(sarc_h)
+
+        if self.has_dual_phonetic:
+            py_pooled, has_py_reply = self.py_seq_encoder(
+                pi, pf, pt, self.py_init_emb, self.py_final_emb, self.py_tone_emb, r_mask, hanzi_mask, mask
+            )
+            py_pooled = py_pooled.to(h.dtype)
+            has_py_reply = has_py_reply.to(h.dtype)
+            py_surf_h = self.py_to_surf(py_pooled) * has_py_reply
+            py_host_h = self.py_to_host(py_pooled) * has_py_reply
+
+        if self.reply_pure_surf:
+            surf_base = self.surf_feat_norm(torch.cat([r_mean, r_attn, r_max], dim=-1))
+            surf_h = self.surf_proj(surf_base)
+        else:
+            surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
+        if self.has_dual_phonetic:
+            surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
+
+        surf_logit = self.surf_head(surf_h).squeeze(-1)
+        host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
+        if self.has_dual_phonetic:
+            host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
+        host_logit = self.host_head(host_h)
+
+        emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
+        emo_logits = self.emo_head(emo_h)
+        return YanwaiOutput(
+            emotion_logits=emo_logits,
+            sarcasm_logits=sarc_logits,
+            hostility_logits=host_logit,
+            surface_hostile_logits=surf_logit,
+        )
+
+    @torch.inference_mode()
+    def predict(
+        self,
+        reply: Optional[str] = None,
+        previous: Optional[str] = None,
+        *,
+        tokenizer,
+        domain: Optional[str] = None,
+        profile: Optional[str] = None,
+        earlier: Optional[Sequence[str]] = None,
+        context: Optional[str] = None,
+        event: Optional[str] = None,
+    ) -> Dict[str, object]:
+        """High-level calibrated prediction matching `GeminiPredictor.predict`."""
+        if event is not None or context is not None:
+            if reply is None:
+                reply = event
+            if previous is None:
+                previous = context
+            if domain is None:
+                domain = "event"
+        if reply is None:
+            raise ValueError("Provide `reply` (or `event` for event mode).")
+        d = domain or ("standalone" if not (previous and str(previous).strip()) else "social")
+
+        packed = _pack_inputs(
+            tokenizer,
+            [reply],
+            ["" if previous is None else previous],
+            [() if earlier is None else tuple(earlier)],
+            max_len=self.config.max_length,
+            is_event=[d == "event"],
+            cldr_emoji=self.config.cldr_emoji,
+        )
+        ids, types, hc = packed[0]
+        dev = next(self.parameters()).device
+        t_ids = torch.tensor([ids], dtype=torch.long, device=dev)
+        t_types = torch.tensor([types], dtype=torch.long, device=dev)
+        t_mask = torch.ones_like(t_ids)
+        t_hc = torch.tensor([[hc]], dtype=torch.float32, device=dev)
+
+        self.eval()
+        out = self.forward(t_ids, t_types, t_mask, t_hc)
+        el = out.emotion_logits[0].cpu().float().numpy()
+        sl = out.sarcasm_logits[0].cpu().float().numpy()
+        hl = out.hostility_logits[0].cpu().float().numpy()
+        fl = float(out.surface_hostile_logits[0].cpu().float().item())
+
+        cal = self.config.calibration
+        e_t = float(cal.get("emotion_temperature", 1.0))
+        scaled = el / e_t
+        scaled = scaled - scaled.max()
+        e_probs = np.exp(scaled) / np.exp(scaled).sum()
+
+        s_idx = 0 if d in ("standalone", "weibo-irony") else (2 if d == "event" else 1)
+        h_idx = 0 if d in ("standalone", "weibo-irony") else (2 if d == "event" else 1)
+        sc = cal.get("sarcasm", {}).get(d, cal.get("sarcasm", {}).get("social", [1.0, 0.0]))
+        hc_cal = cal.get("hostility", {}).get(d, cal.get("hostility", {}).get("standalone", [1.0, 0.0]))
+        fc = cal.get("surface_hostile", {}).get(d, cal.get("surface_hostile", {}).get("standalone", [1.0, 0.0]))
+
+        s_prob = _sigmoid_scalar(float(sl[s_idx]) * sc[0] + sc[1])
+        h_prob = _sigmoid_scalar(float(hl[h_idx]) * hc_cal[0] + hc_cal[1])
+        f_prob = _sigmoid_scalar(fl * fc[0] + fc[1])
+
+        p_sarc = profile or self.config.default_profiles.get(d, "balanced")
+        p_host = profile or self.config.default_hostility_profiles.get(d, "balanced")
+        p_surf = profile or self.config.default_surface_profiles.get(d, "balanced")
+        ths = self.config.thresholds
+        th_s = ths.get("sarcasm", {}).get(d, ths.get("sarcasm", {}).get("social", {})).get(p_sarc, 0.5)
+        th_h = ths.get("hostility", {}).get(d, ths.get("hostility", {}).get("standalone", {})).get(p_host, 0.5)
+        th_f = ths.get("surface_hostile", {}).get(d, ths.get("surface_hostile", {}).get("standalone", {})).get(p_surf, 0.5)
+
+        s_key = "irony" if d == "weibo-irony" else "sarcasm"
+        return {
+            "emotions": dict(zip(self.config.labels, map(float, e_probs))),
+            f"{s_key}_probability": float(s_prob),
+            "implied_hostility_probability": float(h_prob),
+            "surface_hostile_probability": float(f_prob),
+            "flags": {
+                s_key: bool(s_prob >= th_s),
+                "implied_hostility": bool(h_prob >= th_h),
+                "surface_hostile": bool(f_prob >= th_f),
+            },
+            "profile": profile or "domain-default",
+            "domain": d,
+            "profiles": {s_key: p_sarc, "implied_hostility": p_host, "surface_hostile": p_surf},
+        }
