@@ -8,6 +8,12 @@ sdk_version: 5.9.1
 app_file: app.py
 pinned: false
 license: apache-2.0
+models:
+  - zha-chicken/yanwai-v8-lite
+  - zha-chicken/yanwai-v8-tiny
+  - zha-chicken/yanwai-v8-mini
+  - zha-chicken/yanwai-v8
+  - zha-chicken/yanwai-v8-macbert-large
 short_description: Pure neural Chinese emotion, sarcasm, covert & overt hostility + youth IM guard
 ---
 

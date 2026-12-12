@@ -120,7 +120,15 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - **`yanwai-v8-tiny` (`14.0M`, 4L MiniRBT-h256 Dual-Teacher KD — Smartwatch On-Device Edge)**: **`14.69 MB` INT8 ONNX (`3.67×` compression, `1.23 / 4.46 / 5.59 ms` 1T CPU & `1.12 / 2.81 / 3.32 ms` 4T CPU, `FP32 diff = 0.0000`)**, **`14/15`** short profanity (+`nmsl`), **`10/10`** short benign, **`IM Stream 8/8 (0 FP)`**, **`Suite H 22/22 (0.994)`**, **`Suite I 24/26 (92.3%)`**, **`SCCD Session top5 0.9595`**, **`ToxiCloakCN homo_full 0.8190`**, `replies-v7 64/74 (86.5%)` — beating `110M` `v5` across every external benchmark at `1/8` the size!
 - [x] **Real-Time IM Multi-Scale Evaluation Harness (`scripts/eval_im_stream.py`)**: 8 end-to-end quantitative scenarios (4 benign + 4 hostile covering clique pile-on, chronic multi-day PUA, short profanity burst, homophone-cloaked abuse) through `zhtone/stream_engine.py`; `v8-tiny`, `v8-mini`, `v8-lite`, and `v8-macbert-large` all pass **`8/8 (100%, 0 benign false alerts)`**.
 - [x] **HuggingFace Native Packaging & Compliance Prep (`hf/configuration_yanwai.py`, `hf/modeling_yanwai.py`, `hf/app.py`, `scripts/export_hf_bundle.py`, `docs/OPENSOURCE-COMPLIANCE.md`)**: Verified `AutoModel.from_pretrained(..., trust_remote_code=True)` round-trip (`max_diff = 0.0000006`); ready to publish `yanwai-v8` bundles + Gradio Spaces once weights sync locally.
-- [ ] **Phase 2 Launch — Publish `yanwai-v8` Family on GitHub Releases & HuggingFace Hub + Gradio Spaces Demo**.
+- [x] **Phase 2 Launch — Published `yanwai-v8` 5-Tier Family on GitHub Releases & HuggingFace Hub (`2026-12-12`)**:
+  - GitHub Release (`Latest`): https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v8
+  - HuggingFace Hub 5-tier public repos (native `AutoModel.from_pretrained(..., trust_remote_code=True)` + embedded INT8 ONNX for `tiny/mini/lite`):
+    - https://huggingface.co/zha-chicken/yanwai-v8
+    - https://huggingface.co/zha-chicken/yanwai-v8-macbert-large
+    - https://huggingface.co/zha-chicken/yanwai-v8-lite
+    - https://huggingface.co/zha-chicken/yanwai-v8-mini
+    - https://huggingface.co/zha-chicken/yanwai-v8-tiny
+  - Interactive Demo: Local/self-hosted Gradio app ready (`hf/app.py`); free HuggingFace **Static Space** running `14.69 MB` `yanwai-v8-tiny` INT8 ONNX 100% locally in-browser via `onnxruntime-web` planned as zero-cost live privacy showcase (since HF Gradio CPU Spaces now require HF PRO).
 - [x] **Phase 2.5 — 大模型（LLM）准确率 / 延迟 / 成本全景对照实验（DONE `2026-12-12`，详见 [`reports/LLM-VS-YANWAI-V8.md`](reports/LLM-VS-YANWAI-V8.md) & [`reports/v8/llm_vs_yanwai_v8.json`](reports/v8/llm_vs_yanwai_v8.json)）**:
   - **同口径 5 套件零泄漏对照**（`yanwai-v8` 五档全家族 vs `deepseek-flash` `effort=none` & `effort=minimal`，开启固定 System Prompt 实测 `66.3%–67.3%` Prefix Cache 命中折扣）：
     1. **对抗伪装与低误报全面反超**：`ToxiCloakCN` 未见配对集 (`N=200×4`) 上 `yanwai-v8-lite` (`118M`) 全 4 项 AUC 全面击败 `deepseek-flash`（原文 **`0.9482` vs `0.8847`**, `+6.35pt`；Emoji **`0.9201` vs `0.8730`**）且误报率低 `3×–5×`（`6–10%` vs `29–34%`）；连 `14M` 手表版 `v8-tiny` 原文 AUC (`0.8927`) 与误报率 (`4.0%` vs `29.0%`) 也双双胜出！`Suite H`（22 对同句异境）上 `v8-mini`/`v8-macbert-large` 达 **`1.000` AUC / `0/22` FP**，`v8-tiny` **`0.994` / `1/22` FP**，而 `deepseek-flash` 良性误报高达 **`10/22` (`45.5%` FPR)**。

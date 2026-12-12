@@ -38,7 +38,35 @@
 pip install -r requirements.txt
 ```
 
-### 2. 下载模型权重（GitHub Releases）
+### 2. 下载模型权重（HuggingFace Hub 一行直连 / GitHub Releases）
+
+**方式 A（推荐）：HuggingFace Hub 直接一行加载（零训练仓库依赖、零 `pypinyin` 依赖）**：
+
+```python
+from transformers import AutoModel, AutoTokenizer
+
+repo_id = "zha-chicken/yanwai-v8-lite"  # 也可选 yanwai-v8 / yanwai-v8-macbert-large / yanwai-v8-mini / yanwai-v8-tiny
+tok = AutoTokenizer.from_pretrained(repo_id)
+model = AutoModel.from_pretrained(repo_id, trust_remote_code=True)
+model.eval()
+
+res = model.predict(
+    reply="你可真是个人才，这种方案也就你想得出来。",
+    context="你第一次独立主持项目复盘，刚讲完，资深同事当着全组说",
+    domain="event",
+    tokenizer=tok,
+)
+print(res["flags"], res["implied_hostility_probability"])
+```
+
+- 🤗 **HuggingFace 公开五档家族**：
+  - [zha-chicken/yanwai-v8](https://huggingface.co/zha-chicken/yanwai-v8)（24L 云端主旗舰，`344.9M`）
+  - [zha-chicken/yanwai-v8-macbert-large](https://huggingface.co/zha-chicken/yanwai-v8-macbert-large)（24L 语用/零误报专家，`344.9M`）
+  - [zha-chicken/yanwai-v8-lite](https://huggingface.co/zha-chicken/yanwai-v8-lite)（12L 网站/云端默认主力，`117.6M` + 含 `onnx/model.int8.onnx`）
+  - [zha-chicken/yanwai-v8-mini](https://huggingface.co/zha-chicken/yanwai-v8-mini)（4L 手机/极速 CPU，`55.8M` + 含 `onnx/model.int8.onnx`）
+  - [zha-chicken/yanwai-v8-tiny](https://huggingface.co/zha-chicken/yanwai-v8-tiny)（4L 儿童手表纯端侧，`14.0M` + 含 `14.69 MB` `onnx/model.int8.onnx`）
+
+**方式 B：从 GitHub Releases 下载完整本地存档包**：
 
 全部存档点（`yanwai-v1` ~ `yanwai-v8` 五档全家族 + `yanwai-v8-onnx-int8`）均托管在本仓库 GitHub Releases。
 
