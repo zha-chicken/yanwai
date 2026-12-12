@@ -1,4 +1,4 @@
-"""Export any Yanwai (fv=5..9) checkpoint to FP32 & INT8 ONNX and benchmark edge CPU latency.
+"""Export any Yanwai (fv=5..10) checkpoint to FP32 & INT8 ONNX and benchmark edge CPU latency.
 
 Useful for Xiaotiancai smartwatch / mobile / ultra-low-cost CPU deployment benchmarks.
 """
@@ -33,6 +33,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--opset", type=int, default=17)
     ap.add_argument("--bench-iters", type=int, default=50)
+    ap.add_argument("--per-channel", action="store_true", default=True, help="Per-channel QUInt8 quantization (default: True)")
+    ap.add_argument("--fp32-heads", action="store_true", help="Keep non-BERT task/cross-attention heads in FP32")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
@@ -86,14 +88,24 @@ def main():
         print("onnxruntime not installed; skipping INT8 quantization & runtime benchmark.")
         return
 
-    print(f"Quantizing dynamic INT8 -> {int8_path} ...", flush=True)
+    print(f"Quantizing dynamic INT8 -> {int8_path} (per_channel={args.per_channel}, fp32_heads={args.fp32_heads}) ...", flush=True)
+    nodes_to_exclude = []
+    if args.fp32_heads:
+        import onnx
+        _m = onnx.load(str(fp32_path), load_external_data=False)
+        nodes_to_exclude = [
+            n.name for n in _m.graph.node
+            if n.op_type in ("MatMul", "Gemm") and "/bert/" not in n.name
+        ]
     # Exclude Conv (tiny phonetic CNN) to avoid ConvInteger issues on ARM/edge EPs while quantizing MatMul/Gemm/Gather
     try:
         quantize_dynamic(
             model_input=str(fp32_path),
             model_output=str(int8_path),
             weight_type=QuantType.QUInt8,
+            per_channel=bool(args.per_channel),
             op_types_to_quantize=["MatMul", "Gemm", "Gather"],
+            nodes_to_exclude=nodes_to_exclude or None,
         )
         _test_so = ort.SessionOptions()
         _test_so.intra_op_num_threads = 1
@@ -104,7 +116,9 @@ def main():
             model_input=str(fp32_path),
             model_output=str(int8_path),
             weight_type=QuantType.QUInt8,
+            per_channel=bool(args.per_channel),
             op_types_to_quantize=["MatMul", "Gemm"],
+            nodes_to_exclude=nodes_to_exclude or None,
         )
     int8_mb = int8_path.stat().st_size / (1024 * 1024)
     print(f"  INT8 ONNX size: {int8_mb:.2f} MB ({fp32_mb / max(int8_mb, 1e-6):.2f}x smaller)", flush=True)

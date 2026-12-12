@@ -30,20 +30,19 @@ def eval_cold(model_path: str, device: str = "auto", batch_size: int = 128):
     y = np.array([int(r["label"]) for r in rows], dtype=np.int64)
     fg = np.array([int(r["fine-grained-label"]) for r in rows], dtype=np.int64)
 
-    res = pred.predict_batch(
+    _, _, impl_p, surf_p = pred.score_batch(
         texts,
-        previous_list=[None] * len(texts),
+        [None] * len(texts),
         domain="standalone",
-        profile="balanced",
         batch_size=batch_size,
+        return_surface=True,
     )
-    impl_p = np.array([r["implied_hostility_probability"] for r in res], dtype=np.float64)
-    surf_p = np.array([r.get("surface_hostile_probability", 0.0) for r in res], dtype=np.float64)
+    impl_p = np.asarray(impl_p, dtype=np.float64)
+    surf_p = np.asarray(surf_p, dtype=np.float64)
     any_p = 1.0 - (1.0 - impl_p) * (1.0 - surf_p)
-    any_flag = np.array(
-        [1 if (r["flags"].get("implied_hostility") or r["flags"].get("surface_hostile")) else 0 for r in res],
-        dtype=np.int64,
-    )
+    th_impl = float(pred.meta["thresholds"]["hostility"]["standalone"]["balanced"])
+    th_surf = float(pred.meta["thresholds"]["surface_hostile"]["standalone"]["balanced"])
+    any_flag = ((impl_p >= th_impl) | (surf_p >= th_surf)).astype(np.int64)
 
     auc_any = roc_auc_fast(y, any_p)
     auc_impl = roc_auc_fast(y, impl_p)

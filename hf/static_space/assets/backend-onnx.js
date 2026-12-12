@@ -1,7 +1,7 @@
 /* =========================================================================
  * 言外 Yanwai · 真实 ONNX Runtime Web (WASM INT8) 本地推理后端
  *
- * 运行 14.69 MB 的 yanwai-v8-tiny INT8 ONNX 模型（feature_version=9，双流拼音编码），
+ * 运行 15.06 MB 的 yanwai-v9-tiny 逐通道 INT8 ONNX 模型（feature_version=10，四头跨注意力 + 双流拼音编码），
  * 全程在浏览器本地 WebAssembly 中执行，0 字节聊天文本离开设备。
  * ========================================================================= */
 (function () {
@@ -95,7 +95,7 @@
   async function fetchWithProgress(url, onProgress) {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status} (${url})`);
-    const total = Number(resp.headers.get("content-length") || 15400000);
+    const total = Number(resp.headers.get("content-length") || 15790000);
     const reader = resp.body.getReader();
     const chunks = [];
     let loaded = 0;
@@ -268,7 +268,7 @@
   }
 
   window.YanwaiBackend = {
-    info: { name: "yanwai-v8-tiny", size: "14.69 MB", runtime: "WebAssembly INT8" },
+    info: { name: "yanwai-v9-tiny", size: "15.06 MB", runtime: "WebAssembly INT8" },
 
     async load(onProgress = () => {}) {
       onProgress(0.03);

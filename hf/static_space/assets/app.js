@@ -40,7 +40,7 @@
     if (state === "loading") t.textContent = `加载本地模型 ${Math.round((progress || 0) * 100)}%`;
     else if (state === "ready") t.textContent = `${Engine.info.name} · 本地就绪`;
     else t.textContent = "预览回退";
-    el.title = state === "preview" ? "本地 ONNX 模型加载失败，请检查网络后刷新重试。" + (error ? "（" + error + "）" : "") : "14.69 MB INT8 模型运行于你的浏览器 WebAssembly，0 字节聊天上传。";
+    el.title = state === "preview" ? "本地 ONNX 模型加载失败，请检查网络后刷新重试。" + (error ? "（" + error + "）" : "") : "15.06 MB INT8 模型运行于你的浏览器 WebAssembly，0 字节聊天上传。";
   }
 
   /* ---------- autosize textareas ---------- */
