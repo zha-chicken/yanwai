@@ -170,7 +170,7 @@
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runEvent(); }
   }));
 
-  const HERO_TRIES = ["pressure", "care", "thanks", "homophone", "interjection", "exclude", "backhanded"];
+  const HERO_TRIES = ["pressure", "care", "glyph_homo", "emoji_cloak", "interjection", "exclude", "backhanded"];
   const triesEl = $("#evTries");
   HERO_TRIES.map((id) => CFG.presets.find((p) => p.id === id)).filter(Boolean).forEach((p) => {
     const b = document.createElement("button");
