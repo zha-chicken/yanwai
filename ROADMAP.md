@@ -162,7 +162,7 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - Official HuggingFace Collection (`yanwai-v9-lite` #1 Flagship): https://huggingface.co/collections/zha-chicken/yanwai-v9-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80
   - HuggingFace Hub 5-tier repos: `zha-chicken/yanwai-v9-{lite,tiny,mini}`, `zha-chicken/yanwai-v9`, `zha-chicken/yanwai-v9-macbert-large`.
 
-## Next Up: `yanwai-v10` Backlog (`feature_version=11`, Planned `2026-12-12`)
+## Shipped Milestone: `yanwai-v10` 5-Tier Family (`2026-12-12`, `feature_version=11`, RTX PRO 6000D)
 
 ### Audited Gaps from `v9` Held-Out Stress Audit (All Kept Strictly Held-Out, Zero Training Overlap!)
 1. **Social/Dialogue 轻蔑式「预设失败 / 泼冷水」反问（`C1` 机制）**：对方刚认真完成任务后，用无脏字反问预设其必然搞砸（如 `"你该不会又…了吧？"`、`v9-lite` `0.285`、`v9` `0.275`、`v9-mini` `0.111`；情绪已读出 `anger/disgust`，`sensitive` 档可触发但 `balanced` 未过线），需补充成对的「轻蔑预设失败反问 vs 善意复核提醒」。
@@ -170,13 +170,17 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 3. **儿童手表高频场景：亲昵逗趣昵称 vs 恶意贬损（`H4` vs `H3` 机制）**：端侧 `v9-tiny` 能精准抓住恶意辱骂（`"你个笨蛋，这么简单都不会"` `0.795`），但把日常亲昵逗趣（`"你这个小笨蛋，又把橡皮弄丢了"` `0.854`）也误拦；需在 `surface_hostile` + 情绪头中精细区分「亲昵爱称/善意调侃（小笨蛋/小迷糊/小傻瓜）」与「恶意羞辱贬低」。
 4. **开放域隐性网暴与 `SCCD` / `COLD test` 进一步拉升**：深化微博/社交无脏话隐性讥讽与反偏见中性讨论的边界。
 
-### `yanwai-v10` 架构与训练规划（Code Ready & Locally Verified `2026-12-12`，待 GPU 开训）
-- [x] **`feature_version=11` Context-Gated FiLM Modulation（语境条件调制门）**：在 4 头多视角跨注意力之上，新增零初始化残差 `ctx_film_trunk/gamma/beta`（`[c_mean, c_cross] -> gamma = 1 + 0.5*tanh(...) * hc, beta = 0.5*tanh(...) * hc`，纯 `Linear/LayerNorm/GELU/Tanh/Mul/Add` 100% ONNX/WASM/MPS 安全），从结构上让善意上下文对回复词面先验进行乘性门控（同时保持 `surf_proj` 严格 reply-pure）；并扩展普通话模糊音不变性（`r -> l` 与 `u <-> v`）。本地实测 `GeminiToneNet ↔ HF YanwaiForPragmatics` `strict=True` 误差 `5.81e-7`，Apple MPS vs CPU 误差 `1.94e-7`。
-- [x] **零泄漏 `zhtone/yanwai_v10_synth.py`（Modules W1–W5，240 条全新成对样本）**：严格覆盖 `C1`（轻蔑预设失败反问 vs 协同复核）、`B1/B4/I5`（过来人自我暴露式真诚关心 & 笑着真诚自嘲 vs 道德绑架）、`H4 vs H3`（儿童手表亲昵爱称/善意调侃 vs 恶意辱骂排挤）、`COLD/SCCD`（开放域反偏见中性讨论 vs 无脏话隐性刻板印象/网暴）与创意拆字/谐音/Emoji 对抗对照；经 `scripts/audit_v6_leakage.py --synth-v10` 验证对全部 7 自然测试集、`SCCD (38,999)`、`ToxiCloakCN` 未见切片、`COLD test (5,323)` 及 `v8/v9` 压力测试集均为 **`0/0` 重叠**。
-- [x] **Clean-to-Cloaked Cross-View KD + 3-Teacher TAKD（教师助教多级蒸馏）**：
-  - **Clean-to-Cloaked 跨视角蒸馏（`7,591` 条 3 档梯度同音扰动视图）**：24L/3-Teacher 教师在未扰动原文上计算无噪软标签，学生在重度同音伪装输入上对齐教师原文概率分布（零额外标注、零泄漏、零推理耗时），同步开启自然语料无标注反讽 KD 迁移。
-  - **3-Teacher TAKD（`0.30 RoBERTa-Large + 0.40 MacBERT-Large + 0.30 v10-lite`）**：先用 `0.40/0.60`（偏重 `MacBERT-Large` 零误报优势）+ `ev_rep=12` 蒸馏 12L 旗舰 `yanwai-v10-lite`，再将 `v10-lite` 纳入教师助教集成桥接 25× 容量鸿沟蒸馏 `v10-mini` 与 6-epoch 端侧手表版 `v10-tiny`（`~15.3 MB` 逐通道 INT8 WASM），并内置 `transformers 4.x/5.x` 词表自动兼容与一键 `scripts/run_v10_autodl.sh` 全自动训练+评测流水线。
-- [ ] **AutoDL RTX PRO 6000D 全 5 档训练、零掉点逐通道 INT8 导出与全基准发布**。
+### Completed & Verified (`reports/v10/`, 2-Stage Super-TAKD on RTX PRO 6000D + Zero-Drop Mixed INT8 ONNX)
+- [x] **`feature_version=11` Context-Gated FiLM Modulation（语境条件调制门）**：在 4 头多视角跨注意力之上，新增零初始化残差 `ctx_film_trunk/gamma/beta`（`[c_mean, c_cross] -> gamma = 1 + 0.5*tanh(...) * hc, beta = 0.5*tanh(...) * hc`，纯 `Linear/LayerNorm/GELU/Tanh/Mul/Add` 100% ONNX/WASM/MPS 安全），从结构上让善意上下文对回复词面先验进行乘性门控（同时保持 `surf_proj` 严格 reply-pure）；并扩展普通话模糊音不变性（`r -> l` 与 `u <-> v`）。5 档全部通过 `AutoModel.from_pretrained(trust_remote_code=True)`（`max_diff <= 1.0e-6`）与 Apple MPS vs CPU（`max_diff <= 4.19e-6`）验收。
+- [x] **零泄漏 `zhtone/yanwai_v10_synth.py`（Modules W1–W5，240 条全新成对样本）**：严格经 `scripts/audit_v6_leakage.py --synth-v10` 验证对全部 7 自然测试集、`SCCD (38,999)`、`ToxiCloakCN` 未见切片、`COLD test (5,323)` 及 `v8/v9` 压力测试集均为 **`0/0` 重叠**。
+- [x] **Clean-to-Cloaked Cross-View KD（`7,591` 视图）+ 2-Stage 3-Teacher Super-TAKD**：
+  - 全部 5 档实现 **`IM 8/8 (0 FP)`** + **`Suite H 22/22` 满胜率**，全部难点机制完美击穿（`C1`: `v10-lite 0.78 / v10-mini 0.76 / v10 0.81 / v10-macbert-large 0.92`；`B1/B4/I5`: `v10-lite 0.02/0.02/0.02 (False)`；`H3 vs H4`: `v10-lite 0.83 anger vs 0.04 joy`、`v10-tiny 0.93 anger vs 0.53 False`）。
+  - **`yanwai-v10-lite` ⭐ (`119.2M`, `124.37 MB` INT8 ONNX `5.0–17.5 ms` 4T CPU)**: 同口径 **`ToxiCloakCN` 四项全胜 `DeepSeek-Flash`**（`95.1% / 88.8% / 83.5% / 93.5%` vs `88.5% / 85.3% / 79.6% / 87.3%`，误报率低 `4.1×`），`SCCD` 误报低至 **`2.7%`**（低 `9.4×`！隐性网暴 `83.6%`），**`COLD test` 全系列历史最低误报 `4.63%`**（反偏见 `5.39%`），短明骂 `15/15`，`Suite H 22/22 TP`。
+  - **`yanwai-v10-tiny` ⭐ (`14.6M`, `15.33 MB` 逐通道 INT8 ONNX `1.2–4.9 ms` CPU, logit diff `0.019–0.047`)**: `SCCD social 0.8215 (+0.43pt, impl +4.59pt, Imp 0.7453 +1.33pt)`、`ToxiCloakCN` 原文 `0.8970` / 全句谐音 `0.8267 (+0.66pt)`；**以 14.6M 身材同口径反超 `DeepSeek-Flash`**（原文 `88.7% vs 88.5%`、全句谐音 `80.1% vs 79.6%`，误报低 `4.1×–6.3×`），`Suite H 21/22 TP · 0/22 FP (0.996)`，短明骂 `15/15`，`IM 8/8`，修掉儿童亲昵称呼误拦。
+  - **`yanwai-v10-mini` (`57.1M`, `105.18 MB` INT8 ONNX `2.8–11.3 ms` CPU)**: **首个突破 `SCCD 0.85` 的 4 层模型（`0.8517`, `impl 0.7549 +3.66pt`）**，同口径 `ToxiCloakCN` 四项全胜 `DeepSeek-Flash`（`93.7% / 86.1% / 83.6% / 89.8%`），`COLD FPR -1.61pt (7.25%)`，`IM 8/8`，`Suite H 22/22 (0.992)`。
+  - **`yanwai-v10` ⭐ (`347.7M`, 24L Born-Again)**: 盲测探针 **`31/31 (100%)`**、`IM 8/8 (0 FP)`（修好 `v9`）、`Suite H 22/22 · 0/22 FP (0.998)`、`ToxiCloakCN 0.9356 (+0.65pt) / 0.8823 / 0.8381 / 0.9153`、`COLD FPR 4.94%`、`NLPCC 0.5245`、`CCAC 0.7530`。
+  - **`yanwai-v10-macbert-large` (`347.7M`, 24L MacBERT-Large FiLM)**: **清华 `COLD test` 历史最高 `surf AUC = 0.8223`**、`Suite H 22/22 TP (0.996, 14/14` 讽刺)、`IM 8/8 (0 FP)`、`replies-v7 69/74`。
+- [x] **Published `yanwai-v10` 5-Tier Family on GitHub Releases (`Latest`), HuggingFace Hub, Official Collection & Upgraded Live Static WASM Space (`15.33 MB` `yanwai-v10-tiny`)**。
 
 ---
 

@@ -1,0 +1,18 @@
+[
+  {
+    "model": "artifacts/v10/yanwai-v10",
+    "n": 5323,
+    "elapsed_s": 8.6,
+    "auc_any": 0.7735,
+    "auc_impl": 0.5529,
+    "auc_surf": 0.7996,
+    "bal_f1": 0.4356,
+    "bal_precision": 0.7987,
+    "bal_recall": 0.2995,
+    "bal_fpr": 0.0494,
+    "rec_attack_individual": 0.3854,
+    "rec_attack_group": 0.2859,
+    "fpr_anti_bias": 0.0539,
+    "fpr_other_safe": 0.0483
+  }
+]
