@@ -21,18 +21,18 @@ Weights SHA-256: `d767cbdc0e684ef440e8bd1112b2bca1c2a6125dbfd2bc02a5567c7007e768
 
 ```bash
 # 1) Overt surface hostility (surface_hostile=true, implied_hostility=false)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5-pre/predict.py \
   '关你屁事，傻逼，滚蛋吧你！' \
   --previous '你卖我假货说话还这么理直气壮的啊' \
   --domain dialogue
 
 # 2) Narrative event mode (covert hostility / context disambiguation)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5-pre/predict.py \
   --context '你在战略会上提出调整产品方向、重排优先级，并给出数据依据。资深同事此前多次打断你，这次不回应数据，只笑着拍拍你肩膀说' \
   --event '你挺适合做执行的。'
 
 # 3) Earthy hyperbolic sarcasm (sarcasm=true, implied_hostility=false, surface_hostile=false)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5-pre/predict.py \
   --context '豆子这个人吃饭一直很慢' \
   --event '吃得真快啊，第一口都变成屎了吧'
 ```

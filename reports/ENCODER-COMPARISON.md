@@ -84,7 +84,7 @@ The [paired results](encoder-comparison.json) include split fingerprints, calibr
 To try the primary final-block model from any directory on this Mac:
 
 ```sh
-cd "/Users/benjamin/Documents/ChatGPT/model" && \
+cd "<repo-root>" && \
 python3 -m zhtone.encoder_trial_predict '好啊，我最喜欢排队等通知了。' \
   --previous '系统维护延长，所有申请都要重新排队。' \
   --mode partial --budget 3pct --policy guarded

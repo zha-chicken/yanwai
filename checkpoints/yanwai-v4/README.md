@@ -13,12 +13,12 @@ Weights SHA-256: `ed6b01cacf94e94ecf8f06c1a0fb783b8068a9e7f73d56931fc9c4862f1d01
 
 ```bash
 # Narrative event mode (--context + --event auto-selects domain="event")
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v4/predict.py" \
+python3 checkpoints/yanwai-v4/predict.py \
   --context '亲戚反复干涉你的婚恋和工作，你明确表达被冒犯后，对方情绪激动地继续指责你不懂事并说' \
   --event '我说这些可能不讨喜，但我不能不说。'
 
 # Dialogue / social / standalone modes
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v4/predict.py" \
+python3 checkpoints/yanwai-v4/predict.py \
   '你这人真有意思' --previous '你卖我假货说话还这么理直气壮的啊' --domain dialogue
 ```
 

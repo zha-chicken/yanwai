@@ -14,17 +14,17 @@ Weights SHA-256: `bc5461e85d45219cd27f694edc9a08f33d0fa53f12c131a15d7dc5558c4743
 
 ```bash
 # New narrative event mode (--context + --event auto-selects domain="event")
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v3/predict.py" \
+python3 checkpoints/yanwai-v3/predict.py \
   --context '你刚在会上提方案，同事此前已否过你两次，这次当众说' \
   --event '你这个想法挺有创意的，不过我们还是要考虑落地哈。'
 
 # Non-sarcastic implicit hostility / stonewalling
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v3/predict.py" \
+python3 checkpoints/yanwai-v3/predict.py \
   --context '你指出他失约，他回' \
   --event '你要这么想我也没办法。'
 
 # Dialogue / social / standalone modes remain 100% compatible
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v3/predict.py" \
+python3 checkpoints/yanwai-v3/predict.py \
   '你这人真有意思' --previous '你卖我假货说话还这么理直气壮的啊' --domain dialogue
 ```
 

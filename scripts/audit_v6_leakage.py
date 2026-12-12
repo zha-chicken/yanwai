@@ -95,14 +95,10 @@ def main():
     cloak_hits = [r.reply for r in v6_only if norm(r.reply) in cloak_unseen]
     print(f"3. New v6 overlap vs ToxiCloakCN unseen slice: {len(cloak_hits)} {cloak_hits[:3]}")
 
-    # 4. Blind hash check vs all user blind files & held-out short profanity probes
-    for p_user in [
-        Path("/Users/benjamin/replies-v5-proper.json"),
-        Path("/Users/benjamin/replies.json"),
-        Path("/Users/benjamin/Downloads/replies-v6-exp-v6-pre.json"),
-        Path("/Users/benjamin/Downloads/replies-v7.json"),
-        Path("/Users/benjamin/Downloads/interesting-v7.json"),
-    ]:
+    # 4. Blind hash check vs optional local blind audit files (pass via YANWAI_BLIND_FILES=a.json:b.json)
+    import os
+    blind_paths = [Path(p) for p in os.environ.get("YANWAI_BLIND_FILES", "").split(":") if p.strip()]
+    for p_user in blind_paths:
         if p_user.exists():
             raw_txt = p_user.read_text(encoding="utf-8", errors="ignore")
             u_texts = {norm(m) for m in re.findall(r"[\"']([^\"']{4,})[\"']", raw_txt)}

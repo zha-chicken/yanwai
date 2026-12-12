@@ -15,17 +15,17 @@ End-to-end neural Chinese tone model predicting **7 underlying emotions** (`neut
 
 ```bash
 # Social / contextual sarcasm (default domain when --previous is provided)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v1/predict.py" \
+python3 checkpoints/yanwai-v1/predict.py \
   '好了好了，这下好了' \
   --previous '对不起，项目被我误删了，备份不知道去哪了' \
   --domain dialogue
 
 # Standalone post
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v1/predict.py" \
+python3 checkpoints/yanwai-v1/predict.py \
   '这餐厅上菜速度快得惊人，我从午饭硬生生等成了晚饭。'
 
 # Multi-turn dialogue with --earlier
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v1/predict.py" \
+python3 checkpoints/yanwai-v1/predict.py \
   '没事，你忙你的吧' \
   --previous '今晚又临时有事来不了了' \
   --earlier '周一你说加班放我鸽子' '周三你又说忘带钥匙没来' \

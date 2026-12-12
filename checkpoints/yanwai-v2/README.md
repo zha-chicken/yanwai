@@ -15,7 +15,7 @@ Weights SHA-256: `a69420da2c764e884fb4979703f15fd7410a073f146cef30d10539d6086a79
 ## Quick Usage
 
 ```bash
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v2/predict.py" \
+python3 checkpoints/yanwai-v2/predict.py \
   '你这人真有意思' \
   --previous '你卖我假货说话还这么理直气壮的啊' \
   --domain dialogue

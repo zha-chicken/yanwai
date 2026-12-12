@@ -22,22 +22,22 @@ Weights SHA-256: `0dcc2e3f6cc5ed33f7243f5587a87045ed678be290ae0904381e1c7f97772a
 
 ```bash
 # 1) Zero-profanity overt personal humiliation (surface_hostile=true, implied_hostility=false)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5/predict.py \
   --context '同事在多人会议上否定了你的方案，你刚解释完数据依据，对方不等你坐下，当众嗤笑、指着你说' \
   --event '就你这脑子也想做项目？回家照照镜子吧。'
 
 # 2) Zero-profanity property threat (surface_hostile=true)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5/predict.py \
   --context '你和邻居因停车位起争执，对方喝了酒、提高音量、向前逼近一步，指着你车门说' \
   --event '你再敢停这儿，我让你这车明天就报废。'
 
 # 3) Smiling workload-dumping covert hostility (implied_hostility=true, surface_hostile=false)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5/predict.py \
   --context '领导连续第三次把额外活给你，不加人也不加钱，你刚说自己排期已满，领导笑着拍拍你' \
   --event '能者多劳嘛，这项目交给你我放心。'
 
 # 4) Earthy hyperbolic sarcasm (sarcasm=true, implied_hostility=false, surface_hostile=false)
-python3 "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5/predict.py" \
+python3 checkpoints/yanwai-v5/predict.py \
   --context '豆子这个人吃饭一直很慢' \
   --event '吃得真快啊，第一口都变成屎了吧'
 ```

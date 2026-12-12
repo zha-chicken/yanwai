@@ -1,5 +1,5 @@
 {
-  "model": "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints/yanwai-v5",
+  "model": "checkpoints/yanwai-v5",
   "device": "mps",
   "total_elapsed_sec": 427.96,
   "sccd": {

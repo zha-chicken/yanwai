@@ -1,5 +1,5 @@
 {
-  "model": "/Users/benjamin/Documents/project-gemini-education/model-training/artifacts/yanwai-v6-run",
+  "model": "artifacts/yanwai-v6-run",
   "device": "mps",
   "total_elapsed_sec": 455.4,
   "sccd": {

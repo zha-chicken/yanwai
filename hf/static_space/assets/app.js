@@ -268,23 +268,38 @@
     const B = CFG.benchmark;
     $$('[data-bind="llmName"]').forEach((e) => (e.textContent = B.llmName));
     $$('[data-bind="yanwaiName"]').forEach((e) => (e.textContent = B.yanwaiName));
+    $$('[data-bind="yanwaiLiteName"]').forEach((e) => (e.textContent = B.yanwaiLiteName));
     $("#phBadge").hidden = !B.placeholder;
 
     $("#boardRows").innerHTML = B.rows.map((row) => {
       const lower = row.better === "lower";
-      const max = lower ? Math.max(row.yanwai, row.llm) * 1.2 : 100;
-      const ywWin = lower ? row.yanwai < row.llm : row.yanwai > row.llm;
-      const tag = ywWin && lower ? `低 ${(row.llm / row.yanwai).toFixed(1)}×` : "更优";
-      const cell = (v, win) => `
-        <div class="bv ${win ? "win" : ""}">
-          <div class="bv-top"><span class="bv-num">${v}<em>${row.unit}</em></span>${win ? `<span class="bv-tag">${tag}</span>` : ""}</div>
+      const vals = [row.yanwai, row.lite, row.llm];
+      const max = lower ? Math.max(...vals) * 1.2 : 100;
+      const best = lower ? Math.min(...vals) : Math.max(...vals);
+      const cell = (v, isLlm) => {
+        const isBest = v === best;
+        const beatsLlm = !isLlm && (lower ? v < row.llm : v > row.llm);
+        const cls = isBest ? "win" : beatsLlm ? "beat" : "";
+        let tag = "";
+        if (isBest) {
+          const label = !isLlm && lower ? `低 ${(row.llm / v).toFixed(1)}×` : isLlm ? "更优" : "最优";
+          tag = `<span class="bv-tag">${label}</span>`;
+        } else if (beatsLlm) {
+          const label = lower ? `低 ${(row.llm / v).toFixed(1)}×` : "超 LLM";
+          tag = `<span class="bv-tag sub">${label}</span>`;
+        }
+        return `
+        <div class="bv ${cls}">
+          <div class="bv-top"><span class="bv-num">${v}<em>${row.unit}</em></span>${tag}</div>
           <div class="bv-ln"><i data-w="${(v / max) * 100}"></i></div>
         </div>`;
+      };
       return `
         <div class="board-row">
           <div class="bm"><b>${esc(row.metric)}</b>${row.note ? `<small>${esc(row.note)}</small>` : ""}</div>
-          ${cell(row.yanwai, ywWin)}
-          ${cell(row.llm, !ywWin)}
+          ${cell(row.yanwai, false)}
+          ${cell(row.lite, false)}
+          ${cell(row.llm, true)}
         </div>`;
     }).join("");
 
@@ -293,11 +308,12 @@
         <h4>${esc(f.metric)}</h4>
         <div class="y">${esc(f.yanwai)}</div>
         <div class="y-n">${esc(B.yanwaiName)} · ${esc(f.yanwaiNote)}</div>
+        ${f.liteNote ? `<div class="y-sub">${esc(B.yanwaiLiteName)} · ${esc(f.liteNote)}</div>` : ""}
         <div class="l"><b>${esc(B.llmName)}</b>　${esc(f.llm)} · ${esc(f.llmNote)}</div>
       </div>`).join("");
 
     $("#boardFoot").innerHTML =
-      `测试集：${esc(B.testset)}。同口径零泄漏实测（含 DeepSeek 自动 67% Prefix Cache 折扣）。完整五档家族（含 118M Lite 全面击败大模型数据）与复现脚本见 <a href="${esc(CFG.links.paper)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">GitHub 评测白皮书 ↗</a>。`;
+      `测试集：${esc(B.testset)}。同口径零泄漏实测（含 DeepSeek 自动 67% Prefix Cache 折扣）。完整五档家族评测与复现脚本见 <a href="${esc(CFG.links.paper)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">GitHub 评测白皮书 ↗</a>。`;
 
     new IntersectionObserver((ents, obs) => {
       if (!ents.some((e) => e.isIntersecting)) return;
