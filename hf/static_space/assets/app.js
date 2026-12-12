@@ -160,8 +160,26 @@
     line.style.transform = "none";
   })();
 
-  const ev = { sens: "均衡", ctx: $("#evCtx"), text: $("#evText"), go: $("#evGo"), form: $("#evForm"), out: $("#evResult") };
+  const ev = {
+    sens: "均衡", ctx: $("#evCtx"), text: $("#evText"), go: $("#evGo"), form: $("#evForm"), out: $("#evResult"),
+    textK: $("#evTextK"), textD: $("#evTextD"), addCtx: $("#evAddCtx"),
+  };
   seg($("#evSens"), (v) => (ev.sens = v));
+
+  function setCtxVisible(show) {
+    ev.form.classList.toggle("no-ctx", !show);
+    if (ev.textK) ev.textK.textContent = show ? "Event" : "Text";
+    if (ev.textD) ev.textD.textContent = show ? "此刻说出的这句话" : "独立文本 · 无需上文";
+    if (ev.addCtx) ev.addCtx.hidden = show;
+  }
+  if (ev.addCtx) {
+    ev.addCtx.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setCtxVisible(true);
+      ev.ctx.focus();
+    });
+  }
 
   const syncGo = () => (ev.go.disabled = !ev.text.value.trim());
   [ev.ctx, ev.text].forEach((t) => t.addEventListener("input", () => { syncGo(); syncTries(); }));
@@ -178,7 +196,9 @@
     b.dataset.id = p.id;
     b.textContent = p.group === "同句异境" ? `同一句话 · ${p.title}` : p.title;
     b.addEventListener("click", () => {
-      ev.ctx.value = p.type === "独立文本" ? "" : p.context;
+      const needsCtx = p.type !== "独立文本";
+      setCtxVisible(needsCtx);
+      ev.ctx.value = needsCtx ? p.context : "";
       ev.text.value = p.text;
       autosize(ev.ctx); autosize(ev.text);
       ev.sens = p.sensitivity; setSeg($("#evSens"), p.sensitivity);

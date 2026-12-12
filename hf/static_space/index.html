@@ -37,15 +37,17 @@
         <!-- Stage: form ⇄ result -->
         <div class="stage" id="stage">
           <form class="ev-form" id="evForm" autocomplete="off" onsubmit="return false">
-            <label class="ibox" for="evCtx">
-              <span class="ibox-head"><span class="ibox-k">Context</span><span class="ibox-d">上文 / 情境 · 可选</span></span>
-              <textarea id="evCtx" rows="1" placeholder="班级群里，小美因为没交班费被点名，好几个同学在起哄。"></textarea>
-            </label>
+            <div class="ev-ctx-wrap" id="evCtxWrap">
+              <label class="ibox" for="evCtx">
+                <span class="ibox-head"><span class="ibox-k">Context</span><span class="ibox-d">上文 / 情境 · 可选</span></span>
+                <textarea id="evCtx" rows="1" placeholder="班级群里，小美因为没交班费被点名，好几个同学在起哄。"></textarea>
+              </label>
 
-            <div class="iconn" aria-hidden="true"><i></i></div>
+              <div class="iconn" aria-hidden="true"><i></i></div>
+            </div>
 
             <label class="ibox ibox-event" for="evText">
-              <span class="ibox-head"><span class="ibox-k">Event</span><span class="ibox-d">此刻说出的这句话</span></span>
+              <span class="ibox-head"><span class="ibox-k" id="evTextK">Event</span><span class="ibox-meta"><span class="ibox-d" id="evTextD">此刻说出的这句话</span><button type="button" class="ctx-add" id="evAddCtx" hidden>+ 添加上文</button></span></span>
               <textarea id="evText" rows="1" maxlength="200" placeholder="大家都在等你一个人呢，你自己看着办吧。"></textarea>
             </label>
 
