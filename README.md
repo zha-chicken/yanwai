@@ -7,15 +7,16 @@
 3. **隐蔽敌意（`implied_hostility`）**：严格限定为**隐蔽式攻击/操控**（阴阳夸赞、被动攻击、煤气灯/DARVO、道德绑架、冷暴力退让、借题发挥、造谣试探、受害者有罪论、校园隐性孤立等）。
 4. **表层显性恶意（`surface_hostile`）**：独立识别极短/短句直接脏话辱骂、无脏话当面人身羞辱、威胁恐吓、当众起哄羞辱与直白霸道呵斥，并与 `implied_hostility` 结构正交解耦；在 `v8`（`feature_version=9`）中采用**纯回复池化明骂头 + 双流拼音音节序列编码器**，同时实现长社交贴零连坐污染与强谐音对抗鲁棒性。
 
-### 在线纯本地体验（零数据上传）
+### 在线纯本地体验 & HuggingFace 官方合集
 - 🌐 **HuggingFace Live Demo**：**[https://huggingface.co/spaces/zha-chicken/yanwai](https://huggingface.co/spaces/zha-chicken/yanwai)** — 直接在你的浏览器 WebAssembly 本地运行 **`14.69 MB` `yanwai-v8-tiny` INT8 ONNX** 模型（支持 Context + Event 同句异境、独立文本、对话回复、社交评论、儿童手表群聊流守护，**0 字节聊天内容离开设备**）。
+- 🤗 **HuggingFace 官方合集（Collection）**：**[Yanwai v8 全家族合集](https://huggingface.co/collections/zha-chicken/yanwai-v8-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80)**
 
 ### 当前主力家族：`yanwai-v8` 五档全场景系列（`2026-12-12`）
-- **云端旗舰主力**：**`yanwai-v8`**（24 层 `RoBERTa-Large` Born-Again 双教师蒸馏，`344.9M`，`feature_version=9` — [checkpoints/yanwai-v8/README.md](checkpoints/yanwai-v8/README.md)）
-- **语用 / 零误报 24L 专家**：**`yanwai-v8-macbert-large`**（24 层 `MacBERT-Large`，`344.9M` — [checkpoints/yanwai-v8-macbert-large/README.md](checkpoints/yanwai-v8-macbert-large/README.md)）
-- **网站 / 低成本云端默认主力** ⭐：**`yanwai-v8-lite`**（12 层 `MacBERT-Base` 双教师蒸馏，`117.6M`；`INT8 ONNX 114 MB` / `16 ms` 4T CPU — [checkpoints/yanwai-v8-lite/README.md](checkpoints/yanwai-v8-lite/README.md)）
-- **手机端侧 / 极速 CPU**：**`yanwai-v8-mini`**（4 层 `RBT4` 双教师蒸馏，`55.8M`；`INT8 ONNX 54.7 MB` / `7.6 ms` 4T CPU — [checkpoints/yanwai-v8-mini/README.md](checkpoints/yanwai-v8-mini/README.md)）
+- **综合旗舰主力（默认推荐）** ⭐：**`yanwai-v8-lite`**（12 层 `MacBERT-Base` 双教师蒸馏，`117.6M`；`INT8 ONNX 114 MB` / `16 ms` 4T CPU，ToxiCloakCN 四项全面击败 `DeepSeek-Flash`，SCCD 误报仅 `3.3%` — [checkpoints/yanwai-v8-lite/README.md](checkpoints/yanwai-v8-lite/README.md)）
 - **儿童手表纯端侧** ⭐：**`yanwai-v8-tiny`**（4 层 `MiniRBT-h256` 双教师蒸馏，仅 **`14.0M`**；**`INT8 ONNX 14.69 MB` / `1.2–5.6 ms` 1T CPU**，100% 本地推理不上传聊天记录 — [checkpoints/yanwai-v8-tiny/README.md](checkpoints/yanwai-v8-tiny/README.md)）
+- **手机端侧 / 极速 CPU**：**`yanwai-v8-mini`**（4 层 `RBT4` 双教师蒸馏，`55.8M`；`INT8 ONNX 54.7 MB` / `7.6 ms` 4T CPU — [checkpoints/yanwai-v8-mini/README.md](checkpoints/yanwai-v8-mini/README.md)）
+- **24L 大杯云端 GPU**：**`yanwai-v8`**（24 层 `RoBERTa-Large` Born-Again 双教师蒸馏，`344.9M`，`feature_version=9`，SCCD 隐性网暴与严重度最高 — [checkpoints/yanwai-v8/README.md](checkpoints/yanwai-v8/README.md)）
+- **24L 语用 / 零误报专家**：**`yanwai-v8-macbert-large`**（24 层 `MacBERT-Large`，`344.9M` — [checkpoints/yanwai-v8-macbert-large/README.md](checkpoints/yanwai-v8-macbert-large/README.md)）
 
 ---
 

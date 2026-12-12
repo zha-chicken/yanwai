@@ -334,6 +334,7 @@
           <h4>${esc(m.name)}</h4>
           ${size}
           <span class="tgt">${esc(m.target)} · ${esc(m.quant)}</span>
+          ${m.flagship ? '<span class="flagship">★ 综合旗舰主力</span>' : ""}
           ${m.featured ? '<span class="run">● 本站正在运行</span>' : ""}
           <p>${esc(m.desc)}</p>
           <a href="${esc(CFG.links.huggingface.replace(/\/$/, "") + "/" + m.name)}" target="_blank" rel="noopener">模型卡 →</a>
