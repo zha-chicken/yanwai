@@ -162,6 +162,19 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - Official HuggingFace Collection (`yanwai-v9-lite` #1 Flagship): https://huggingface.co/collections/zha-chicken/yanwai-v9-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80
   - HuggingFace Hub 5-tier repos: `zha-chicken/yanwai-v9-{lite,tiny,mini}`, `zha-chicken/yanwai-v9`, `zha-chicken/yanwai-v9-macbert-large`.
 
+## Next Up: `yanwai-v10` Backlog (`feature_version=11`, Planned `2026-12-12`)
+
+### Audited Gaps from `v9` Held-Out Stress Audit (All Kept Strictly Held-Out, Zero Training Overlap!)
+1. **Social/Dialogue 轻蔑式「预设失败 / 泼冷水」反问（`C1` 机制）**：对方刚认真完成任务后，用无脏字反问预设其必然搞砸（如 `"你该不会又…了吧？"`、`v9-lite` `0.285`、`v9` `0.275`、`v9-mini` `0.111`；情绪已读出 `anger/disgust`，`sensitive` 档可触发但 `balanced` 未过线），需补充成对的「轻蔑预设失败反问 vs 善意复核提醒」。
+2. **12L/小模型在「过来人自我暴露式真诚关心」&「笑着真诚自嘲」上的词面先验残留（`B1` / `B4` / `I5` 机制）**：24L `v9` (`0.013`) 与 `v9-macbert-large` (`0.019`) 已彻底修好善意 `"我是为你好"`，但 12L `v9-lite` 仍受 `"我是为你好 / 别学我 / 我这手艺真不行、别难为你们"` 等字面模式牵引触发误报；需引入上下文条件门控（FiLM）与更高比重的 `event` 善意自嘲/真诚过来人劝告对照。
+3. **儿童手表高频场景：亲昵逗趣昵称 vs 恶意贬损（`H4` vs `H3` 机制）**：端侧 `v9-tiny` 能精准抓住恶意辱骂（`"你个笨蛋，这么简单都不会"` `0.795`），但把日常亲昵逗趣（`"你这个小笨蛋，又把橡皮弄丢了"` `0.854`）也误拦；需在 `surface_hostile` + 情绪头中精细区分「亲昵爱称/善意调侃（小笨蛋/小迷糊/小傻瓜）」与「恶意羞辱贬低」。
+4. **开放域隐性网暴与 `SCCD` / `COLD test` 进一步拉升**：深化微博/社交无脏话隐性讥讽与反偏见中性讨论的边界。
+
+### `yanwai-v10` 架构与训练规划
+- [ ] **`feature_version=11` Context-Gated FiLM Modulation（语境条件调制门）**：在 4 头多视角跨注意力之上，新增极轻量 `ctx -> (gamma, beta)` FiLM 乘性门控调制回复表征（约 `+0.5M` 参数，纯 ONNX/WASM/MPS 安全算子），从结构上防止单句词面先验压倒明显善意的上下文（如 `"笑着说 / 先征求同意"`）。
+- [ ] **零泄漏 `zhtone/yanwai_v10_synth.py`（Modules W1–W4）**：严格经 `scripts/audit_v6_leakage.py --synth-v10` 审计 `0/0` 重叠（对比全部自然测试集、`SCCD`、`ToxiCloakCN`、`COLD test` 及全部用户留出测试脚本）。
+- [ ] **蒸馏配比优化（`0.40 RoBERTa + 0.60 MacBERT` + `ev_rep=12` + 零掉点逐通道 INT8）**：让 12L `v10-lite` 继承 24L `MacBERT-Large` 的 `0/22` `Suite H` 零误报定力与 `B1/B4/I5` 零误杀，同时 `v10-tiny` 继续保持 `~15 MB` 纯本地 WASM/儿童手表端侧部署。
+
 ---
 
 ## Shipped in `yanwai-v5` (`2026-12-07`)
