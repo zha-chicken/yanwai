@@ -9,7 +9,7 @@
 
 ### 在线纯本地体验 & HuggingFace 官方合集
 - 🌐 **HuggingFace Live Demo**：**[https://huggingface.co/spaces/zha-chicken/yanwai](https://huggingface.co/spaces/zha-chicken/yanwai)** — 直接在你的浏览器 WebAssembly 本地运行 **`15.33 MB` `yanwai-v10-tiny` 逐通道 INT8 ONNX** 模型（支持 Context + Event 同句异境、拆字/谐音表情对抗、独立文本、对话回复、社交评论、儿童手表群聊流守护，**0 字节聊天内容离开设备**）。
-- 🤗 **HuggingFace 官方合集（Collection）**：**[Yanwai v10 全家族合集](https://huggingface.co/zha-chicken/collections)**（`yanwai-v10-lite` 置顶推荐）
+- 🤗 **HuggingFace 官方合集（Collection）**：**[Yanwai v10 全家族合集](https://huggingface.co/collections/zha-chicken/yanwai-v10-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80)**（`yanwai-v10-lite` 置顶推荐）
 
 ### 当前主力家族：`yanwai-v10` 五档全场景系列（`2026-12-12`，`feature_version=11`）
 - **综合旗舰主力（默认推荐）** ⭐：**`yanwai-v10-lite`**（12 层 `MacBERT-Base` FiLM + Super-TAKD，`119.2M`；零掉点混合 INT8 ONNX `124.4 MB` / `5.0–17.5 ms` 4T CPU，**同口径 `ToxiCloakCN` 四项全胜 `DeepSeek-Flash` (`95.1% / 88.8% / 83.5% / 93.5%`)**，`SCCD` 误报仅 `2.7%`（低 `9.4×`）且隐性网暴 `83.6%`，**`COLD test` 误报率全系列历史最低 `4.63%`**，短明骂 `15/15`、`IM 8/8 (0 FP)`、`Suite H 22/22 TP` — [checkpoints/yanwai-v10-lite/README.md](checkpoints/yanwai-v10-lite/README.md)）
