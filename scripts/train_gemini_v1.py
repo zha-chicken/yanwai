@@ -28,6 +28,8 @@ if __name__ == "__main__":
     p.add_argument("--synth-v7", action="store_true")
     p.add_argument("--synth-v8", action="store_true")
     p.add_argument("--synth-v9", action="store_true")
+    p.add_argument("--synth-v10", action="store_true")
+    p.add_argument("--clean-view-kd", action="store_true")
     p.add_argument("--py-aux-weight", type=float, default=0.25)
     p.add_argument("--teachers", nargs="*", default=None)
     p.add_argument("--teacher-weights", nargs="*", type=float, default=None)

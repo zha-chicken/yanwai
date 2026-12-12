@@ -226,6 +226,7 @@ class PhoneticSequenceEncoder(nn.Module):
         n_heads: int = 4,
         dropout: float = 0.15,
         extra_fuzzy: bool = False,
+        extra_fuzzy_v11: bool = False,
     ):
         super().__init__()
         self.d_model = d_model
@@ -240,8 +241,14 @@ class PhoneticSequenceEncoder(nn.Module):
         for a, b in fuzzy_pairs:
             ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
             f_init[ia], f_init[ib] = ib, ia
+        if extra_fuzzy_v11:
+            # Map retroflex `r` -> `l` cleanly without overwriting symmetric `n <-> l`
+            f_init[INITIAL_TO_ID["r"]] = INITIAL_TO_ID["l"]
         f_fin = list(range(NUM_FINALS))
-        for a, b in (("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")):
+        fin_pairs = [("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")]
+        if extra_fuzzy_v11:
+            fin_pairs.append(("u", "v"))
+        for a, b in fin_pairs:
             fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
             f_fin[fa], f_fin[fb] = fb, fa
         self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=torch.long))
@@ -371,6 +378,9 @@ class GeminiToneNet(nn.Module):
         # v10: v9 + Multi-Aspect 4-Head Reply Pooling & 4-Head Reply-Guided Context Cross-Attention
         #      (prevents single-head pooling collapse on concessive/faux-empathy pivots & long threads)
         #      + expanded Mandarin fuzzy-initial invariance (`f<->h`).
+        # v11: v10 + Context-Gated FiLM Modulation (`ctx_film_trunk/gamma/beta`, zero-init identity
+        #      residual from `[c_mean, c_cross]` multiplicatively gating reply pragmatics while keeping
+        #      `surf_proj` strictly reply-pure; 100% ONNX/WASM/MPS safe) + `r->l` & `u<->v` fuzzy phonology.
         in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
@@ -382,6 +392,7 @@ class GeminiToneNet(nn.Module):
         self.reply_pure_surf = self.feature_version >= 8
         self.has_dual_phonetic = self.feature_version >= 9
         self.has_multi_aspect_pool = self.feature_version >= 10
+        self.has_ctx_film = self.feature_version >= 11
 
         if self.has_phonetic:
             self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
@@ -407,6 +418,7 @@ class GeminiToneNet(nn.Module):
                 n_heads=4,
                 dropout=min(dropout, 0.2),
                 extra_fuzzy=self.feature_version >= 10,
+                extra_fuzzy_v11=self.feature_version >= 11,
             )
             self.py_to_surf = nn.Sequential(
                 nn.Linear(512, head_dim),
@@ -450,6 +462,19 @@ class GeminiToneNet(nn.Module):
                 )
                 self.cross_q = nn.Linear(h, 256)
                 self.cross_k = nn.Linear(h, 256)
+            if self.has_ctx_film:
+                self.ctx_film_trunk = nn.Sequential(
+                    nn.Linear(h * 2, 256),
+                    nn.LayerNorm(256),
+                    nn.GELU(),
+                    nn.Dropout(dropout),
+                )
+                self.ctx_film_gamma = nn.Linear(256, h)
+                self.ctx_film_beta = nn.Linear(256, h)
+                nn.init.zeros_(self.ctx_film_gamma.weight)
+                nn.init.zeros_(self.ctx_film_gamma.bias)
+                nn.init.zeros_(self.ctx_film_beta.weight)
+                nn.init.zeros_(self.ctx_film_beta.bias)
 
         self.feat_norm = nn.LayerNorm(in_dim)
 
@@ -647,11 +672,18 @@ class GeminiToneNet(nn.Module):
                 c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
 
             c_max = _max(c_mask) * hc
-            prod = (r_attn * c_cross) * hc
-            signed_diff = (r_attn - c_cross) * hc
+            if self.has_ctx_film:
+                film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
+                gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
+                beta = 0.5 * torch.tanh(self.ctx_film_beta(film_h)) * hc
+                r_ctx = r_attn * gamma + beta
+            else:
+                r_ctx = r_attn
+            prod = (r_ctx * c_cross) * hc
+            signed_diff = (r_ctx - c_cross) * hc
             abs_diff = signed_diff.abs()
             feats = torch.cat(
-                [cls_vec, r_mean, r_attn, r_max, c_mean, c_cross, c_max, prod, signed_diff, abs_diff, hc],
+                [cls_vec, r_mean, r_ctx, r_max, c_mean, c_cross, c_max, prod, signed_diff, abs_diff, hc],
                 dim=-1,
             )
             base = self.feat_norm(feats)

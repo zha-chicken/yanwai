@@ -170,10 +170,13 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 3. **儿童手表高频场景：亲昵逗趣昵称 vs 恶意贬损（`H4` vs `H3` 机制）**：端侧 `v9-tiny` 能精准抓住恶意辱骂（`"你个笨蛋，这么简单都不会"` `0.795`），但把日常亲昵逗趣（`"你这个小笨蛋，又把橡皮弄丢了"` `0.854`）也误拦；需在 `surface_hostile` + 情绪头中精细区分「亲昵爱称/善意调侃（小笨蛋/小迷糊/小傻瓜）」与「恶意羞辱贬低」。
 4. **开放域隐性网暴与 `SCCD` / `COLD test` 进一步拉升**：深化微博/社交无脏话隐性讥讽与反偏见中性讨论的边界。
 
-### `yanwai-v10` 架构与训练规划
-- [ ] **`feature_version=11` Context-Gated FiLM Modulation（语境条件调制门）**：在 4 头多视角跨注意力之上，新增极轻量 `ctx -> (gamma, beta)` FiLM 乘性门控调制回复表征（约 `+0.5M` 参数，纯 ONNX/WASM/MPS 安全算子），从结构上防止单句词面先验压倒明显善意的上下文（如 `"笑着说 / 先征求同意"`）。
-- [ ] **零泄漏 `zhtone/yanwai_v10_synth.py`（Modules W1–W4）**：严格经 `scripts/audit_v6_leakage.py --synth-v10` 审计 `0/0` 重叠（对比全部自然测试集、`SCCD`、`ToxiCloakCN`、`COLD test` 及全部用户留出测试脚本）。
-- [ ] **蒸馏配比优化（`0.40 RoBERTa + 0.60 MacBERT` + `ev_rep=12` + 零掉点逐通道 INT8）**：让 12L `v10-lite` 继承 24L `MacBERT-Large` 的 `0/22` `Suite H` 零误报定力与 `B1/B4/I5` 零误杀，同时 `v10-tiny` 继续保持 `~15 MB` 纯本地 WASM/儿童手表端侧部署。
+### `yanwai-v10` 架构与训练规划（Code Ready & Locally Verified `2026-12-12`，待 GPU 开训）
+- [x] **`feature_version=11` Context-Gated FiLM Modulation（语境条件调制门）**：在 4 头多视角跨注意力之上，新增零初始化残差 `ctx_film_trunk/gamma/beta`（`[c_mean, c_cross] -> gamma = 1 + 0.5*tanh(...) * hc, beta = 0.5*tanh(...) * hc`，纯 `Linear/LayerNorm/GELU/Tanh/Mul/Add` 100% ONNX/WASM/MPS 安全），从结构上让善意上下文对回复词面先验进行乘性门控（同时保持 `surf_proj` 严格 reply-pure）；并扩展普通话模糊音不变性（`r -> l` 与 `u <-> v`）。本地实测 `GeminiToneNet ↔ HF YanwaiForPragmatics` `strict=True` 误差 `5.81e-7`，Apple MPS vs CPU 误差 `1.94e-7`。
+- [x] **零泄漏 `zhtone/yanwai_v10_synth.py`（Modules W1–W5，240 条全新成对样本）**：严格覆盖 `C1`（轻蔑预设失败反问 vs 协同复核）、`B1/B4/I5`（过来人自我暴露式真诚关心 & 笑着真诚自嘲 vs 道德绑架）、`H4 vs H3`（儿童手表亲昵爱称/善意调侃 vs 恶意辱骂排挤）、`COLD/SCCD`（开放域反偏见中性讨论 vs 无脏话隐性刻板印象/网暴）与创意拆字/谐音/Emoji 对抗对照；经 `scripts/audit_v6_leakage.py --synth-v10` 验证对全部 7 自然测试集、`SCCD (38,999)`、`ToxiCloakCN` 未见切片、`COLD test (5,323)` 及 `v8/v9` 压力测试集均为 **`0/0` 重叠**。
+- [x] **Clean-to-Cloaked Cross-View KD + 3-Teacher TAKD（教师助教多级蒸馏）**：
+  - **Clean-to-Cloaked 跨视角蒸馏（`7,591` 条 3 档梯度同音扰动视图）**：24L/3-Teacher 教师在未扰动原文上计算无噪软标签，学生在重度同音伪装输入上对齐教师原文概率分布（零额外标注、零泄漏、零推理耗时），同步开启自然语料无标注反讽 KD 迁移。
+  - **3-Teacher TAKD（`0.30 RoBERTa-Large + 0.40 MacBERT-Large + 0.30 v10-lite`）**：先用 `0.40/0.60`（偏重 `MacBERT-Large` 零误报优势）+ `ev_rep=12` 蒸馏 12L 旗舰 `yanwai-v10-lite`，再将 `v10-lite` 纳入教师助教集成桥接 25× 容量鸿沟蒸馏 `v10-mini` 与 6-epoch 端侧手表版 `v10-tiny`（`~15.3 MB` 逐通道 INT8 WASM），并内置 `transformers 4.x/5.x` 词表自动兼容与一键 `scripts/run_v10_autodl.sh` 全自动训练+评测流水线。
+- [ ] **AutoDL RTX PRO 6000D 全 5 档训练、零掉点逐通道 INT8 导出与全基准发布**。
 
 ---
 

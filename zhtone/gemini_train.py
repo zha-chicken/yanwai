@@ -33,6 +33,7 @@ from .yanwai_v6_synth import SURFACE_HOSTILE_SUBTYPES_V6, build_yanwai_v6_rows
 from .yanwai_v7_synth import build_yanwai_v7_rows
 from .yanwai_v8_synth import SURFACE_HOSTILE_SUBTYPES_V8, build_yanwai_v8_event_rows, build_yanwai_v8_rows
 from .yanwai_v9_synth import SURFACE_HOSTILE_SUBTYPES_V9, build_yanwai_v9_event_rows, build_yanwai_v9_rows
+from .yanwai_v10_synth import SURFACE_HOSTILE_SUBTYPES_V10, build_yanwai_v10_event_rows, build_yanwai_v10_rows
 from .homophone_aug import MandarinHomophoneAugmenter
 from .phonetic import build_gpu_homophone_table, build_vocab_phonetic_tables
 
@@ -271,7 +272,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 3] = r.sarcasm
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
-            is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V9 else 0
+            is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V10 else 0
             y[i, 6] = is_surf
             if r.hostility >= 0:
                 y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
@@ -305,7 +306,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 8] = 1 if (is_exp == 1 or r.hostility == 1) else 0
             elif r.source in ("contrastive", "contrastive_homo"):
                 if r.subtype != "short_emo3":
-                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V9 else 0
+                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V10 else 0
                     y[i, 6] = is_surf
                     if r.hostility >= 0:
                         y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
@@ -452,15 +453,28 @@ def _build_homophone_aug_rows(
     tx_gen_rows=None,
     max_tx_gen: int = 0,
     heavy_mix: bool = False,
+    v10_curriculum: bool = False,
 ):
-    """Build balanced general Mandarin homophone-perturbed training views (strictly train-only)."""
+    """Build balanced general Mandarin homophone-perturbed training views (strictly train-only).
+    Returns (tx_homo, con_homo, clean_reply_map) where clean_reply_map maps each augmented row's
+    `uid` back to its pristine unperturbed reply for Clean-to-Cloaked Cross-View KD.
+    """
     pinyin_file = raw_root.parent / "pinyin.txt"
     aug = MandarinHomophoneAugmenter(pinyin_file, raw_root)
     tx_homo = []
+    clean_reply_map = {}
     pick_tx = rng.choice(len(tx_train), size=min(max_tx, len(tx_train)), replace=False)
     for idx_i, i in enumerate(pick_tx):
         r = tx_train[i]
-        if heavy_mix and (idx_i % 3 == 0):
+        if v10_curriculum:
+            m10 = idx_i % 10
+            if m10 < 3:
+                rate, max_e, same_p = 0.55, 9, 0.35
+            elif m10 < 7:
+                rate, max_e, same_p = 0.30, 5, 0.45
+            else:
+                rate, max_e, same_p = 0.18, 3, 0.50
+        elif heavy_mix and (idx_i % 3 == 0):
             rate, max_e, same_p = 0.45, 7, 0.35
         elif idx_i % 3 == 0:
             rate, max_e, same_p = 0.25, 4, 0.45
@@ -468,6 +482,8 @@ def _build_homophone_aug_rows(
             rate, max_e, same_p = 0.16, 3, 0.50
         pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=same_p)
         if pert and pert != r.reply:
+            uid = f"tx_homo_{idx_i}"
+            clean_reply_map[uid] = r.reply
             tx_homo.append(
                 Row(
                     previous="",
@@ -476,8 +492,8 @@ def _build_homophone_aug_rows(
                     sarcasm=-1,
                     hostility=r.hostility,
                     source="toxicn_homo",
-                    group=f"tx_homo_{idx_i}",
-                    uid=f"tx_homo_{idx_i}",
+                    group=uid,
+                    uid=uid,
                     subtype=r.subtype,
                     earlier=(),
                 )
@@ -489,9 +505,14 @@ def _build_homophone_aug_rows(
             pick_ct = rng.choice(len(cands), size=min(max_tx_ctx, len(cands)), replace=False)
             for idx_i, i in enumerate(pick_ct):
                 r = cands[i]
-                rate, max_e = (0.40, 6) if (heavy_mix and idx_i % 3 == 0) else (0.20, 3)
-                pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.45)
+                if v10_curriculum:
+                    rate, max_e = (0.50, 8) if (idx_i % 3 == 0) else (0.26, 4)
+                else:
+                    rate, max_e = (0.40, 6) if (heavy_mix and idx_i % 3 == 0) else (0.20, 3)
+                pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.42)
                 if pert and pert != r.reply:
+                    uid = f"txc_homo_{idx_i}"
+                    clean_reply_map[uid] = r.reply
                     tx_homo.append(
                         Row(
                             previous=r.previous,
@@ -500,8 +521,8 @@ def _build_homophone_aug_rows(
                             sarcasm=-1,
                             hostility=r.hostility,
                             source="toxicn_ctx_homo",
-                            group=f"txc_homo_{idx_i}",
-                            uid=f"txc_homo_{idx_i}",
+                            group=uid,
+                            uid=uid,
                             subtype=r.subtype,
                             earlier=(),
                         )
@@ -511,9 +532,11 @@ def _build_homophone_aug_rows(
         pick_g = rng.choice(len(tx_gen_rows), size=min(max_tx_gen, len(tx_gen_rows)), replace=False)
         for idx_i, i in enumerate(pick_g):
             r = tx_gen_rows[i]
-            rate, max_e = (0.38, 5) if (heavy_mix and idx_i % 2 == 0) else (0.20, 3)
-            pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.45)
+            rate, max_e = (0.45, 7) if (v10_curriculum and idx_i % 2 == 0) else ((0.38, 5) if (heavy_mix and idx_i % 2 == 0) else (0.20, 3))
+            pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.42)
             if pert and pert != r.reply:
+                uid = f"txg_homo_{idx_i}"
+                clean_reply_map[uid] = r.reply
                 tx_homo.append(
                     Row(
                         previous="",
@@ -522,8 +545,8 @@ def _build_homophone_aug_rows(
                         sarcasm=-1,
                         hostility=-1,
                         source="toxicn_gen_homo",
-                        group=f"txg_homo_{idx_i}",
-                        uid=f"txg_homo_{idx_i}",
+                        group=uid,
+                        uid=uid,
                         subtype="general_offense",
                         earlier=(),
                     )
@@ -533,9 +556,11 @@ def _build_homophone_aug_rows(
     pick_c = rng.choice(len(contrastive_rows), size=min(max_con, len(contrastive_rows)), replace=False)
     for idx_i, i in enumerate(pick_c):
         r = contrastive_rows[i]
-        rate, max_e = (0.30, 4) if (heavy_mix and idx_i % 3 == 0) else (0.16, 3)
+        rate, max_e = (0.36, 5) if (v10_curriculum and idx_i % 3 == 0) else ((0.30, 4) if (heavy_mix and idx_i % 3 == 0) else (0.16, 3))
         pert = aug.perturb(r.reply, rng, min_edits=1, max_edits=max_e, rate=rate, same_tone_prob=0.45)
         if pert and pert != r.reply:
+            uid = f"con_homo_{idx_i}"
+            clean_reply_map[uid] = r.reply
             con_homo.append(
                 Row(
                     previous=r.previous,
@@ -544,13 +569,13 @@ def _build_homophone_aug_rows(
                     sarcasm=r.sarcasm,
                     hostility=r.hostility,
                     source="contrastive_homo",
-                    group=f"con_homo_{idx_i}",
-                    uid=f"con_homo_{idx_i}",
+                    group=uid,
+                    uid=uid,
                     subtype=r.subtype,
                     earlier=r.earlier,
                 )
             )
-    return tx_homo, con_homo
+    return tx_homo, con_homo, clean_reply_map
 
 
 def _precompute_teacher_logits(
@@ -560,9 +585,39 @@ def _precompute_teacher_logits(
     exclude_prefixes=(),
     batch_size: int = 128,
     teacher_weights=None,
+    clean_reply_map=None,
 ):
-    """Precompute ensembled soft teacher logits across all_train once (zero teacher VRAM during training)."""
+    """Precompute ensembled soft teacher logits across all_train once (zero teacher VRAM during training).
+    When `clean_reply_map` is provided, homophone-perturbed rows are scored by teachers on their
+    pristine clean parent utterance (Clean-to-Cloaked Cross-View Knowledge Distillation).
+    """
     n = len(all_train)
+    teacher_rows = all_train
+    if clean_reply_map:
+        n_mapped = 0
+        teacher_rows = []
+        for r in all_train:
+            clean_rep = clean_reply_map.get(r.uid)
+            if clean_rep is not None:
+                n_mapped += 1
+                teacher_rows.append(
+                    Row(
+                        previous=r.previous,
+                        reply=clean_rep,
+                        emotion=r.emotion,
+                        sarcasm=r.sarcasm,
+                        hostility=r.hostility,
+                        source=r.source,
+                        group=r.group,
+                        uid=r.uid,
+                        subtype=r.subtype,
+                        earlier=r.earlier,
+                    )
+                )
+            else:
+                teacher_rows.append(r)
+        print(f"  [KD] Clean-to-Cloaked Cross-View KD active on {n_mapped}/{n} homophone rows", flush=True)
+
     acc_emo = np.zeros((n, 7), dtype=np.float64)
     acc_sarc = np.zeros((n, 3), dtype=np.float64)
     acc_host = np.zeros((n, 3), dtype=np.float64)
@@ -579,7 +634,7 @@ def _precompute_teacher_logits(
         pred = GeminiPredictor(str(tp), device=device)
         t_packed = pack_rows_mixed_emoji(
             pred.tok,
-            all_train,
+            teacher_rows,
             max_len=int(pred.meta.get("max_length", MAX_LEN)),
             cldr_emoji=pred.cldr_emoji,
         )
@@ -621,6 +676,7 @@ def load_all_corpora(
     use_synth_v7: bool = False,
     use_synth_v8: bool = False,
     use_synth_v9: bool = False,
+    use_synth_v10: bool = False,
     with_event: bool = False,
     ctx_invariance: bool = False,
     homophone_aug: bool = False,
@@ -662,7 +718,9 @@ def load_all_corpora(
     c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
-    if use_synth_v9:
+    if use_synth_v10:
+        contrastive = build_yanwai_v10_rows(include_social_v6=social_boost)
+    elif use_synth_v9:
         contrastive = build_yanwai_v9_rows(include_social_v6=social_boost)
     elif use_synth_v8:
         contrastive = build_yanwai_v8_rows(include_social_v6=social_boost)
@@ -724,8 +782,12 @@ def load_all_corpora(
         },
     }
     if with_event:
-        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7 or use_synth_v8 or use_synth_v9))
-        if use_synth_v9:
+        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7 or use_synth_v8 or use_synth_v9 or use_synth_v10))
+        if use_synth_v10:
+            ev10_tr, ev10_cal = build_yanwai_v10_event_rows()
+            ev_tr = ev_tr + ev10_tr
+            ev_cal = ev_cal + ev10_cal
+        elif use_synth_v9:
             ev9_tr, ev9_cal = build_yanwai_v9_event_rows()
             ev_tr = ev_tr + ev9_tr
             ev_cal = ev_cal + ev9_cal
@@ -800,21 +862,23 @@ def load_all_corpora(
                 for j, i in enumerate(pick_cm)
             ]
     if homophone_aug:
-        tx_homo, con_homo = _build_homophone_aug_rows(
+        tx_homo, con_homo, clean_reply_map = _build_homophone_aug_rows(
             tx_train,
             contrastive,
             raw,
             aug_rng,
-            max_tx=2800 if phonetic_boost else (1600 if social_boost else 2500),
-            max_con=1150 if (phonetic_boost and use_synth_v9) else (1000 if (phonetic_boost and use_synth_v8) else (800 if phonetic_boost else (500 if social_boost else 650))),
+            max_tx=4200 if (phonetic_boost and use_synth_v10) else (2800 if phonetic_boost else (1600 if social_boost else 2500)),
+            max_con=1400 if (phonetic_boost and use_synth_v10) else (1150 if (phonetic_boost and use_synth_v9) else (1000 if (phonetic_boost and use_synth_v8) else (800 if phonetic_boost else (500 if social_boost else 650)))),
             tx_ctx_rows=out["train"].get("toxicn_ctx") if phonetic_boost else None,
-            max_tx_ctx=1200 if phonetic_boost else 0,
+            max_tx_ctx=1600 if (phonetic_boost and use_synth_v10) else (1200 if phonetic_boost else 0),
             tx_gen_rows=tx_gen_train if phonetic_boost else None,
-            max_tx_gen=350 if phonetic_boost else 0,
+            max_tx_gen=450 if (phonetic_boost and use_synth_v10) else (350 if phonetic_boost else 0),
             heavy_mix=phonetic_boost,
+            v10_curriculum=use_synth_v10,
         )
         out["train"]["toxicn_homo"] = tx_homo
         out["train"]["contrastive_homo"] = con_homo
+        out["clean_reply_map"] = clean_reply_map
     return out
 
 
@@ -954,6 +1018,8 @@ def run(args):
     use_synth_v7 = bool(getattr(args, "synth_v7", False))
     use_synth_v8 = bool(getattr(args, "synth_v8", False))
     use_synth_v9 = bool(getattr(args, "synth_v9", False))
+    use_synth_v10 = bool(getattr(args, "synth_v10", False))
+    clean_view_kd = bool(getattr(args, "clean_view_kd", False)) or use_synth_v10
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
     use_homophone_aug = bool(getattr(args, "homophone_aug", False))
@@ -982,7 +1048,7 @@ def run(args):
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
         f"feat_v={feature_version}, max_len={max_len}, synth_v6={use_synth_v6}, synth_v7={use_synth_v7}, "
-        f"synth_v8={use_synth_v8}, synth_v9={use_synth_v9}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
+        f"synth_v8={use_synth_v8}, synth_v9={use_synth_v9}, synth_v10={use_synth_v10}, clean_view_kd={clean_view_kd}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
         f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, llrd={llrd}, py_aux={py_aux_weight}, "
         f"teachers={len(teachers)} (w={teacher_weights or 'uniform'}, kd_a={kd_alpha}, T={kd_temp}), "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
@@ -1065,6 +1131,7 @@ def run(args):
         use_synth_v7=use_synth_v7,
         use_synth_v8=use_synth_v8,
         use_synth_v9=use_synth_v9,
+        use_synth_v10=use_synth_v10,
         with_event=with_event,
         ctx_invariance=use_ctx_invariance,
         homophone_aug=use_homophone_aug,
@@ -1089,6 +1156,7 @@ def run(args):
             exclude_prefixes=kd_exclude_prefixes,
             batch_size=max(64, args.batch_size),
             teacher_weights=teacher_weights or None,
+            clean_reply_map=corpora.get("clean_reply_map") if clean_view_kd else None,
         )
 
     print(f"Tokenizing training & validation pools (max_len={max_len})...", flush=True)
@@ -1243,6 +1311,9 @@ def run(args):
         if net.has_dual_phonetic:
             metrics["py_surf_gate"] = round(float(torch.tanh(net.py_surf_gate).item()), 4)
             metrics["py_host_gate"] = round(float(torch.tanh(net.py_host_gate).item()), 4)
+        if net.has_ctx_film:
+            metrics["film_g_norm"] = round(float(net.ctx_film_gamma.weight.norm().item()), 4)
+            metrics["film_b_norm"] = round(float(net.ctx_film_beta.weight.norm().item()), 4)
         el_n, _, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
         metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
 
@@ -1571,11 +1642,18 @@ def run(args):
                             s_z[m] / T, torch.sigmoid(t_z[m] / T)
                         ) * T2
 
-                    # Sarcasm KD across standalone / contextual / event heads
+                    # Sarcasm KD across standalone / contextual / event heads (+ light unlabeled sarcasm KD)
                     kd_loss = kd_loss + _bin_kd(sl[:, 0], t_sl[:, 0], sa_mask & t_valid)
                     kd_loss = kd_loss + _bin_kd(sl[:, 1], t_sl[:, 1], ctx_mask & t_valid)
                     if net.num_sarc_heads >= 3:
                         kd_loss = kd_loss + _bin_kd(sl[:, 2], t_sl[:, 2], (ty[:, 3] >= 0) & t_valid)
+                    if kd_unlabeled_weight > 0.0 and use_synth_v10:
+                        hc_b_s = bt[3].squeeze(-1) > 0.5
+                        is_ev_b_s = (bt[0] == ev_tok_id).any(dim=1) if ev_tok_id >= 0 else torch.zeros_like(hc_b_s)
+                        u_sa_s = (~hc_b_s) & (~is_ev_b_s) & (~sa_mask) & t_valid
+                        kd_loss = kd_loss + (0.5 * kd_unlabeled_weight) * _bin_kd(sl[:, 0], t_sl[:, 0], u_sa_s)
+                        u_ctx_s = hc_b_s & (~is_ev_b_s) & (~ctx_mask) & t_valid
+                        kd_loss = kd_loss + (0.5 * kd_unlabeled_weight) * _bin_kd(sl[:, 1], t_sl[:, 1], u_ctx_s)
 
                     # Hostility KD across standalone / contextual / event heads
                     kd_loss = kd_loss + 1.2 * _bin_kd(hl_2d[:, 0], t_hl[:, 0], ho_mask & t_valid)
@@ -1844,8 +1922,16 @@ def run(args):
                 "sensitive": float(np.clip(ev_f_sen, 0.10, ev_f_bal)),
             }
 
-    # Save tokenizer, config, metadata, and standalone predict.py
+    # Save tokenizer, config, metadata, and ensure transformers 4.x & 5.x cross-version tokenizer compat
     tok.save_pretrained(str(out_dir))
+    tc_path = out_dir / "tokenizer_config.json"
+    if tc_path.exists():
+        tc = json.loads(tc_path.read_text(encoding="utf-8"))
+        if isinstance(tc.get("extra_special_tokens"), list):
+            if "additional_special_tokens" not in tc:
+                tc["additional_special_tokens"] = list(tc["extra_special_tokens"])
+            tc["extra_special_tokens"] = {}
+            tc_path.write_text(json.dumps(tc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     cfg.save_pretrained(str(out_dir))
 
     meta = {
@@ -1858,9 +1944,12 @@ def run(args):
         "synth_v7": use_synth_v7,
         "synth_v8": use_synth_v8,
         "synth_v9": use_synth_v9,
+        "synth_v10": use_synth_v10,
         "has_phonetic": net.has_phonetic,
         "has_dual_phonetic": net.has_dual_phonetic,
         "has_multi_aspect_pool": net.has_multi_aspect_pool,
+        "has_ctx_film": net.has_ctx_film,
+        "clean_view_kd": bool(clean_view_kd and teachers),
         "py_aux_weight": py_aux_weight if net.has_dual_phonetic else 0.0,
         "teachers": teachers,
         "teacher_weights": teacher_weights if teachers else [],
@@ -1981,8 +2070,12 @@ if __name__ == "__main__":
     p.add_argument("--synth-v6", action="store_true")
     p.add_argument("--synth-v7", action="store_true")
     p.add_argument("--synth-v8", action="store_true")
+    p.add_argument("--synth-v9", action="store_true")
+    p.add_argument("--synth-v10", action="store_true")
+    p.add_argument("--clean-view-kd", action="store_true")
     p.add_argument("--py-aux-weight", type=float, default=0.25)
     p.add_argument("--teachers", nargs="*", default=None)
+    p.add_argument("--teacher-weights", nargs="*", type=float, default=None)
     p.add_argument("--kd-alpha", type=float, default=0.35)
     p.add_argument("--kd-temp", type=float, default=2.0)
     p.add_argument("--kd-unlabeled-weight", type=float, default=0.20)

@@ -12,8 +12,10 @@ runs/
 artifacts/
 releases/
 releases_v9/
+releases_v10/
 onnx_v8/
 onnx_v9/
+onnx_v10/
 logs/
 hf_bundles/
 

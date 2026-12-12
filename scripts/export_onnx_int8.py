@@ -1,4 +1,4 @@
-"""Export any Yanwai (fv=5..10) checkpoint to FP32 & INT8 ONNX and benchmark edge CPU latency.
+"""Export any Yanwai (fv=5..11) checkpoint to FP32 & INT8 ONNX and benchmark edge CPU latency.
 
 Useful for Xiaotiancai smartwatch / mobile / ultra-low-cost CPU deployment benchmarks.
 """
@@ -34,7 +34,9 @@ def main():
     ap.add_argument("--opset", type=int, default=17)
     ap.add_argument("--bench-iters", type=int, default=50)
     ap.add_argument("--per-channel", action="store_true", default=True, help="Per-channel QUInt8 quantization (default: True)")
-    ap.add_argument("--fp32-heads", action="store_true", help="Keep non-BERT task/cross-attention heads in FP32")
+    ap.add_argument("--fp32-heads", action="store_true", help="Keep non-BERT task/cross-attention/FiLM heads in FP32")
+    ap.add_argument("--fp32-layers", nargs="*", type=int, default=None, help="Keep specific BERT layer indices in FP32 (e.g. 3 for 4L RBT4)")
+    ap.add_argument("--fp32-ffn-out", action="store_true", help="Keep BERT FFN output dense projections in FP32 for ultra-low outlier drift")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
@@ -88,15 +90,25 @@ def main():
         print("onnxruntime not installed; skipping INT8 quantization & runtime benchmark.")
         return
 
-    print(f"Quantizing dynamic INT8 -> {int8_path} (per_channel={args.per_channel}, fp32_heads={args.fp32_heads}) ...", flush=True)
+    print(
+        f"Quantizing dynamic INT8 -> {int8_path} (per_channel={args.per_channel}, "
+        f"fp32_heads={args.fp32_heads}, fp32_layers={args.fp32_layers}, fp32_ffn_out={args.fp32_ffn_out}) ...",
+        flush=True,
+    )
     nodes_to_exclude = []
-    if args.fp32_heads:
+    if args.fp32_heads or args.fp32_layers or args.fp32_ffn_out:
         import onnx
         _m = onnx.load(str(fp32_path), load_external_data=False)
-        nodes_to_exclude = [
-            n.name for n in _m.graph.node
-            if n.op_type in ("MatMul", "Gemm") and "/bert/" not in n.name
-        ]
+        layer_tags = [f"/layer.{li}/" for li in (args.fp32_layers or [])]
+        for n in _m.graph.node:
+            if n.op_type not in ("MatMul", "Gemm"):
+                continue
+            if args.fp32_heads and "/bert/" not in n.name:
+                nodes_to_exclude.append(n.name)
+            elif layer_tags and any(tag in n.name for tag in layer_tags):
+                nodes_to_exclude.append(n.name)
+            elif args.fp32_ffn_out and "/output/dense/" in n.name and "/attention/" not in n.name:
+                nodes_to_exclude.append(n.name)
     # Exclude Conv (tiny phonetic CNN) to avoid ConvInteger issues on ARM/edge EPs while quantizing MatMul/Gemm/Gather
     try:
         quantize_dynamic(

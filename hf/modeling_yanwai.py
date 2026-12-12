@@ -162,7 +162,7 @@ class YanwaiOutput(ModelOutput):
 class PhoneticSequenceEncoder(nn.Module):
     """Lightweight dual-stream Mandarin syllable sequence encoder (v8 / feature_version=9)."""
 
-    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.0, extra_fuzzy: bool = False):
+    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.0, extra_fuzzy: bool = False, extra_fuzzy_v11: bool = False):
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
@@ -175,8 +175,13 @@ class PhoneticSequenceEncoder(nn.Module):
         for a, b in fuzzy_pairs:
             ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
             f_init[ia], f_init[ib] = ib, ia
+        if extra_fuzzy_v11:
+            f_init[INITIAL_TO_ID["r"]] = INITIAL_TO_ID["l"]
         f_fin = list(range(NUM_FINALS))
-        for a, b in (("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")):
+        fin_pairs = [("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")]
+        if extra_fuzzy_v11:
+            fin_pairs.append(("u", "v"))
+        for a, b in fin_pairs:
             fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
             f_fin[fa], f_fin[fb] = fb, fa
         self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=torch.long))
@@ -268,6 +273,7 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.reply_pure_surf = self.feature_version >= 8
         self.has_dual_phonetic = self.feature_version >= 9
         self.has_multi_aspect_pool = self.feature_version >= 10
+        self.has_ctx_film = self.feature_version >= 11
 
         if self.has_phonetic:
             self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
@@ -283,7 +289,9 @@ class YanwaiForPragmatics(PreTrainedModel):
 
         if self.has_dual_phonetic:
             self.py_seq_encoder = PhoneticSequenceEncoder(
-                d_in=144, d_model=256, n_heads=4, dropout=dropout, extra_fuzzy=self.feature_version >= 10
+                d_in=144, d_model=256, n_heads=4, dropout=dropout,
+                extra_fuzzy=self.feature_version >= 10,
+                extra_fuzzy_v11=self.feature_version >= 11,
             )
             self.py_to_surf = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
             self.py_to_host = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
@@ -309,6 +317,10 @@ class YanwaiForPragmatics(PreTrainedModel):
                 self.r_attn_proj = nn.Sequential(nn.Linear(h, 256), nn.Tanh(), nn.Linear(256, 1))
                 self.cross_q = nn.Linear(h, 256)
                 self.cross_k = nn.Linear(h, 256)
+            if self.has_ctx_film:
+                self.ctx_film_trunk = nn.Sequential(nn.Linear(h * 2, 256), nn.LayerNorm(256), nn.GELU(), nn.Dropout(dropout))
+                self.ctx_film_gamma = nn.Linear(256, h)
+                self.ctx_film_beta = nn.Linear(256, h)
 
         self.feat_norm = nn.LayerNorm(in_dim)
         num_labels = len(config.labels)
@@ -443,10 +455,17 @@ class YanwaiForPragmatics(PreTrainedModel):
             c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
 
         c_max = _max(c_mask) * hc
-        prod = (r_attn * c_cross) * hc
-        signed_diff = (r_attn - c_cross) * hc
+        if self.has_ctx_film:
+            film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
+            gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
+            beta = 0.5 * torch.tanh(self.ctx_film_beta(film_h)) * hc
+            r_ctx = r_attn * gamma + beta
+        else:
+            r_ctx = r_attn
+        prod = (r_ctx * c_cross) * hc
+        signed_diff = (r_ctx - c_cross) * hc
         abs_diff = signed_diff.abs()
-        base = self.feat_norm(torch.cat([cls_vec, r_mean, r_attn, r_max, c_mean, c_cross, c_max, prod, signed_diff, abs_diff, hc], dim=-1))
+        base = self.feat_norm(torch.cat([cls_vec, r_mean, r_ctx, r_max, c_mean, c_cross, c_max, prod, signed_diff, abs_diff, hc], dim=-1))
 
         att_h = self.att_proj(base)
         sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
