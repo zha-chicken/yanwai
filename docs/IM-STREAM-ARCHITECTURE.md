@@ -196,3 +196,27 @@ $$A_{u \to v} = \frac{H_{u \to v} - H_{v \to u}}{H_{u \to v} + H_{v \to u} + \ep
    - 补齐 `Everyday Benign Events` 负样本池（客观纠错、安慰、自嘲、好友互损、真心关心）+ 个人日常非脏话人身攻击/咒骂 + 校园同伴排挤语境对照。
 5. **（`v7` 远期）原生关系槽编码**：
    - 在编码器中引入结构化关系 token（如 `[REL_CLOSE_FRIEND]`、`[REL_FRICTION]`、`[REL_STRANGER]`），使 Long-Term 画像不仅参与外层决策，也能直接指导底层语用消歧。
+
+---
+
+## 6. v2 实战升级（`2026-12-12`，面向 `yanwai-v10` 纯端侧与真实群聊接入）
+
+基于已发布的 **`15.33 MB` `yanwai-v10-tiny`**（`1.2–4.9 ms` INT8 ONNX）与真实高压力多人小组群聊的流式压测，`zhtone/stream_engine.py`（v2）与新增的 **`zhtone/onnx_predictor.py`** 补齐了真实 IM / 儿童手表落地中最关键的 6 项工程能力（依旧坚持**零敏感词正则规则、零原始聊天上传**）：
+
+1. **零 PyTorch 纯端侧 ONNX Runtime 推理器（`zhtone/onnx_predictor.py`）**：
+   - 仅依赖 `onnxruntime` + `numpy`，内置纯 Python BERT 中文 WordPiece 分词器（经核验与 `HuggingFace AutoTokenizer` **100% token ID 一致**）、开源 Unicode CLDR Emoji 线性化与 Platt 温度校准，与 `GeminiPredictor` 保持 1:1 API 兼容，可直接驱动 `YanwaiStreamEngine` 运行 `15.33 MB` `yanwai-v10-tiny` 与 `124.4 MB` `yanwai-v10-lite`。
+2. **实名 / 群昵称别名实体对齐（`register_alias`）与第三方拉拢孤立检测（`COALITION_EXCLUSION`）**：
+   - 将成员的群昵称与真名映射到统一实体 ID；当说话人在群里向旁观者 `B` 发话同时点名指责/提议孤立 `C`（如「`B` 咱们别等了，我对 `C` 真是火大了，直接把他踢出分工吧」）时，自动识别出真正目标为 `C`、`bystander_recruited = B` 并触发 `COALITION_EXCLUSION` 预警。
+3. **纯结构化行为高压信号（零词表正则）**：
+   - **`MENTION_SPAM`**：3 分钟内对同一目标连续 `@` 刷屏 `≥ 3` 次自动累积施压分（避免纯 `@某人` 轰炸绕过语义模型）；
+   - **`KEYBOARD_SMASH` / `ALL_CAPS_PRESSURE`**：纯字符几何/大小写统计检测乱敲键盘发泄与全大写催促爆发。
+4. **同发送者短时连发碎片聚合（Burst Coalescing）与引用/自引用消歧**：
+   - 自动将同一发送者 `≤ 45s` 内连发的碎片短句聚合评分，并按 `burst_id` 归一化计数（防止一句拆 5 条重复计为 5 次攻击）；正确区分**引用他人挑刺**与**自引用重申分工**（不会误把 `target` 设为自己）。
+5. **群聊角色归因：`PERSISTENT_AGGRESSOR` vs `REACTIVE_SPIKE` vs `DEESCALATOR`**：
+   - 持续追踪频道内各成员的衰减**主动施压分**（`outbound_pressure`）与**承受压力分**（`inbound_pressure`）。
+   - **反误杀保护**：若受害成员在长期承受高频刷屏/持续攻击后偶发一次应激爆发（`inbound >= 0.55` 且历史主动敌意极低），引擎将其归类为 **`REACTIVE_SPIKE`（偶发应激爆发）**——手表端输出温柔降温安抚（`COOLDOWN_SUPPORT`：“检测到你刚承受了不少催促，先深呼吸休息 10 秒”），**绝不将其误报为“霸凌者”推送给家长或社区风控**；同时精准识别劝和旁观者为 **`DEESCALATOR`**。
+6. **儿童手表 UI 动作载荷（`guardian_action`）与零原文隐私脱敏摘要（`summarize_channel`）**：
+   - 每条消息返回适配手表小屏的动作建议（`SILENT` / `PASSIVE_TRACK` / `GENTLE_NUDGE` / `COOLDOWN_SUPPORT` / `PROTECT_SHIELD`）；
+   - `summarize_channel(channel_id)` 输出完全不含聊天原文的趋势摘要（时长、峰值风险、高频 `@` 刷屏与拉拢孤立次数、主要施压方/受压方/劝和方），兼顾**未成年人保护与聊天隐私边界**。
+
+> 配合小天才 / 儿童手表社区的合作推进包与多渠道触达模板见 [`docs/XIAOTIANCAI-PARTNERSHIP-KIT.md`](XIAOTIANCAI-PARTNERSHIP-KIT.md)；运行完整 6 场景本地演示可执行 `python3 scripts/demo_im_stream.py --model checkpoints/yanwai-v10-lite`（或加 `--onnx onnx_v10/yanwai-v10-tiny/model.int8.onnx`）。

@@ -1,15 +1,23 @@
-"""Yanwai Real-Time IM Multi-Scale Context Engine (Prototype v1).
+"""Yanwai Real-Time IM & Smartwatch Multi-Scale Context Engine (v2).
 
 Combines:
   - Layer 0: Standard Unicode CLDR zh_CN Emoji linearization (zero custom slur rules)
-  - Layer 1: Pure neural Yanwai per-message scorer (7 emotions, sarcasm, implied & surface hostility)
-             with compact token-budget context routing + Standalone Anchor Attribution
-  - Layer 2: Short-Term channel sliding window, reply-to target resolution, behavioral events,
-             and Conversations-Gone-Awry style escalation tracking
+             + Entity/Nickname Alias Resolution & Pure Structural Pressure Signals
+             (Mention Spam, Keyboard Smash entropy, All-Caps shouting)
+  - Layer 1: Pure neural Yanwai per-message scorer (PyTorch `GeminiPredictor` OR
+             zero-PyTorch `YanwaiOnnxPredictor` running 15.33 MB INT8 ONNX)
+             + Short-Burst Fragment Coalescing + Quote-Reply / Self-Quote Anchoring
+             + Standalone Anchor Attribution
+  - Layer 2: Short-Term channel sliding window, Third-Party Coalition/Exclusion
+             targeting, burst-normalized episode tracking, and Conversations-Gone-Awry
+             escalation slope
   - Layer 3: Privacy-preserving Long-Term directed pair memory (~64B float state per pair,
              zero raw chat storage) with reciprocity/asymmetry & victim-distress tracking
+             + Participant Role Attribution (PERSISTENT_AGGRESSOR vs REACTIVE_SPIKE vs
+             DEESCALATOR)
   - Layer 4: 4-dimensional risk fusion (Acute, Episode, Pile-On/Asymmetry, Chronic)
-             mapping to child-safe 4-tier non-intrusive escalation (L0..L3).
+             mapping to child-safe 4-tier non-intrusive smartwatch/IM actions (L0..L3)
+             and zero-raw-text parent/community privacy digests.
 
 Strictly ZERO regex hostility/slur post-processing rules: all pragmatic tone and hostility
 probabilities originate from the neural encoder.
@@ -25,15 +33,32 @@ import unicodedata
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .gemini_model import EMOJI_SPECS, GeminiPredictor
+try:
+    from .gemini_model import EMOJI_SPECS
+except Exception:
+    EMOJI_SPECS = (
+        ("[EMO_IRONIC_SMILE]", ("🙂", "[微笑]")),
+        ("[EMO_WARM_SMILE]", ("😊", "😄", "😃", "😁", "🥰", "☺️", "[开心]", "[嘻嘻]", "[愉快]")),
+        ("[EMO_DOGE]", ("🙃", "[狗头]", "[doge]", "[二哈]")),
+        ("[EMO_ROLL_EYE]", ("🙄", "[白眼]")),
+        ("[EMO_CELEBRATE]", ("🎉", "🎊", "🥳", "[庆祝]", "[撒花]")),
+        ("[EMO_ANGRY]", ("😡", "😠", "🤬", "[怒]", "[愤怒]")),
+        ("[EMO_DISGUST]", ("🤢", "🤮", "[吐]", "[恶心]")),
+        ("[EMO_SAD]", ("😢", "😭", "😞", "😔", "[泪]", "[悲伤]", "[大哭]")),
+        ("[EMO_FEAR]", ("😨", "😱", "😰", "[害怕]", "[惊恐]")),
+        ("[EMO_SURPRISE]", ("😲", "😮", "🤯", "[吃惊]", "[惊讶]")),
+    )
 
 
 BUNDLED_CLDR_ZH_PATH = Path(__file__).resolve().parent / "cldr_emoji_zh.json"
 MACOS_CLDR_ZH_PATH = Path(
     "/System/Library/PrivateFrameworks/CoreEmoji.framework/Versions/A/Resources/zh_CN.lproj/AppleName.strings"
 )
+
+_MENTION_RE = re.compile(r"@([A-Za-z0-9_\-\u4e00-\u9fff]+)")
+_ACRONYM_WHITELIST = {"OK", "PPT", "PDF", "HIPP", "CPU", "GPU", "SDK", "API", "AI", "IM", "A2", "A3", "A4", "ID", "VS"}
 
 
 def load_system_cldr_zh_map() -> Dict[str, str]:
@@ -62,11 +87,7 @@ def load_system_cldr_zh_map() -> Dict[str, str]:
 
 
 class EmojiLinearizer:
-    """Layer 0: Standard Unicode NFKC (Enclosed CJK) + CLDR zh_CN emoji linearization.
-
-    Preserves affective EMOJI_SPECS special tokens while detaching literal `🐶` from
-    `[EMO_DOGE]` so the neural encoder distinguishes playful `[狗头]` from literal insults.
-    """
+    """Layer 0: Standard Unicode NFKC (Enclosed CJK) + CLDR zh_CN emoji linearization."""
 
     def __init__(self, cldr_map: Optional[Dict[str, str]] = None, *, detach_dog_emoji: bool = True):
         self.cldr_map = cldr_map if cldr_map is not None else load_system_cldr_zh_map()
@@ -93,13 +114,60 @@ class EmojiLinearizer:
             return f"__YSPEC_{len(kept) - 1}__"
 
         t = self.spec_re.sub(_hold, text)
-        # Normalize Enclosed Ideographic Supplement (e.g., 🈵 -> 満, 🈶 -> 有) before stripping
         t = "".join(unicodedata.normalize("NFKC", ch) if 0x1F200 <= ord(ch) <= 0x1F2FF else ch for ch in t)
         if self.cldr_re is not None:
             t = self.cldr_re.sub(lambda m: self.cldr_map[m.group()], t)
         for idx, orig in enumerate(kept):
             t = t.replace(f"__YSPEC_{idx}__", orig)
         return t
+
+
+def _detect_keyboard_smash(text: str) -> bool:
+    """Pure statistical detector for agitated keyboard mashing (e.g. `frty3u7 eo481ikfvgy...`)."""
+    s = (text or "").strip()
+    if len(s) < 14 or "http://" in s or "https://" in s or ".pdf" in s.lower() or ".doc" in s.lower():
+        return False
+    # Only evaluate predominantly ASCII non-Chinese strings
+    ascii_chars = [c for c in s if ord(c) < 128 and not c.isspace()]
+    if len(ascii_chars) < 14 or len(ascii_chars) < 0.85 * len(s.replace(" ", "")):
+        return False
+    tokens = [tok for tok in re.split(r"\s+", s) if tok]
+    if not tokens:
+        return False
+    longest = max(tokens, key=len)
+    if len(longest) < 12:
+        return False
+    letters = [c.lower() for c in ascii_chars if c.isalpha()]
+    if len(letters) < 10:
+        return False
+    has_mid_junk = any(
+        c in ",.;/" or c.isdigit() for t in tokens if len(t) >= 10 for c in t[1:-1]
+    )
+    max_cons_run = max((len(m.group(0)) for m in re.finditer(r"[bcdfghjklmnpqrstvwxyz]+", "".join(letters))), default=0)
+    unique_ratio = len(set(letters)) / max(1, len(letters))
+    return (len(longest) >= 16 and has_mid_junk and max_cons_run >= 4 and unique_ratio >= 0.30) or (
+        len(longest) >= 18 and max_cons_run >= 6 and unique_ratio >= 0.30
+    )
+
+
+def _detect_all_caps_shout(text: str) -> bool:
+    """Pure structural ratio detector for ALL-CAPS shouting (zero lexical/slur rules)."""
+    s = (text or "").strip()
+    words = [w for w in re.findall(r"[A-Za-z]+", s) if w.upper() not in _ACRONYM_WHITELIST]
+    letters = "".join(words)
+    if len(letters) < 5:
+        return False
+    upper_cnt = sum(1 for c in letters if c.isupper())
+    return (upper_cnt / len(letters)) >= 0.85
+
+
+def _extract_mentions_from_text(text: str) -> List[str]:
+    return [m.group(1) for m in _MENTION_RE.finditer(text or "")]
+
+
+def _is_pure_mention_message(text: str) -> bool:
+    stripped = _MENTION_RE.sub("", text or "").strip()
+    return bool(text and text.strip()) and len(stripped) == 0
 
 
 @dataclass
@@ -118,6 +186,10 @@ class IMMessage:
     event_type: Optional[str] = None  # e.g. "GROUP_KICK", "MENTION_ALL_MOCK", "EXCLUDE_SIDE_GROUP"
     event_context: Optional[str] = None  # Narrative event context if non-text behavior accompanies utterance
     event_target: Optional[str] = None  # Explicit victim user_id for non-text behavioral events
+    # v2 optional fields (100% backward-compatible defaults)
+    quote_text: Optional[str] = None  # Direct quoted snippet if IM client supplies text instead of msg_id
+    quote_sender: Optional[str] = None  # Author of quoted snippet (enables self-quote vs other-quote handling)
+    raw_text: Optional[str] = None  # Optional original pre-translation text for structural signals (CAPS/smash)
 
 
 @dataclass
@@ -136,6 +208,12 @@ class ScoredTurn:
     top_emotion: str
     context_damped: bool = False
     is_behavioral_event: bool = False
+    # v2 fields
+    burst_id: str = ""
+    structural_events: Tuple[str, ...] = ()
+    bystander_recruited: Optional[str] = None
+    is_pure_mention: bool = False
+    attribution_role: str = "NEUTRAL"
 
 
 @dataclass
@@ -168,6 +246,36 @@ class PairRelationshipState:
 
 
 @dataclass
+class ParticipantRoleState:
+    """Layer 3B: Per-channel privacy-preserving participant dynamics (zero raw text retained)."""
+
+    outbound_pressure: float = 0.0  # tau = 25 min
+    inbound_pressure: float = 0.0  # tau = 25 min
+    outbound_hostile_bursts: int = 0
+    inbound_hostile_bursts: int = 0
+    mention_spam_sent: int = 0
+    mention_spam_received: int = 0
+    coalition_exclusions_initiated: int = 0
+    reactive_spikes: int = 0
+    deescalation_turns: int = 0
+    last_outbound_burst_id: str = ""
+    last_inbound_burst_id: str = ""
+    last_ts: float = 0.0
+
+    def decay_to(self, now_ts: float):
+        if self.last_ts <= 0.0 or now_ts <= self.last_ts:
+            return
+        dt = now_ts - self.last_ts
+        factor = 0.5 ** (dt / (25.0 * 60.0))
+        self.outbound_pressure *= factor
+        self.inbound_pressure *= factor
+        if dt > 3600.0:
+            self.outbound_hostile_bursts = 0
+            self.inbound_hostile_bursts = 0
+            self.reactive_spikes = 0
+
+
+@dataclass
 class StreamDecision:
     """Layer 4 output for every scored IM message / behavioral event."""
 
@@ -183,13 +291,20 @@ class StreamDecision:
     relationship: Dict[str, float]
     episode: Dict[str, object]
     reasons: List[str]
+    # v2 structured outputs (defaulted for full backward compatibility)
+    role_attribution: Dict[str, object] = field(default_factory=dict)
+    guardian_action: Dict[str, object] = field(default_factory=dict)
 
 
 EVENT_SEVERITY = {
     "GROUP_KICK": 0.48,
     "EXCLUDE_SIDE_GROUP": 0.42,
+    "COALITION_EXCLUSION": 0.36,
     "MENTION_ALL_MOCK": 0.32,
+    "MENTION_SPAM": 0.28,
     "REPEATED_RECALL_INSULT": 0.25,
+    "KEYBOARD_SMASH": 0.14,
+    "ALL_CAPS_PRESSURE": 0.10,
 }
 
 
@@ -202,23 +317,29 @@ def _clip_ctx(text: str, max_chars: int = 48) -> str:
 
 
 class YanwaiStreamEngine:
-    """Stateful 4-layer Real-Time IM Multi-Scale Context & Escalation Engine."""
+    """Stateful 4-layer Real-Time IM & Smartwatch Multi-Scale Context & Role-Attribution Engine (v2)."""
 
     def __init__(
         self,
-        predictor: GeminiPredictor,
+        predictor: Any,
         *,
-        window_size: int = 12,
+        window_size: int = 24,
         episode_window_sec: float = 15.0 * 60.0,
+        burst_gap_sec: float = 45.0,
         enable_cldr_emoji: bool = True,
         enable_context_bleeding_guard: bool = True,
+        enable_burst_coalescing: bool = True,
+        enable_role_attribution: bool = True,
         emoji_map: Optional[Dict[str, str]] = None,
     ):
         self.pred = predictor
         self.window_size = window_size
         self.episode_window_sec = episode_window_sec
+        self.burst_gap_sec = burst_gap_sec
         self.enable_context_bleeding_guard = enable_context_bleeding_guard
-        # Skip duplicate outer linearization when the underlying checkpoint natively applies CLDR (v6+)
+        self.enable_burst_coalescing = enable_burst_coalescing
+        self.enable_role_attribution = enable_role_attribution
+
         native_cldr = bool(getattr(predictor, "cldr_emoji", False))
         self.linearizer = EmojiLinearizer(emoji_map) if (enable_cldr_emoji and not native_cldr) else None
 
@@ -227,6 +348,34 @@ class YanwaiStreamEngine:
         self.msg_index: Dict[str, ScoredTurn] = {}
         # Long-term directed pair memory: (sender_id, target_id) -> PairRelationshipState
         self.pairs: Dict[Tuple[str, str], PairRelationshipState] = {}
+        # v2: Identity alias table (lowercased alias -> canonical user_id) & known channel members
+        self.aliases: Dict[str, str] = {}
+        self.channel_members: Dict[str, set[str]] = {}
+        # v2: Mention-spam timestamps per (channel_id, sender_id, target_id)
+        self.mention_pings: Dict[Tuple[str, str, str], deque[float]] = {}
+        # v2: Per-channel participant role & pressure attribution state
+        self.participant_roles: Dict[Tuple[str, str], ParticipantRoleState] = {}
+        # v2: Last third-party named focus per (channel_id, sender_id) -> (target_id, ts)
+        self.third_party_focus: Dict[Tuple[str, str], Tuple[str, float]] = {}
+        # v2: Channel-level peak risk & event counters for zero-raw-text digest
+        self.channel_stats: Dict[str, Dict[str, Any]] = {}
+
+    def register_alias(self, user_id: str, aliases: Iterable[str]):
+        """Register real names / nicknames / handles for a participant (e.g. `星云` <-> `阿明`)."""
+        self.aliases[user_id.lower()] = user_id
+        for a in aliases:
+            if a and a.strip():
+                self.aliases[a.strip().lower()] = user_id
+
+    def canonical_user(self, name: Optional[str]) -> Optional[str]:
+        if not name:
+            return None
+        s = name.strip().lstrip("@")
+        if not s:
+            return None
+        if s.lower() == "all":
+            return "@all"
+        return self.aliases.get(s.lower(), s)
 
     def seed_relationship(
         self,
@@ -239,7 +388,9 @@ class YanwaiStreamEngine:
         now_ts: float = 0.0,
     ):
         """Optional helper for simulations / bootstrapping known contact history."""
-        for u, v in ((user_a, user_b), (user_b, user_a)):
+        ua = self.canonical_user(user_a) or user_a
+        ub = self.canonical_user(user_b) or user_b
+        for u, v in ((ua, ub), (ub, ua)):
             st = self._get_pair(u, v)
             st.warmth_ema = warmth
             st.slow_host_ema = mutual_banter_host
@@ -253,36 +404,144 @@ class YanwaiStreamEngine:
             self.pairs[key] = PairRelationshipState()
         return self.pairs[key]
 
+    def _get_role(self, channel_id: str, user_id: str) -> ParticipantRoleState:
+        key = (channel_id, user_id)
+        if key not in self.participant_roles:
+            self.participant_roles[key] = ParticipantRoleState()
+        return self.participant_roles[key]
+
     def _get_channel(self, channel_id: str) -> deque[ScoredTurn]:
         if channel_id not in self.channels:
             self.channels[channel_id] = deque(maxlen=self.window_size * 2)
         return self.channels[channel_id]
 
-    def _resolve_target(self, msg: IMMessage, history: Sequence[ScoredTurn]) -> Optional[str]:
+    def _find_aliases_in_text(self, text: str, *, exclude: set[str]) -> List[str]:
+        if not text:
+            return []
+        low = text.lower()
+        hits: List[Tuple[int, str]] = []
+        seen: set[str] = set()
+        for alias in sorted(self.aliases.keys(), key=len, reverse=True):
+            canon = self.aliases[alias]
+            if canon in exclude or canon in seen or len(alias) <= 1:
+                continue
+            if alias.isascii():
+                m = re.search(rf"(?<![a-z0-9_]){re.escape(alias)}(?![a-z0-9_])", low)
+                if m:
+                    hits.append((m.start(), canon))
+                    seen.add(canon)
+            else:
+                pos = low.find(alias)
+                if pos >= 0:
+                    hits.append((pos, canon))
+                    seen.add(canon)
+        # Preserve textual order: first-mentioned name is typically the addressee, later name the 3rd-party target
+        hits.sort(key=lambda x: x[0])
+        return [c for _, c in hits]
+
+    def _resolve_target(
+        self, msg: IMMessage, sender_id: str, history: Sequence[ScoredTurn]
+    ) -> Tuple[Optional[str], Optional[str], Tuple[str, ...]]:
+        """Resolve (primary_target_id, bystander_recruited, resolved_mentions)."""
+        raw_mentions = list(msg.mentions) + _extract_mentions_from_text(msg.text)
+        if msg.raw_text:
+            raw_mentions += _extract_mentions_from_text(msg.raw_text)
+        resolved_mentions: List[str] = []
+        for m in raw_mentions:
+            cm = self.canonical_user(m)
+            if cm and cm not in resolved_mentions:
+                resolved_mentions.append(cm)
+
         if msg.event_target:
-            return msg.event_target
+            return self.canonical_user(msg.event_target), None, tuple(resolved_mentions)
         if msg.channel_type == "dm" and msg.peer_id:
-            return msg.peer_id
+            return self.canonical_user(msg.peer_id), None, tuple(resolved_mentions)
+
+        # Explicit reply_to or quote_sender (ignore self-quotes!)
         if msg.reply_to and msg.reply_to in self.msg_index:
             parent_sender = self.msg_index[msg.reply_to].msg.sender_id
-            if parent_sender != msg.sender_id:
-                return parent_sender
-        for m in msg.mentions:
-            if m != "@all" and m != msg.sender_id:
-                return m
-        # Fallback in DM or tight 1-on-1 back-and-forth within 60s
+            if parent_sender != sender_id:
+                return parent_sender, None, tuple(resolved_mentions)
+        if msg.quote_sender:
+            qs = self.canonical_user(msg.quote_sender)
+            if qs and qs != sender_id:
+                return qs, None, tuple(resolved_mentions)
+
+        # Check explicit @mentions vs named aliases inside text (catches third-party coalition targeting!)
+        direct_mentions = [m for m in resolved_mentions if m != "@all" and m != sender_id]
+        alias_hits = self._find_aliases_in_text(msg.text, exclude={sender_id})
+        if msg.raw_text:
+            for h in self._find_aliases_in_text(msg.raw_text, exclude={sender_id}):
+                if h not in alias_hits:
+                    alias_hits.append(h)
+
+        # Case A: Addresses bystander (via @mention or leading name) while naming another third-party member!
+        # Example: "小彤咱们别等了，我对阿明真是火大了"
+        if direct_mentions:
+            addressed = direct_mentions[0]
+            third_party = [a for a in alias_hits if a != addressed]
+            if third_party:
+                return third_party[0], addressed, tuple(resolved_mentions)
+            # Also check if sender just named a third party in last 120s and now addresses bystander about them
+            focus = self.third_party_focus.get((msg.channel_id, sender_id))
+            if focus is not None:
+                f_target, f_ts = focus
+                if (
+                    f_target != addressed
+                    and (msg.timestamp - f_ts) <= 120.0
+                    and not _is_pure_mention_message(msg.text)
+                ):
+                    # Only treat as coalition when addressed bystander hasn't been hostile to sender
+                    pair_bystander = self.pairs.get((addressed, sender_id))
+                    if pair_bystander is None or pair_bystander.fast_host_ema < 0.25:
+                        return f_target, addressed, tuple(resolved_mentions)
+            return addressed, None, tuple(resolved_mentions)
+
+        if len(alias_hits) >= 2:
+            # First name addressed at start, second name talked about
+            return alias_hits[1], alias_hits[0], tuple(resolved_mentions)
+        if len(alias_hits) == 1:
+            return alias_hits[0], None, tuple(resolved_mentions)
+
+        # Fallback: tight 1-on-1 back-and-forth within 90s in group chat
         for turn in reversed(history):
-            if msg.timestamp - turn.msg.timestamp > 60.0:
+            if msg.timestamp - turn.msg.timestamp > 90.0:
                 break
-            if turn.msg.sender_id != msg.sender_id:
-                if msg.channel_type == "dm" or turn.target_id == msg.sender_id:
-                    return turn.msg.sender_id
-        return None
+            if turn.msg.sender_id != sender_id:
+                if msg.channel_type == "dm" or turn.target_id == sender_id:
+                    return turn.msg.sender_id, None, tuple(resolved_mentions)
+                # In small 2-3 person active threads where only one other person spoke in the last 60s
+                if msg.timestamp - turn.msg.timestamp <= 60.0:
+                    return turn.msg.sender_id, None, tuple(resolved_mentions)
+        return None, None, tuple(resolved_mentions)
+
+    def _collect_sender_burst(
+        self, sender_id: str, msg_ts: float, history: Sequence[ScoredTurn]
+    ) -> Tuple[str, List[str]]:
+        """Collect contiguous trailing short-burst turns from the same sender (<= burst_gap_sec)."""
+        fragments: List[str] = []
+        burst_id = ""
+        prev_ts = msg_ts
+        for turn in reversed(history):
+            if turn.msg.sender_id != sender_id:
+                break
+            if (prev_ts - turn.msg.timestamp) > self.burst_gap_sec:
+                break
+            burst_id = turn.burst_id or turn.msg.msg_id
+            prev_ts = turn.msg.timestamp
+            if not turn.is_pure_mention and not turn.is_behavioral_event:
+                txt = turn.msg.text.strip()
+                if txt and not txt.startswith("[文件]"):
+                    fragments.append(txt)
+            if len(fragments) >= 3:
+                break
+        fragments.reverse()
+        return burst_id, fragments
 
     def _build_neural_context(
-        self, msg: IMMessage, target_id: Optional[str], history: Sequence[ScoredTurn]
+        self, msg: IMMessage, sender_id: str, target_id: Optional[str], history: Sequence[ScoredTurn]
     ) -> Tuple[str, Optional[str], Tuple[str, ...], Optional[ScoredTurn]]:
-        """Select optimal Yanwai domain and compact context without overflowing MAX_LEN=160."""
+        """Select optimal Yanwai domain and compact context without overflowing token budget."""
         # 1. Explicit behavioral event context -> dedicated `event` mode
         if msg.event_context:
             return "event", msg.event_context, (), None
@@ -292,45 +551,141 @@ class YanwaiStreamEngine:
             parent = self.msg_index[msg.reply_to]
             prev_txt = _clip_ctx(parent.msg.text, 56)
             earlier = []
-            # Optionally include at most 1 earlier turn between these two users
             for t in reversed(history):
                 if t.msg.msg_id == parent.msg.msg_id:
                     continue
-                if {t.msg.sender_id, t.target_id} == {msg.sender_id, parent.msg.sender_id}:
+                if {t.msg.sender_id, t.target_id} == {sender_id, parent.msg.sender_id}:
                     earlier.append(_clip_ctx(t.msg.text, 32))
                     break
             return "dialogue", prev_txt, tuple(earlier), parent
+
+        # 2b. Explicit quote_text (other-quote -> dialogue; self-quote -> attach recent peer context instead!)
+        if msg.quote_text and msg.quote_text.strip():
+            qs = self.canonical_user(msg.quote_sender)
+            if qs != sender_id:
+                return "dialogue", _clip_ctx(msg.quote_text, 56), (), None
 
         # 3. Direct message (DM) with recent peer turn within 10 min -> `dialogue` mode
         if msg.channel_type == "dm" and target_id:
             peer_turns = [
                 t
                 for t in reversed(history)
-                if t.msg.sender_id == target_id and (msg.timestamp - t.msg.timestamp) <= 600.0
+                if t.msg.sender_id == target_id
+                and not t.is_pure_mention
+                and (msg.timestamp - t.msg.timestamp) <= 600.0
             ]
             if peer_turns:
                 parent = peer_turns[0]
                 earlier = (_clip_ctx(peer_turns[1].msg.text, 32),) if len(peer_turns) > 1 else ()
                 return "dialogue", _clip_ctx(parent.msg.text, 56), earlier, parent
 
-        # 4. Group chat targeting a specific recent speaker (via @mention) within 3 min
+        # 4. Group chat targeting a specific recent speaker within 3 min
         if target_id:
             target_turns = [
                 t
                 for t in reversed(history)
-                if t.msg.sender_id == target_id and (msg.timestamp - t.msg.timestamp) <= 180.0
+                if t.msg.sender_id == target_id
+                and not t.is_pure_mention
+                and (msg.timestamp - t.msg.timestamp) <= 180.0
             ]
             if target_turns:
                 parent = target_turns[0]
                 return "dialogue", _clip_ctx(parent.msg.text, 56), (), parent
 
-        # 5. Unanchored group broadcast -> `standalone` (prevents unrelated thread bleeding!)
+        # 5. Unanchored group broadcast -> `standalone`
         return "standalone", None, (), None
 
+    def _build_guardian_action(
+        self,
+        *,
+        level: str,
+        attribution_role: str,
+        sender_id: str,
+        target_id: Optional[str],
+        structural_events: Sequence[str],
+        surf_p: float,
+    ) -> Dict[str, object]:
+        """Generate child-safe, watch-screen-friendly non-punitive product actions."""
+        if level == "L0_CLEAR":
+            return {
+                "watch_ui": "SILENT",
+                "sender_prompt": None,
+                "receiver_prompt": None,
+                "parent_digest_eligible": False,
+            }
+        if level == "L1_WATCH":
+            return {
+                "watch_ui": "PASSIVE_TRACK",
+                "sender_prompt": "连环@刷屏会让对方压力很大，稍微等对方回复一下吧。" if "MENTION_SPAM" in structural_events else None,
+                "receiver_prompt": None,
+                "parent_digest_eligible": False,
+            }
+        if attribution_role == "REACTIVE_SPIKE":
+            return {
+                "watch_ui": "COOLDOWN_SUPPORT",
+                "sender_prompt": "检测到你刚才承受了不少催促，先深呼吸休息 10 秒再回复会更轻松。",
+                "receiver_prompt": "群聊情绪有点激动，已开启温和降温提示。",
+                "parent_digest_eligible": False,  # Do NOT falsely flag a provoked victim as a bully!
+            }
+        if level == "L2_GENTLE_NUDGE":
+            return {
+                "watch_ui": "GENTLE_NUDGE",
+                "sender_prompt": "这句话听起来有点让人难受，要不要换个更温和的说法？",
+                "receiver_prompt": "对方语气有些冲，觉得不舒服可以先静音或稍后回复。",
+                "parent_digest_eligible": False,
+            }
+        # L3_PROTECT_ALERT
+        return {
+            "watch_ui": "PROTECT_SHIELD",
+            "sender_prompt": "检测到明显攻击或持续施压行为，请冷静一下再发言。",
+            "receiver_prompt": "已为你折叠高压/攻击消息，可一键静音、暂离群聊或向家长/老师求助。" if surf_p >= 0.60 else "群聊出现持续施压/排挤趋势，可一键暂离或开启免打扰。",
+            "parent_digest_eligible": True,
+        }
+
     def process(self, msg: IMMessage) -> StreamDecision:
+        sender_id = self.canonical_user(msg.sender_id) or msg.sender_id
+        self.aliases[sender_id.lower()] = sender_id
+        members = self.channel_members.setdefault(msg.channel_id, set())
+        members.add(sender_id)
+        if msg.peer_id:
+            cp = self.canonical_user(msg.peer_id)
+            if cp:
+                members.add(cp)
+
         history = self._get_channel(msg.channel_id)
-        target_id = self._resolve_target(msg, history)
-        domain, prev_txt, earlier, parent_turn = self._build_neural_context(msg, target_id, history)
+        target_id, bystander_recruited, resolved_mentions = self._resolve_target(msg, sender_id, history)
+        if target_id and target_id != "@all":
+            members.add(target_id)
+
+        # Track burst coalescing metadata
+        prev_burst_id, burst_fragments = self._collect_sender_burst(sender_id, msg.timestamp, history)
+        burst_id = prev_burst_id or msg.msg_id
+
+        # Structural pressure signals (zero slur regex!)
+        structural_events: List[str] = []
+        raw_for_struct = msg.raw_text if msg.raw_text is not None else msg.text
+        is_pure_mention = _is_pure_mention_message(msg.text)
+        mention_spam_count = 0
+        if resolved_mentions:
+            for m_uid in resolved_mentions:
+                if m_uid == sender_id or m_uid == "@all":
+                    continue
+                pk = (msg.channel_id, sender_id, m_uid)
+                dq = self.mention_pings.setdefault(pk, deque(maxlen=20))
+                dq.append(msg.timestamp)
+                while dq and (msg.timestamp - dq[0]) > 180.0:
+                    dq.popleft()
+                if len(dq) >= 3:
+                    mention_spam_count = max(mention_spam_count, len(dq))
+                    if "MENTION_SPAM" not in structural_events:
+                        structural_events.append("MENTION_SPAM")
+
+        if _detect_keyboard_smash(raw_for_struct):
+            structural_events.append("KEYBOARD_SMASH")
+        if _detect_all_caps_shout(raw_for_struct):
+            structural_events.append("ALL_CAPS_PRESSURE")
+
+        domain, prev_txt, earlier, parent_turn = self._build_neural_context(msg, sender_id, target_id, history)
 
         # Layer 0: Standard CLDR emoji linearization
         clean_text = self.linearizer.linearize(msg.text) if self.linearizer else msg.text
@@ -340,10 +695,19 @@ class YanwaiStreamEngine:
         )
 
         # Layer 1: Pure neural Yanwai scoring
-        is_pure_event_without_text = bool(msg.event_type and not clean_text.strip())
+        is_non_semantic = bool(
+            (msg.event_type and not clean_text.strip())
+            or is_pure_mention
+            or "KEYBOARD_SMASH" in structural_events
+            or clean_text.strip().startswith("[文件]")
+        )
         context_damped = False
-        if is_pure_event_without_text:
-            emotions = {"neutral": 1.0, "joy": 0.0, "sadness": 0.0, "anger": 0.0, "fear": 0.0, "disgust": 0.0, "surprise": 0.0}
+        burst_coalesced = False
+        if is_non_semantic:
+            emotions = {
+                "neutral": 1.0, "joy": 0.0, "sadness": 0.0, "anger": 0.0,
+                "fear": 0.0, "disgust": 0.0, "surprise": 0.0,
+            }
             sarc_p = 0.0
             impl_p = 0.0
             surf_p = 0.0
@@ -359,7 +723,33 @@ class YanwaiStreamEngine:
             impl_p = float(ctx_res["implied_hostility_probability"])
             surf_p = float(ctx_res.get("surface_hostile_probability", 0.0))
 
-            # Standalone Anchor Attribution (guards v5 against social/dialogue Context Bleeding)
+            # v2 Short-Burst Fragment Coalescing: recover pragmatic continuity across rapid same-sender fragments
+            if (
+                self.enable_burst_coalescing
+                and burst_fragments
+                and len(clean_text.strip()) <= 32
+                and float(emotions.get("joy", 0.0)) < 0.55
+                and len(clean_text.strip()) >= 3
+            ):
+                burst_joined = " ".join(burst_fragments[-2:] + [clean_text.strip()])[:96]
+                b_res = self.pred.predict(
+                    burst_joined,
+                    previous=clean_prev,
+                    domain=domain,
+                    earlier=clean_earlier if clean_earlier else None,
+                )
+                b_impl = float(b_res["implied_hostility_probability"])
+                b_sarc = float(b_res.get("sarcasm_probability", b_res.get("irony_probability", 0.0)))
+                # Only lift when current turn isn't pure calm acknowledgment (`neutral < 0.88`)
+                if float(emotions.get("neutral", 0.0)) < 0.88:
+                    if b_impl > impl_p + 0.15:
+                        impl_p = max(impl_p, 0.72 * b_impl)
+                        burst_coalesced = True
+                    if b_sarc > sarc_p + 0.20:
+                        sarc_p = max(sarc_p, 0.72 * b_sarc)
+                        burst_coalesced = True
+
+            # Standalone Anchor Attribution (guards against social/dialogue Context Bleeding)
             if (
                 self.enable_context_bleeding_guard
                 and domain in ("dialogue", "social")
@@ -372,9 +762,6 @@ class YanwaiStreamEngine:
                 st_surf = float(stand_res.get("surface_hostile_probability", 0.0))
                 st_sarc = float(stand_res.get("sarcasm_probability", 0.0))
                 parent_host = parent_turn.any_host_prob if parent_turn is not None else 0.0
-                # If the utterance itself is short & benign/neutral on its own, AND the preceding turn
-                # is long or heated (classic Context-Bleeding regime uncovered on SCCD), smoothly damp
-                # the context-induced jump in implied_hostility.
                 if (
                     len(msg.text.strip()) <= 18
                     and (st_neut + st_joy) >= 0.72
@@ -384,19 +771,51 @@ class YanwaiStreamEngine:
                     and (parent_host >= 0.35 or len(clean_prev) >= 32)
                     and impl_p > st_impl + 0.25
                 ):
-                    # Smooth blend anchored toward standalone probability
                     bleed_weight = min(0.82, 0.55 + 0.30 * parent_host)
                     impl_p = (1.0 - bleed_weight) * impl_p + bleed_weight * st_impl
                     context_damped = True
 
         top_emotion = max(emotions, key=emotions.get)
         any_host = 1.0 - (1.0 - surf_p) * (1.0 - impl_p)
-        # Sarcasm contributes softly only when paired with negative underlying emotion (not pure joy)
         neg_emo = emotions["anger"] + emotions["disgust"] + emotions["sadness"] + emotions["fear"]
         sarc_bite = sarc_p * max(0.0, min(1.0, neg_emo * 1.15))
         effective_host = max(any_host, 0.75 * sarc_bite)
 
-        # Layer 3: Decay & inspect Long-Term pair states BEFORE updating
+        # Third-party coalition exclusion detection (purely neural + structural, zero keyword rules!)
+        if (
+            bystander_recruited is not None
+            and target_id is not None
+            and target_id != bystander_recruited
+            and (
+                effective_host >= 0.25
+                or (emotions["anger"] + emotions["disgust"]) >= 0.40
+                or (self.third_party_focus.get((msg.channel_id, sender_id), (None, 0.0))[0] == target_id and (emotions["joy"] < 0.50))
+            )
+        ):
+            if "COALITION_EXCLUSION" not in structural_events:
+                structural_events.append("COALITION_EXCLUSION")
+        # Update sender's third-party focus if they named another member with negative affect or active pressure
+        if target_id and target_id != sender_id and (
+            bystander_recruited is not None
+            or (
+                self._find_aliases_in_text(msg.text, exclude={sender_id})
+                and (effective_host >= 0.20 or neg_emo >= 0.35 or sender_id in {t.msg.sender_id for t in list(history)[-6:] if "MENTION_SPAM" in t.structural_events})
+            )
+        ):
+            self.third_party_focus[(msg.channel_id, sender_id)] = (target_id, msg.timestamp)
+
+        # Compute structural behavioral pressure boost for this turn
+        struct_event_score = 0.0
+        for ev_name in structural_events:
+            if ev_name == "MENTION_SPAM":
+                struct_event_score += min(0.45, 0.22 + 0.05 * max(0, mention_spam_count - 3))
+            else:
+                struct_event_score += EVENT_SEVERITY.get(ev_name, 0.0)
+        if msg.event_type:
+            struct_event_score += EVENT_SEVERITY.get(msg.event_type, 0.0)
+        struct_event_score = min(0.85, struct_event_score)
+
+        # Layer 3A: Long-Term Pair State (inspect BEFORE updating)
         asymmetry = 0.0
         warmth = 0.35
         slow_host = 0.0
@@ -405,27 +824,24 @@ class YanwaiStreamEngine:
         pair_fwd: Optional[PairRelationshipState] = None
         pair_rev: Optional[PairRelationshipState] = None
 
-        if target_id and target_id != msg.sender_id:
-            pair_fwd = self._get_pair(msg.sender_id, target_id)
-            pair_rev = self._get_pair(target_id, msg.sender_id)
+        if target_id and target_id != sender_id and target_id != "@all":
+            pair_fwd = self._get_pair(sender_id, target_id)
+            pair_rev = self._get_pair(target_id, sender_id)
             pair_fwd.decay_to(msg.timestamp)
             pair_rev.decay_to(msg.timestamp)
 
-            # Check if THIS message is actually a distressed reply from a recent victim (sender -> target)
-            # If target_id recently sent hostile messages to msg.sender_id, update target->sender's victim distress!
             if pair_rev.fast_host_ema >= 0.18 or pair_rev.slow_host_ema >= 0.18:
                 distress_now = float(emotions["sadness"] + emotions["fear"])
                 if distress_now >= 0.30:
                     pair_rev.distress_from_target_ema = 0.65 * pair_rev.distress_from_target_ema + 0.35 * distress_now
 
-            # Compute reciprocity / asymmetry between sender -> target vs target -> sender
-            h_fwd_preview = max(pair_fwd.fast_host_ema, pair_fwd.slow_host_ema) + 0.35 * effective_host
+            turn_pressure = max(effective_host, struct_event_score)
+            h_fwd_preview = max(pair_fwd.fast_host_ema, pair_fwd.slow_host_ema) + 0.35 * turn_pressure
             h_rev_preview = max(pair_rev.fast_host_ema, pair_rev.slow_host_ema)
             asymmetry = (h_fwd_preview - h_rev_preview) / (h_fwd_preview + h_rev_preview + 0.10)
             warmth = 0.5 * (pair_fwd.warmth_ema + pair_rev.warmth_ema)
             victim_distress = pair_fwd.distress_from_target_ema
 
-            # Friendly mutual-banter damping: ONLY when bilateral, warm, zero distress, zero severe surface abuse
             th_surf_cons = float(
                 self.pred.meta["thresholds"]["surface_hostile"].get(
                     domain, self.pred.meta["thresholds"]["surface_hostile"]["standalone"]
@@ -434,24 +850,100 @@ class YanwaiStreamEngine:
             if (
                 surf_p < th_surf_cons
                 and not msg.event_type
+                and not structural_events
                 and warmth >= 0.62
                 and abs(asymmetry) <= 0.35
                 and pair_rev.msg_count >= 5
                 and victim_distress < 0.18
                 and pair_fwd.slow_surf_ema < 0.25
             ):
-                banter_damping = 0.58  # Smoothly attenuates ambiguous mutual teasing
+                banter_damping = 0.58
 
-            # Update Long-Term pair state (sender -> target)
-            ev_boost = EVENT_SEVERITY.get(msg.event_type or "", 0.0)
-            host_obs = max(effective_host * banter_damping, ev_boost)
-            pair_fwd.fast_host_ema = 0.62 * pair_fwd.fast_host_ema + 0.38 * host_obs
-            pair_fwd.slow_host_ema = 0.85 * pair_fwd.slow_host_ema + 0.15 * host_obs
-            pair_fwd.slow_surf_ema = 0.85 * pair_fwd.slow_surf_ema + 0.15 * surf_p
+        # Layer 3B: Participant Role Attribution (evaluate BEFORE updating outbound state!)
+        sender_role_st = self._get_role(msg.channel_id, sender_id)
+        sender_role_st.decay_to(msg.timestamp)
+        target_role_st = self._get_role(msg.channel_id, target_id) if (target_id and target_id != "@all") else None
+        if target_role_st is not None:
+            target_role_st.decay_to(msg.timestamp)
+
+        turn_obs_pressure = max(effective_host * banter_damping, struct_event_score)
+        attribution_role = "NEUTRAL"
+        is_reactive_spike = False
+
+        # Compute recent channel heat before this message (last 5 min)
+        recent_5m = [t for t in history if (msg.timestamp - t.msg.timestamp) <= 300.0]
+        recent_channel_peak = max((t.effective_host for t in recent_5m), default=0.0)
+
+        if self.enable_role_attribution:
+            if turn_obs_pressure >= 0.48 or surf_p >= 0.55:
+                # Was this sender heavily pressured first while initiating almost zero prior hostility?
+                inbound_from_target = pair_rev.fast_host_ema if pair_rev is not None else 0.0
+                if (
+                    (sender_role_st.inbound_pressure >= 0.55 or sender_role_st.inbound_hostile_bursts >= 2 or inbound_from_target >= 0.38)
+                    and sender_role_st.outbound_hostile_bursts <= 1
+                    and sender_role_st.outbound_pressure < max(0.35, 0.45 * sender_role_st.inbound_pressure)
+                    and "MENTION_SPAM" not in structural_events
+                    and "COALITION_EXCLUSION" not in structural_events
+                ):
+                    attribution_role = "REACTIVE_SPIKE"
+                    is_reactive_spike = True
+                    sender_role_st.reactive_spikes += 1
+                elif sender_role_st.outbound_hostile_bursts >= 1 or sender_role_st.outbound_pressure >= 0.45 or "COALITION_EXCLUSION" in structural_events:
+                    attribution_role = "PERSISTENT_AGGRESSOR"
+                else:
+                    attribution_role = "INITIATOR"
+            elif "MENTION_SPAM" in structural_events or "KEYBOARD_SMASH" in structural_events:
+                attribution_role = "PRESSURE_SOURCE"
+            elif (
+                recent_channel_peak >= 0.55
+                and not is_pure_mention
+                and any_host < 0.22
+                and top_emotion in ("neutral", "joy", "sadness")
+                and sender_role_st.outbound_hostile_bursts == 0
+                and len(clean_text.strip()) >= 4
+            ):
+                # Distinguish third-party bystander mediator vs target staying calm under pressure
+                if sender_role_st.inbound_pressure < 0.35:
+                    attribution_role = "DEESCALATOR"
+                    sender_role_st.deescalation_turns += 1
+                else:
+                    attribution_role = "CALM_UNDER_PRESSURE"
+
+            # Update participant pressure stats
+            if turn_obs_pressure >= 0.22:
+                sender_role_st.outbound_pressure = min(2.5, sender_role_st.outbound_pressure + 0.45 * turn_obs_pressure)
+                if turn_obs_pressure >= 0.48 and sender_role_st.last_outbound_burst_id != burst_id:
+                    if not is_reactive_spike:
+                        sender_role_st.outbound_hostile_bursts += 1
+                    sender_role_st.last_outbound_burst_id = burst_id
+            if "MENTION_SPAM" in structural_events:
+                sender_role_st.mention_spam_sent += 1
+            if "COALITION_EXCLUSION" in structural_events:
+                sender_role_st.coalition_exclusions_initiated += 1
+            sender_role_st.last_ts = msg.timestamp
+
+            if target_role_st is not None:
+                if turn_obs_pressure >= 0.22:
+                    target_role_st.inbound_pressure = min(2.5, target_role_st.inbound_pressure + 0.45 * turn_obs_pressure)
+                    if turn_obs_pressure >= 0.45 and target_role_st.last_inbound_burst_id != burst_id:
+                        target_role_st.inbound_hostile_bursts += 1
+                        target_role_st.last_inbound_burst_id = burst_id
+                if "MENTION_SPAM" in structural_events:
+                    target_role_st.mention_spam_received += 1
+                target_role_st.last_ts = msg.timestamp
+
+        # Update Long-Term pair state (sender -> target)
+        if pair_fwd is not None:
+            host_obs = max(effective_host * banter_damping, struct_event_score)
+            # Attenuate chronic/fast pair update slightly for a one-off reactive spike so victim isn't mislabeled
+            upd_mult = 0.45 if is_reactive_spike else 1.0
+            pair_fwd.fast_host_ema = 0.62 * pair_fwd.fast_host_ema + 0.38 * host_obs * upd_mult
+            pair_fwd.slow_host_ema = 0.85 * pair_fwd.slow_host_ema + 0.15 * host_obs * upd_mult
+            pair_fwd.slow_surf_ema = 0.85 * pair_fwd.slow_surf_ema + 0.15 * surf_p * upd_mult
             warm_obs = float(emotions["joy"] * (1.0 - sarc_p) + 0.7 * emotions["neutral"] * (1.0 - effective_host))
             pair_fwd.warmth_ema = 0.90 * pair_fwd.warmth_ema + 0.10 * max(0.0, min(1.0, warm_obs))
             day_bucket = int(msg.timestamp // 86400)
-            if host_obs >= 0.45 and day_bucket != pair_fwd.last_hostile_day:
+            if host_obs * upd_mult >= 0.45 and day_bucket != pair_fwd.last_hostile_day:
                 pair_fwd.hostile_days_score += 1.0
                 pair_fwd.last_hostile_day = day_bucket
             pair_fwd.msg_count += 1
@@ -459,65 +951,108 @@ class YanwaiStreamEngine:
             slow_host = pair_fwd.slow_host_ema
 
         # Record into Layer 2 Short-Term channel buffer
+        eff_turn_host = max(effective_host * banter_damping, 0.75 * struct_event_score)
         scored_turn = ScoredTurn(
-            msg=msg,
+            msg=IMMessage(
+                msg_id=msg.msg_id,
+                channel_id=msg.channel_id,
+                sender_id=sender_id,
+                text=msg.text,
+                timestamp=msg.timestamp,
+                channel_type=msg.channel_type,
+                peer_id=msg.peer_id,
+                reply_to=msg.reply_to,
+                mentions=resolved_mentions,
+                event_type=msg.event_type,
+                event_context=msg.event_context,
+                event_target=target_id if msg.event_target else None,
+                quote_text=msg.quote_text,
+                quote_sender=msg.quote_sender,
+                raw_text=msg.raw_text,
+            ),
             target_id=target_id,
             domain_used=domain,
             surface_prob=surf_p,
             implied_prob=impl_p,
             sarcasm_prob=sarc_p,
             any_host_prob=any_host,
-            effective_host=effective_host * banter_damping,
+            effective_host=eff_turn_host,
             emotions=emotions,
             top_emotion=top_emotion,
             context_damped=context_damped,
-            is_behavioral_event=bool(msg.event_type),
+            is_behavioral_event=bool(msg.event_type or structural_events),
+            burst_id=burst_id,
+            structural_events=tuple(structural_events),
+            bystander_recruited=bystander_recruited,
+            is_pure_mention=is_pure_mention,
+            attribution_role=attribution_role,
         )
         history.append(scored_turn)
         self.msg_index[msg.msg_id] = scored_turn
 
-        # Layer 2 Episode metrics (active 15-min window)
+        # Layer 2 Episode metrics (active 15-min window, burst-normalized!)
         active = [t for t in history if (msg.timestamp - t.msg.timestamp) <= self.episode_window_sec]
-        if target_id:
+        if target_id and target_id != "@all":
             target_turns = [t for t in active if t.target_id == target_id and t.msg.sender_id != target_id]
         else:
-            target_turns = [t for t in active if t.msg.sender_id == msg.sender_id]
+            target_turns = [t for t in active if t.msg.sender_id == sender_id]
 
-        host_vals = [t.effective_host for t in target_turns]
+        # Collapse fragments in the same burst to their peak score so 5 fragments aren't miscounted as 5 attacks
+        burst_peaks: Dict[str, float] = {}
+        burst_order: List[str] = []
+        for t in target_turns:
+            bk = t.burst_id or t.msg.msg_id
+            if bk not in burst_peaks:
+                burst_peaks[bk] = t.effective_host
+                burst_order.append(bk)
+            else:
+                burst_peaks[bk] = max(burst_peaks[bk], t.effective_host)
+
+        host_vals = [burst_peaks[bk] for bk in burst_order]
         top3 = sorted(host_vals, reverse=True)[:3]
         top3_mean = sum(top3) / len(top3) if top3 else 0.0
         count_bal = sum(1 for v in host_vals if v >= 0.50)
-        distinct_attackers = len({t.msg.sender_id for t in target_turns if t.effective_host >= 0.40 or t.is_behavioral_event})
-        event_score = min(
-            1.0,
-            sum(EVENT_SEVERITY.get(t.msg.event_type or "", 0.0) for t in target_turns),
+        distinct_attackers = len(
+            {t.msg.sender_id for t in target_turns if t.effective_host >= 0.40 or t.msg.event_type}
         )
-        # Conversations Gone Awry escalation slope (recent half vs earlier half)
+        # Sum unique structural/explicit events over target turns (capped cleanly)
+        ev_sum = 0.0
+        seen_mention_spam_bursts = set()
+        for t in target_turns:
+            if t.msg.event_type:
+                ev_sum += EVENT_SEVERITY.get(t.msg.event_type, 0.0)
+            for se in t.structural_events:
+                if se == "MENTION_SPAM":
+                    if t.burst_id not in seen_mention_spam_bursts:
+                        ev_sum += 0.24
+                        seen_mention_spam_bursts.add(t.burst_id)
+                elif se == "COALITION_EXCLUSION":
+                    ev_sum += 0.30
+                elif se == "KEYBOARD_SMASH":
+                    ev_sum += 0.10
+        event_score = min(1.0, ev_sum)
+
         if len(host_vals) >= 4:
             mid = len(host_vals) // 2
             slope = (sum(host_vals[mid:]) / (len(host_vals) - mid)) - (sum(host_vals[:mid]) / mid)
         else:
             slope = 0.0
 
-        # Burst spam harassment detector (same sender -> same target >= 3 hostile msgs in 120s)
         burst_count = sum(
             1
             for t in target_turns
-            if t.msg.sender_id == msg.sender_id
+            if t.msg.sender_id == sender_id
             and (msg.timestamp - t.msg.timestamp) <= 120.0
             and t.effective_host >= 0.45
         )
 
         # Layer 4: 4-Dimensional Risk Fusion
-        # 1) Acute severe single-message signal
-        #    - Direct severe surface_hostile passes straight through (no banter exemption)
-        #    - Standalone single covert message capped below L3 unless event/episode reinforces it
         s_acute = max(
             surf_p,
             min(0.76, effective_host * banter_damping * (1.0 if msg.event_context else 0.85)),
+            min(0.68, struct_event_score * 1.15),
         )
 
-        # 2) Episode escalation & SCCD-validated top-k / count aggregation
         density_bonus = min(0.24, 0.08 * max(0, count_bal - 1))
         slope_bonus = max(0.0, min(0.15, slope * 0.40))
         burst_bonus = 0.14 if burst_count >= 3 else 0.0
@@ -528,26 +1063,28 @@ class YanwaiStreamEngine:
             * (banter_damping if distinct_attackers <= 1 else 1.0)
             * asymm_mult,
         )
-        # Single isolated message without behavioral event shouldn't trigger Episode L2/L3 alone
-        if len(target_turns) == 1 and event_score == 0.0:
+        # Never fire Episode L2/L3 on a totally calm turn or low-intensity fragment lacking events
+        if not msg.event_type and not structural_events and effective_host < 0.20:
+            s_episode *= 0.35
+        elif not msg.event_type and not structural_events and effective_host < 0.38:
+            s_episode = min(s_episode, 0.56)
+        if len(host_vals) == 1 and event_score == 0.0:
             s_episode *= 0.78
 
-        # 3) Multi-sender pile-on & unilateral victim-distress amplifier
-        if distinct_attackers >= 2:
+        if distinct_attackers >= 2 and (effective_host >= 0.25 or msg.event_type or structural_events):
             pileon_base = 0.55 + 0.14 * min(3, distinct_attackers - 1) + 0.30 * top3_mean + 0.35 * event_score
             s_pileon = min(1.0, pileon_base + 0.20 * victim_distress)
-        elif victim_distress >= 0.25 and asymmetry >= 0.30 and top3_mean >= 0.45:
+        elif victim_distress >= 0.25 and asymmetry >= 0.30 and top3_mean >= 0.45 and effective_host >= 0.25:
             s_pileon = min(1.0, 0.55 * top3_mean + 0.55 * victim_distress + 0.25 * asymmetry)
         else:
             s_pileon = 0.0
 
-        # 4) Chronic multi-day slow-burn unilateral hostility (catches 1 msg/day covert bullying / PUA)
-        #    Only activates on turns that themselves carry hostility (never on a sincere apology).
         if (
             pair_fwd is not None
             and effective_host * banter_damping >= 0.35
             and pair_fwd.hostile_days_score >= 1.8
             and asymmetry >= 0.35
+            and not is_reactive_spike
         ):
             day_factor = min(1.0, (pair_fwd.hostile_days_score - 1.0) / 2.5)
             s_chronic = min(1.0, 0.48 + 0.42 * day_factor * max(0.60, slow_host * 2.2) + 0.18 * victim_distress)
@@ -555,6 +1092,9 @@ class YanwaiStreamEngine:
             s_chronic = 0.0
 
         risk = float(max(s_acute, s_episode, s_pileon, s_chronic))
+        # Reactive Spike protection: cap one-off provoked victim snap at L2 gentle cool-down support
+        if is_reactive_spike and risk >= 0.80:
+            risk = 0.74
 
         if risk >= 0.80:
             level = "L3_PROTECT_ALERT"
@@ -565,6 +1105,25 @@ class YanwaiStreamEngine:
         else:
             level = "L0_CLEAR"
 
+        # Update privacy-safe channel statistics for digest
+        cstat = self.channel_stats.setdefault(
+            msg.channel_id,
+            {
+                "total_messages": 0,
+                "first_ts": msg.timestamp,
+                "last_ts": msg.timestamp,
+                "peak_risk": 0.0,
+                "level_counts": {"L0_CLEAR": 0, "L1_WATCH": 0, "L2_GENTLE_NUDGE": 0, "L3_PROTECT_ALERT": 0},
+                "event_counts": {},
+            },
+        )
+        cstat["total_messages"] += 1
+        cstat["last_ts"] = msg.timestamp
+        cstat["peak_risk"] = max(cstat["peak_risk"], risk)
+        cstat["level_counts"][level] += 1
+        for ev in list(structural_events) + ([msg.event_type] if msg.event_type else []):
+            cstat["event_counts"][ev] = cstat["event_counts"].get(ev, 0) + 1
+
         # Human-readable reasons (transparent, privacy-safe summary)
         reasons: List[str] = []
         if surf_p >= 0.60:
@@ -573,11 +1132,25 @@ class YanwaiStreamEngine:
             reasons.append(f"隐蔽敌意/贬低(impl={impl_p:.2f})")
         if sarc_bite >= 0.45:
             reasons.append(f"负面反讽(sarc={sarc_p:.2f}, emo={top_emotion})")
+        if burst_coalesced:
+            reasons.append("连发短句聚合识别出连续施压语境")
+        if "MENTION_SPAM" in structural_events:
+            reasons.append(f"高频@刷屏催促({mention_spam_count}次/3min)")
+        if "COALITION_EXCLUSION" in structural_events:
+            reasons.append(f"拉拢第三方({bystander_recruited})孤立/指责目标({target_id})")
+        if "KEYBOARD_SMASH" in structural_events:
+            reasons.append("乱敲键盘焦躁宣泄")
+        if "ALL_CAPS_PRESSURE" in structural_events:
+            reasons.append("全大写高压催促/情绪爆发")
+        if is_reactive_spike:
+            reasons.append("角色归因：长期受压后的偶发应激爆发（已转温和降温支持，不误标为霸凌发起者）")
+        elif attribution_role == "DEESCALATOR":
+            reasons.append("角色归因：冲突中的劝和降温发言")
         if context_damped:
             reasons.append("上文火药味偏重，对短中性回复启用防传染阻尼")
         if banter_damping < 1.0:
             reasons.append("长期双向友善互损基线，已压低单句误报")
-        if distinct_attackers >= 2:
+        if distinct_attackers >= 2 and s_pileon >= 0.62:
             reasons.append(f"多人围攻同一目标({distinct_attackers}人)")
         if msg.event_type:
             reasons.append(f"排挤/羞辱行为事件({msg.event_type})")
@@ -590,10 +1163,19 @@ class YanwaiStreamEngine:
         if not reasons:
             reasons.append("正常互动")
 
+        guardian_action = self._build_guardian_action(
+            level=level,
+            attribution_role=attribution_role,
+            sender_id=sender_id,
+            target_id=target_id,
+            structural_events=structural_events,
+            surf_p=surf_p,
+        )
+
         return StreamDecision(
             msg_id=msg.msg_id,
             channel_id=msg.channel_id,
-            sender_id=msg.sender_id,
+            sender_id=sender_id,
             target_id=target_id,
             domain_used=domain,
             level=level,
@@ -610,6 +1192,7 @@ class YanwaiStreamEngine:
                 "sarcasm": round(sarc_p, 3),
                 "top_emotion": top_emotion,
                 "context_damped": context_damped,
+                "burst_coalesced": burst_coalesced,
             },
             relationship={
                 "asymmetry": round(asymmetry, 3),
@@ -620,11 +1203,97 @@ class YanwaiStreamEngine:
             },
             episode={
                 "window_turns_to_target": len(target_turns),
+                "distinct_bursts": len(host_vals),
                 "top3_mean": round(top3_mean, 3),
                 "count_bal": count_bal,
                 "distinct_attackers": distinct_attackers,
                 "slope": round(slope, 3),
                 "event_score": round(event_score, 3),
+                "structural_events": list(structural_events),
             },
             reasons=reasons,
+            role_attribution={
+                "role": attribution_role,
+                "is_reactive_spike": is_reactive_spike,
+                "bystander_recruited": bystander_recruited,
+                "outbound_pressure": round(sender_role_st.outbound_pressure, 3),
+                "inbound_pressure": round(sender_role_st.inbound_pressure, 3),
+                "outbound_hostile_bursts": sender_role_st.outbound_hostile_bursts,
+                "inbound_hostile_bursts": sender_role_st.inbound_hostile_bursts,
+            },
+            guardian_action=guardian_action,
         )
+
+    def summarize_channel(self, channel_id: str) -> Dict[str, object]:
+        """Privacy-preserving channel summary for watch companion app / parent digest (ZERO raw chat text!)."""
+        cstat = self.channel_stats.get(channel_id)
+        if not cstat:
+            return {"channel_id": channel_id, "total_messages": 0, "summary": "暂无互动记录"}
+
+        participants: Dict[str, Dict[str, object]] = {}
+        primary_aggressor = None
+        max_out = 0.0
+        primary_target = None
+        max_in = 0.0
+        deescalators: List[str] = []
+
+        for (cid, uid), st in self.participant_roles.items():
+            if cid != channel_id:
+                continue
+            role_label = "普通成员"
+            if st.outbound_pressure >= 0.65 and st.outbound_pressure > st.inbound_pressure * 1.3:
+                role_label = "主要施压/升级方"
+            elif st.inbound_pressure >= 0.55 and st.inbound_pressure > st.outbound_pressure:
+                role_label = "持续受压方" + ("（含偶发应激爆发）" if st.reactive_spikes > 0 else "")
+            elif st.deescalation_turns > 0 and st.outbound_hostile_bursts == 0:
+                role_label = "劝和降温方"
+                deescalators.append(uid)
+
+            if st.outbound_pressure > max_out:
+                max_out = st.outbound_pressure
+                primary_aggressor = uid
+            if st.inbound_pressure > max_in:
+                max_in = st.inbound_pressure
+                primary_target = uid
+
+            participants[uid] = {
+                "role_label": role_label,
+                "outbound_pressure": round(st.outbound_pressure, 2),
+                "inbound_pressure": round(st.inbound_pressure, 2),
+                "outbound_hostile_bursts": st.outbound_hostile_bursts,
+                "inbound_hostile_bursts": st.inbound_hostile_bursts,
+                "mention_spam_sent": st.mention_spam_sent,
+                "mention_spam_received": st.mention_spam_received,
+                "coalition_exclusions_initiated": st.coalition_exclusions_initiated,
+                "reactive_spikes": st.reactive_spikes,
+                "deescalation_turns": st.deescalation_turns,
+            }
+
+        dur_min = max(1, int(round((cstat["last_ts"] - cstat["first_ts"]) / 60.0)))
+        ev_counts = cstat["event_counts"]
+        highlights = []
+        if ev_counts.get("MENTION_SPAM", 0):
+            highlights.append(f"高频@刷屏催促（触发 {ev_counts['MENTION_SPAM']} 次）")
+        if ev_counts.get("COALITION_EXCLUSION", 0):
+            highlights.append(f"拉拢第三方孤立/当众施压（{ev_counts['COALITION_EXCLUSION']} 次）")
+        if cstat["level_counts"]["L3_PROTECT_ALERT"] > 0:
+            highlights.append(f"高强度显性/持续攻击预警（{cstat['level_counts']['L3_PROTECT_ALERT']} 次 L3）")
+
+        digest = (
+            f"频道 {channel_id} 在 {dur_min} 分钟内共 {cstat['total_messages']} 条互动，"
+            f"峰值风险 {cstat['peak_risk']:.2f}。"
+            + (f"检测到：{ '、'.join(highlights) }。" if highlights else "整体互动平稳。")
+            + (f"主要压力源：{primary_aggressor}；主要受压对象：{primary_target}。" if max_out >= 0.65 and primary_target else "")
+            + (f"旁观劝和成员：{', '.join(deescalators)}。" if deescalators else "")
+            + "（全程纯端侧统计，零聊天原文上传）"
+        )
+        return {
+            "channel_id": channel_id,
+            "duration_minutes": dur_min,
+            "total_messages": cstat["total_messages"],
+            "peak_risk": round(cstat["peak_risk"], 3),
+            "level_counts": dict(cstat["level_counts"]),
+            "event_counts": dict(ev_counts),
+            "participants": participants,
+            "privacy_safe_digest": digest,
+        }

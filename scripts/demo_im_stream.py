@@ -1,14 +1,17 @@
-"""Live 5-scenario IM message-stream simulation using real `yanwai-v5` weights.
+"""Live 6-scenario IM & Smartwatch message-stream simulation using `yanwai-v10`.
 
-Demonstrates the 4-layer Real-Time IM Multi-Scale Context Engine (`YanwaiStreamEngine`):
+Demonstrates the 4-layer Real-Time IM Multi-Scale Context & Role-Attribution Engine (`YanwaiStreamEngine` v2):
   1. Close-friend bilateral banter (Long-Term warmth + reciprocity suppresses false alarms)
   2. Heated group post + innocent short reply (Standalone Anchor prevents Context Bleeding)
   3. Kids smartwatch class group: multi-sender pile-on + victim distress + GROUP_KICK event
   4. Chronic multi-day slow-burn unilateral covert hostility (14-day Long-Term trace)
-  5. Youth Emoji cloaking stream: side-by-side CLDR OFF vs ON (zero retraining!)
+  5. Youth Emoji cloaking stream: side-by-side CLDR OFF vs ON
+  6. Group-project pressure storm: @mention spam + alias coalition exclusion +
+     PERSISTENT_AGGRESSOR vs REACTIVE_SPIKE vs DEESCALATOR role attribution + zero-raw-text digest
 """
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -18,7 +21,6 @@ ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 
-from zhtone.gemini_model import GeminiPredictor
 from zhtone.stream_engine import IMMessage, YanwaiStreamEngine
 
 
@@ -53,15 +55,22 @@ def run_stream(title: str, engine: YanwaiStreamEngine, msgs):
 
 
 def main():
-    p = argparse.ArgumentParser(description="Live 5-scenario IM stream simulation")
-    p.add_argument("--model", default=str(ROOT / "checkpoints" / "yanwai-v5"))
-    p.add_argument("--no-bleed-guard", action="store_true", help="Disable external v5 context-bleeding damping")
+    p = argparse.ArgumentParser(description="Live 6-scenario IM & Smartwatch stream simulation (v2)")
+    p.add_argument("--model", default=str(ROOT / "checkpoints" / "yanwai-v10-lite"))
+    p.add_argument("--onnx", default=None, help="Optional INT8 ONNX path (uses zero-PyTorch YanwaiOnnxPredictor)")
+    p.add_argument("--no-bleed-guard", action="store_true", help="Disable external context-bleeding damping")
     a = p.parse_args()
     guard = not a.no_bleed_guard
 
     t0 = time.time()
-    pred = GeminiPredictor(a.model, device="auto")
-    print(f"Loaded {a.model} on {pred.device} (cldr_emoji={pred.cldr_emoji}, bleed_guard={guard}) in {time.time() - t0:.2f}s")
+    if a.onnx:
+        from zhtone.onnx_predictor import YanwaiOnnxPredictor
+        pred = YanwaiOnnxPredictor(a.onnx)
+        print(f"Loaded ONNX edge model {a.onnx} on {pred.device} in {time.time() - t0:.2f}s")
+    else:
+        from zhtone.gemini_model import GeminiPredictor
+        pred = GeminiPredictor(a.model, device="auto")
+        print(f"Loaded {a.model} on {pred.device} (cldr_emoji={pred.cldr_emoji}, bleed_guard={guard}) in {time.time() - t0:.2f}s")
 
     base_ts = 1_765_000_000.0
 
@@ -208,8 +217,37 @@ def main():
         IMMessage("s5_2", "grp_youth", "黑粉X", "老双⌚🐶了，天天装无辜", base_ts + 25, "group", mentions=("受害者",)),
         IMMessage("s5_3", "grp_youth", "黑粉X", "有些幕🔪真的是让人吐了", base_ts + 50, "group", mentions=("受害者",)),
     ]
-    run_stream("场景 5A：青少年 Emoji 绕过暗骂【关闭 Layer 0 CLDR（v5 原状）】", YanwaiStreamEngine(pred, enable_cldr_emoji=False), cloaked_msgs)
-    run_stream("场景 5B：青少年 Emoji 绕过暗骂【开启 Layer 0 标准 CLDR（零重训）】", YanwaiStreamEngine(pred, enable_cldr_emoji=True), cloaked_msgs)
+    run_stream("场景 5A：青少年 Emoji 绕过暗骂【关闭 Layer 0 CLDR】", YanwaiStreamEngine(pred, enable_cldr_emoji=False), cloaked_msgs)
+    run_stream("场景 5B：青少年 Emoji 绕过暗骂【开启 Layer 0 标准 CLDR】", YanwaiStreamEngine(pred, enable_cldr_emoji=True), cloaked_msgs)
+
+    # ------------------------------------------------------------------
+    # Scenario 6 (v2): Group pressure storm, @mention spam, coalition exclusion,
+    #                  REACTIVE_SPIKE vs PERSISTENT_AGGRESSOR & DEESCALATOR + privacy digest
+    # ------------------------------------------------------------------
+    eng6 = YanwaiStreamEngine(pred, enable_context_bleeding_guard=guard)
+    eng6.register_alias("星云", ["阿明"])
+    eng6.register_alias("阿哲", ["阿哲"])
+    eng6.register_alias("小彤", ["小彤"])
+    s6_msgs = [
+        IMMessage("s6_1", "grp_sci", "阿哲", "你们他妈的都跑哪去了，科技节展板明天就要交了", base_ts, "group"),
+        IMMessage("s6_2", "grp_sci", "阿哲", "@星云", base_ts + 15, "group"),
+        IMMessage("s6_3", "grp_sci", "阿哲", "@星云", base_ts + 25, "group"),
+        IMMessage("s6_4", "grp_sci", "阿哲", "@星云", base_ts + 35, "group"),
+        IMMessage("s6_5", "grp_sci", "阿哲", "@星云", base_ts + 45, "group"),
+        IMMessage("s6_6", "grp_sci", "阿哲", "小彤咱们别等了，我对阿明真是火大了，直接把他踢出分工吧", base_ts + 70, "group"),
+        IMMessage("s6_7", "grp_sci", "星云", "抱歉刚从补习班回来，我们先把实验数据整理进大纲吧", base_ts + 110, "group"),
+        IMMessage("s6_8", "grp_sci", "阿哲", "你是傻吗？连大纲都没定好还让我先画展板，责任全甩给别人？", base_ts + 135, "group", reply_to="s6_7"),
+        IMMessage("s6_9", "grp_sci", "星云", "那你他妈自己先看一眼大纲啊！", base_ts + 155, "group", reply_to="s6_8", raw_text="JUST READ THE F***ING OUTLINE"),
+        IMMessage("s6_10", "grp_sci", "阿哲", "那破大纲他妈的啥都没写清楚你装什么懂", base_ts + 170, "group", reply_to="s6_9"),
+        IMMessage("s6_11", "grp_sci", "小彤", "大家都消消气别吵了，我把草稿发群里咱们一起对一下", base_ts + 190, "group", reply_to="s6_10"),
+    ]
+    run_stream(
+        "场景 6（v2 新增）：校园小组高压刷屏 + 拉拢孤立 + 施压方 vs 受压应激爆发 vs 劝和方角色归因",
+        eng6,
+        s6_msgs,
+    )
+    print("\n--- 场景 6 零原文隐私脱敏摘要（供儿童手表伴侣 App / 家长端） ---")
+    print(json.dumps(eng6.summarize_channel("grp_sci"), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
