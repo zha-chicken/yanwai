@@ -25,12 +25,35 @@ def main():
     ap.add_argument("--owner", default=None, help="HF username/org (defaults to logged-in user)")
     ap.add_argument("--space-name", default="yanwai")
     ap.add_argument("--skip-space", action="store_true")
+    ap.add_argument("--only-static-space", action="store_true", help="Publish only the free in-browser WASM static Space")
     args = ap.parse_args()
 
     api = HfApi()
     who = api.whoami()
     owner = args.owner or who["name"]
     print(f"Authenticated on HuggingFace Hub as: {owner}", flush=True)
+
+    if args.only_static_space:
+        static_dir = BUNDLES / "yanwai-static-space"
+        space_id = f"{owner}/{args.space_name}"
+        t0 = time.time()
+        print(f"\n=== Publishing FREE Static WASM Space: https://huggingface.co/spaces/{space_id} ===", flush=True)
+        api.create_repo(
+            repo_id=space_id,
+            repo_type="space",
+            space_sdk="static",
+            private=False,
+            exist_ok=True,
+        )
+        api.upload_folder(
+            repo_id=space_id,
+            repo_type="space",
+            folder_path=str(static_dir),
+            delete_patterns=["tokenizer.js"],
+            commit_message="Upgrade Static Space to Claude Design UI wired to real yanwai-v8-tiny INT8 WASM",
+        )
+        print(f"  [OK] Uploaded Static Space {space_id} in {time.time()-t0:.1f}s", flush=True)
+        return
 
     # Refresh staged Space files from hf/
     space_dir = BUNDLES / "yanwai-space"

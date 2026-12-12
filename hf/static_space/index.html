@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yanwai · 言外 — 听见话里没说出口的部分</title>
+  <meta name="description" content="言外（Yanwai）：开源、纯端到端神经网络驱动的中文语用与潜台词识别模型。14.69 MB 端侧模型在浏览器本地运行，零数据上传。" />
+  <meta property="og:title" content="Yanwai · 言外" />
+  <meta property="og:description" content="中文潜台词识别。14.69 MB，浏览器本地运行，零上传。" />
+  <meta name="theme-color" content="#FAFAF8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff' font-family='Georgia,serif' font-style='italic'%3EY%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Tinos:ital@1&family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <!-- ================= TOP BAR ================= -->
+  <header class="top" id="top">
+    <a class="top-mark" href="#" aria-label="Yanwai">言外</a>
+    <div class="top-right">
+      <span class="status" id="status" data-state="init"><i></i><span>初始化</span></span>
+      <a data-link="github" target="_blank" rel="noopener">GitHub</a>
+      <a data-link="huggingface" target="_blank" rel="noopener">Hugging Face</a>
+    </div>
+  </header>
+
+  <!-- ================= HERO ================= -->
+  <main>
+    <section class="hero" id="hero">
+      <div class="aura" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
+      <div class="hero-inner">
+        <h1 class="title" aria-label="Yanwai"><span id="typed"></span><span class="caret" id="caret"></span></h1>
+        <p class="tagline" id="tagline" aria-label="言外之意"></p>
+
+        <!-- Stage: form ⇄ result -->
+        <div class="stage" id="stage">
+          <form class="ev-form" id="evForm" autocomplete="off" onsubmit="return false">
+            <label class="ibox" for="evCtx">
+              <span class="ibox-head"><span class="ibox-k">Context</span><span class="ibox-d">上文 / 情境 · 可选</span></span>
+              <textarea id="evCtx" rows="1" placeholder="班级群里，小美因为没交班费被点名，好几个同学在起哄。"></textarea>
+            </label>
+
+            <div class="iconn" aria-hidden="true"><i></i></div>
+
+            <label class="ibox ibox-event" for="evText">
+              <span class="ibox-head"><span class="ibox-k">Event</span><span class="ibox-d">此刻说出的这句话</span></span>
+              <textarea id="evText" rows="1" maxlength="200" placeholder="大家都在等你一个人呢，你自己看着办吧。"></textarea>
+            </label>
+
+            <div class="ev-actions">
+              <div class="sens" id="evSens" role="radiogroup" aria-label="判定灵敏度">
+                <button type="button" data-v="保守">保守</button>
+                <button type="button" data-v="均衡" class="on">均衡</button>
+                <button type="button" data-v="敏感">敏感</button>
+              </div>
+              <button type="button" class="go" id="evGo" disabled>分析 <kbd>⌘↵</kbd></button>
+            </div>
+
+            <div class="tries" id="evTries"><span>试试</span></div>
+          </form>
+
+          <div class="ev-result" id="evResult" hidden></div>
+        </div>
+
+        <p class="fineprint" id="fineprint">14.69 MB 模型在你的浏览器本地运行 &nbsp;·&nbsp; 输入内容不会离开这台设备</p>
+      </div>
+
+      <button class="explore" id="exploreBtn" type="button">
+        <span>Explore more</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </section>
+
+    <!-- ================= EXPLORE ================= -->
+    <div class="explore-wrap" id="explore" hidden>
+
+      <!-- 更多模式 -->
+      <section class="sec" id="modes">
+        <div class="sec-head">
+          <h2><em>More modes</em></h2>
+          <p>除了 Context + Event，言外还支持独立文本、对话回复、社交评论，以及面向儿童手表的群聊消息流守护。</p>
+        </div>
+
+        <div class="tabs" id="tabs" role="tablist">
+          <button data-tab="独立文本" class="on" role="tab">单条文本</button>
+          <button data-tab="对话回复" role="tab">对话回复</button>
+          <button data-tab="社交评论" role="tab">社交评论</button>
+          <button data-tab="guardian" role="tab">群聊守护</button>
+        </div>
+
+        <!-- 文本类模式 -->
+        <div class="mode" id="modeText">
+          <div class="mode-in">
+            <label class="ibox" id="mCtxBox" for="mCtx">
+              <span class="ibox-head"><span class="ibox-k" id="mCtxK">Previous</span><span class="ibox-d" id="mCtxD">对方的上一句</span></span>
+              <textarea id="mCtx" rows="2"></textarea>
+            </label>
+            <label class="ibox ibox-event" for="mText">
+              <span class="ibox-head"><span class="ibox-k" id="mTextK">Text</span><span class="ibox-d" id="mTextD">待分析原文</span></span>
+              <textarea id="mText" rows="2" maxlength="200"></textarea>
+            </label>
+            <div class="ev-actions">
+              <div class="sens" id="mSens">
+                <button type="button" data-v="保守">保守</button>
+                <button type="button" data-v="均衡" class="on">均衡</button>
+                <button type="button" data-v="敏感">敏感</button>
+              </div>
+              <button type="button" class="go" id="mGo">分析</button>
+            </div>
+            <div class="tries" id="mTries"><span>用例</span></div>
+          </div>
+          <div class="mode-out" id="mOut">
+            <div class="empty">选择一个用例，或输入文本后点击分析。</div>
+          </div>
+        </div>
+
+        <!-- 群聊守护 -->
+        <div class="mode mode-guard" id="modeGuard" hidden>
+          <div class="watch-wrap">
+            <div class="watch">
+              <div class="band band-top"></div>
+              <div class="watch-body">
+                <div class="watch-screen">
+                  <div class="ws-head"><span id="wsGroup">三年二班</span><span class="ws-time" id="wsTime">16:42</span></div>
+                  <div class="ws-msgs" id="wsMsgs"></div>
+                  <div class="ws-foot"><span>🛡 言外本地守护中</span></div>
+                </div>
+                <div class="crown"></div>
+              </div>
+              <div class="band band-bottom"></div>
+            </div>
+            <p class="watch-cap">儿童手表群聊模拟 · 推理全部在设备本地完成</p>
+          </div>
+
+          <div class="guard">
+            <div class="guard-bar">
+              <div class="guard-btns">
+                <button class="go go-sm" id="gPlay">▶ 回放消息流</button>
+                <button class="ghost" id="gAll">立即全部分析</button>
+              </div>
+              <div class="sens" id="gSens">
+                <button type="button" data-v="保守">保守</button>
+                <button type="button" data-v="均衡" class="on">均衡</button>
+                <button type="button" data-v="敏感">敏感</button>
+              </div>
+            </div>
+            <div class="legend">
+              <span data-level="normal"><i></i>正常 <b>0</b></span>
+              <span data-level="sarcasm"><i></i>反讽观察 <b>0</b></span>
+              <span data-level="covert"><i></i>隐蔽预警 <b>0</b></span>
+              <span data-level="explicit"><i></i>显性拦截 <b>0</b></span>
+            </div>
+            <ol class="glist" id="gList"></ol>
+            <details class="gedit">
+              <summary>编辑对话记录 · 每行一条，格式「昵称：内容」，每条结合前 <span id="gWin">4</span> 条上下文评分</summary>
+              <textarea id="gText" rows="8" spellcheck="false"></textarea>
+              <div class="gedit-act">
+                <button class="ghost" id="gReset">恢复默认</button>
+                <button class="go go-sm" id="gApply">应用并回放</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- 四个维度 -->
+      <section class="sec" id="dims">
+        <div class="sec-head">
+          <h2><em>What it reads</em></h2>
+          <p>一句话，四个相互解耦的判断。纯端到端神经网络，不依赖任何敏感词表或正则规则。</p>
+        </div>
+        <div class="dim4">
+          <div style="--c: var(--emo)"><span class="n">01</span><h3>真实底层情绪</h3><p>平静、喜悦、悲伤、愤怒、恐惧、厌恶、惊讶。读出真实态度，而非反讽时的字面情绪。</p></div>
+          <div style="--c: var(--sar)"><span class="n">02</span><h3>讽刺 / 阴阳怪气</h3><p>结合语境识别反话与含沙射影。</p></div>
+          <div style="--c: var(--cov)"><span class="n">03</span><h3>隐蔽敌意 / 人际操控</h3><p>被动攻击、阴阳夸赞、煤气灯、道德绑架、冷暴力与孤立排挤；同一句话在不同语境下正反消歧。</p></div>
+          <div style="--c: var(--exp)"><span class="n">04</span><h3>表层显性恶意</h3><p>脏话、羞辱、威胁，以及谐音字与 Emoji 伪装——由内置的汉字 / 拼音双流编码识破。</p></div>
+        </div>
+      </section>
+
+      <!-- 榜单 -->
+      <section class="sec" id="leaderboard">
+        <div class="sec-head">
+          <h2><em>Leaderboard</em></h2>
+          <p>与通用大模型 <b data-bind="llmName"></b> 在同一测试集上的对照。我们如实列出不占优的指标。</p>
+          <span class="ph" id="phBadge">示例数据 · 待替换为正式评测结果</span>
+        </div>
+
+        <div class="board">
+          <div class="board-row board-th">
+            <span>指标</span>
+            <span><b data-bind="yanwaiName"></b><small>14.69 MB · 本地</small></span>
+            <span><b data-bind="llmName"></b><small>云端 API</small></span>
+          </div>
+          <div id="boardRows"></div>
+        </div>
+
+        <div class="facts" id="facts"></div>
+        <p class="board-foot" id="boardFoot"></p>
+      </section>
+
+      <!-- 模型家族 -->
+      <section class="sec" id="family">
+        <div class="sec-head">
+          <h2><em>Model family</em></h2>
+          <p>五档开源模型，从儿童手表到服务器。代码、权重与评测脚本全部公开。</p>
+        </div>
+        <div class="fam" id="famList"></div>
+        <div class="cta">
+          <a class="go" data-link="github" target="_blank" rel="noopener">GitHub 源码</a>
+          <a class="ghost" data-link="huggingface" target="_blank" rel="noopener">Hugging Face 模型</a>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <span class="foot-mark">Yanwai</span>
+        <p>模型输出为概率性判断，仅供辅助参考，不应作为处置当事人的唯一依据。涉及未成年人安全的情况，请及时与家长、老师或专业机构沟通。</p>
+        <p class="foot-c">© 2026 Yanwai Contributors · Apache-2.0</p>
+      </footer>
+    </div>
+  </main>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

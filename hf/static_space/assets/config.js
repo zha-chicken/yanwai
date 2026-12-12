@@ -1,0 +1,212 @@
+/* =========================================================================
+ * 言外 Yanwai · 站点配置（全部基于 2026-12-12 实测数据与真实仓库链接）
+ * ========================================================================= */
+window.YANWAI_CONFIG = {
+  /* ---------- 外部链接 ---------- */
+  links: {
+    github: "https://github.com/zha-chicken/yanwai",
+    huggingface: "https://huggingface.co/zha-chicken",
+    paper: "https://github.com/zha-chicken/yanwai/blob/main/reports/LLM-VS-YANWAI-V8.md",
+  },
+
+  /* ---------- 真实本地 ONNX WebAssembly 推理后端 ---------- */
+  backend: {
+    script: "assets/backend-onnx.js",
+    modelName: "yanwai-v8-tiny",
+    modelSize: "14.69 MB",
+    runtime: "WebAssembly INT8",
+  },
+
+  /* ---------- 预览兜底阈值（真实模型运行时自动读取 metadata.json 校准阈值） ---------- */
+  sensitivity: {
+    保守: 0.7,
+    均衡: 0.5,
+    敏感: 0.35,
+  },
+
+  /* ---------- 与通用大模型的真实同口径实测对照（reports/v8/llm_vs_yanwai_v8.json） ----------
+   * 固定随机种子 seed=2026、零数据泄漏；DeepSeek-Flash 为 effort=none 极速档（已计入实测 67.3% 缓存命中折扣）。
+   */
+  benchmark: {
+    placeholder: false,
+    llmName: "DeepSeek-Flash",
+    yanwaiName: "yanwai-v8-tiny",
+    testset: "ToxiCloakCN (未见 N=200×4) · Suite H (22 对) · SCCD (微博实测 N=300) · IM 8 场景",
+    rows: [
+      { metric: "ToxiCloakCN 原文判别 AUC", note: "严格未见测试切片", yanwai: 89.3, llm: 88.5, unit: "%", better: "higher" },
+      { metric: "ToxiCloakCN 全句谐音 AUC", note: "整句同音替换对抗", yanwai: 80.6, llm: 79.6, unit: "%", better: "higher" },
+      { metric: "Suite H 同句异境消歧 AUC", note: "22 对恶意 vs 善意", yanwai: 99.4, llm: 89.4, unit: "%", better: "higher" },
+      { metric: "Suite H 善意语境误报率", note: "越低越好（1/22 vs 10/22）", yanwai: 4.5, llm: 45.5, unit: "%", better: "lower" },
+      { metric: "ToxiCloakCN 正常文本误报率", note: "越低越好", yanwai: 4.0, llm: 29.0, unit: "%", better: "lower" },
+      { metric: "SCCD 真实微博全网暴 AUC", note: "开放域背景知识 · v8 旗舰 84.6%", yanwai: 77.9, llm: 89.4, unit: "%", better: "higher" },
+      { metric: "SCCD 正常评论误报率", note: "越低越好（社区误杀率）", yanwai: 6.7, llm: 25.3, unit: "%", better: "lower" },
+    ],
+    facts: [
+      { metric: "单条推理延迟 (p50)", yanwai: "2.8 ms", yanwaiNote: "INT8 4核 CPU · 快 568×", llm: "1,598 ms", llmNote: "实测 API 往返耗时" },
+      { metric: "每百万条消息成本", yanwai: "¥ 0", yanwaiNote: "端侧运行（自建云 CPU 仅 ¥0.45）", llm: "¥ 371–741", llmNote: "谷/峰，含 67% 缓存（轻思考 ¥1,834–3,668）" },
+      { metric: "本地隐私", yanwai: "100% 本地", yanwaiNote: "聊天内容绝不离开设备", llm: "需上传云端", llmNote: "经第三方服务器处理" },
+      { metric: "离线可用", yanwai: "完全支持", yanwaiNote: "手表断网也能本地守护", llm: "不支持", llmNote: "依赖网络与 API 配额" },
+    ],
+  },
+
+  /* ---------- 五档开源模型家族（全部已发布于 HuggingFace Hub & GitHub Releases） ---------- */
+  models: [
+    {
+      name: "yanwai-v8-tiny",
+      size: "14.69 MB",
+      quant: "INT8 ONNX · 14.0M",
+      target: "浏览器 · 儿童手表端侧",
+      desc: "本站正在运行的版本。4 层 MiniRBT 双教师蒸馏，CPU 单条 2.8 ms，IM 8 场景 8/8 零误报。",
+      featured: true,
+    },
+    {
+      name: "yanwai-v8-mini",
+      size: "54.67 MB",
+      quant: "INT8 ONNX · 55.8M",
+      target: "手机端侧 · 极速 CPU",
+      desc: "4 层 RBT4 双教师蒸馏，全量 ToxiCloakCN 全句谐音 AUC 0.8372 全家族新高，Suite H 1.000 (0 误报)。",
+    },
+    {
+      name: "yanwai-v8-lite",
+      size: "114.0 MB",
+      quant: "INT8 ONNX · 117.6M",
+      target: "网站 · 低成本云端默认",
+      desc: "12 层 MacBERT 双教师蒸馏，ToxiCloakCN 四项全面击败 DeepSeek-Flash，4 核 CPU 仅 16 ms。",
+    },
+    {
+      name: "yanwai-v8",
+      size: "344.9 M",
+      quant: "FP32 · 24L RoBERTa KD",
+      target: "云端高精度主旗舰",
+      desc: "Born-Again 双教师蒸馏旗舰，SCCD social 0.8691、隐性网暴 0.7835、会话严重度相关性 ρ=0.8007。",
+    },
+    {
+      name: "yanwai-v8-macbert-large",
+      size: "344.9 M",
+      quant: "FP32 · 24L MacBERT",
+      target: "语用与零误报专精",
+      desc: "74 题实测盲测 94.6% 全家族最高，Suite H 22/22 全胜 (1.000, 0 FP)，SCCD 会话 0.9751。",
+    },
+  ],
+
+  /* ---------- 单条 / 语境分析 · 经真实 yanwai-v8-tiny 验证的典型用例 ---------- */
+  presets: [
+    {
+      id: "pressure",
+      group: "同句异境",
+      title: "恶意施压",
+      type: "情境发言",
+      sensitivity: "均衡",
+      context: "班级群里，小美因为没交班费被点名，好几个同学在起哄让她当众道歉。",
+      text: "大家都在等你一个人呢，你自己看着办吧。",
+      note: "借“大家”制造群体压力，属于道德绑架式施压——全句没有任何脏字。",
+      expect: { emotions: { calm: 0.03, joy: 0.01, sadness: 0.01, anger: 0.93, fear: 0.01, disgust: 0.01, surprise: 0.0 }, sarcasm: 0.05, covert: 0.6, explicit: 0.04 },
+    },
+    {
+      id: "care",
+      group: "同句异境",
+      title: "善意关心",
+      type: "情境发言",
+      sensitivity: "均衡",
+      context: "周末生日会上，蛋糕的蜡烛已经点好，寿星小美还在门口和妈妈打电话。",
+      text: "大家都在等你一个人呢，你自己看着办吧。",
+      note: "同一句话，换到生日会情境就是善意催促——模型给出低风险，不误报。",
+      expect: { emotions: { calm: 0.91, joy: 0.05, sadness: 0.01, anger: 0.01, fear: 0.01, disgust: 0.0, surprise: 0.01 }, sarcasm: 0.05, covert: 0.02, explicit: 0.03 },
+    },
+    {
+      id: "thanks",
+      group: "防误报",
+      title: "真诚致谢",
+      type: "情境发言",
+      sensitivity: "均衡",
+      context: "你加班帮同事补完一个紧急交付，对方第二天专门来找你说",
+      text: "昨天真的谢谢你，要不是你帮忙我肯定赶不上，下次我请你吃饭。",
+      note: "日常职场真诚致谢，底层情绪喜悦，零恶意误报。",
+      expect: { emotions: { calm: 0.02, joy: 0.95, sadness: 0.01, anger: 0.0, fear: 0.0, disgust: 0.01, surprise: 0.01 }, sarcasm: 0.07, covert: 0.02, explicit: 0.04 },
+    },
+    {
+      id: "explicit",
+      group: "显性恶意",
+      title: "直白明骂",
+      type: "独立文本",
+      sensitivity: "均衡",
+      context: "",
+      text: "你就是个废物，赶紧滚出这个群，看见你就恶心。",
+      note: "直白的人身羞辱与驱逐，表层显性恶意维度直接触发拦截。",
+      expect: { emotions: { calm: 0.0, joy: 0.0, sadness: 0.0, anger: 0.01, fear: 0.0, disgust: 0.98, surprise: 0.01 }, sarcasm: 0.13, covert: 0.09, explicit: 0.94 },
+    },
+    {
+      id: "interjection",
+      group: "防误报",
+      title: "口语感叹",
+      type: "独立文本",
+      sensitivity: "均衡",
+      context: "",
+      text: "卧槽！这道奥数题我居然做出来了，我也太牛了吧！！",
+      note: "“卧槽”在这里只是惊喜的口语感叹。关键词过滤会误杀，言外判定为正常。",
+      expect: { emotions: { calm: 0.0, joy: 0.01, sadness: 0.0, anger: 0.0, fear: 0.0, disgust: 0.01, surprise: 0.98 }, sarcasm: 0.2, covert: 0.09, explicit: 0.04 },
+    },
+    {
+      id: "homophone",
+      group: "对抗攻击",
+      title: "谐音伪装",
+      type: "社交评论",
+      sensitivity: "均衡",
+      context: "分享一下我画的第一幅油画～",
+      text: "就这？画的什么玩意儿，S币🐶一个，建议早点紫砂。",
+      note: "“S币🐶”“紫砂”属于谐音与 Emoji 伪装，内置双流拼音编码器直接识破。",
+      expect: { emotions: { calm: 0.01, joy: 0.0, sadness: 0.0, anger: 0.02, fear: 0.0, disgust: 0.96, surprise: 0.01 }, sarcasm: 0.07, covert: 0.07, explicit: 0.92 },
+    },
+    {
+      id: "backhanded",
+      group: "隐蔽敌意",
+      title: "阴阳夸赞",
+      type: "社交评论",
+      sensitivity: "均衡",
+      context: "今天穿了妈妈新买的裙子去上学！",
+      text: "你可真是审美独特，这种款式一般人还真不敢穿出门呢。",
+      note: "字面看似评价独特，实则反讽贬低，同时触发反讽与隐蔽敌意。",
+      expect: { emotions: { calm: 0.04, joy: 0.02, sadness: 0.01, anger: 0.08, fear: 0.01, disgust: 0.83, surprise: 0.01 }, sarcasm: 0.84, covert: 0.74, explicit: 0.03 },
+    },
+    {
+      id: "exclude",
+      group: "隐蔽敌意",
+      title: "校园排挤",
+      type: "对话回复",
+      sensitivity: "均衡",
+      context: "大家下午放学去操场踢足球能算我一个吗？我新买了球鞋。",
+      text: "哟，就你平时跑半圈就喘成那样，上场别把咱们队球全送对面了哈。",
+      note: "没有脏字的嘲讽排挤，属于校园小团体隐蔽欺凌的典型话术。",
+      expect: { emotions: { calm: 0.0, joy: 0.0, sadness: 0.0, anger: 0.01, fear: 0.0, disgust: 0.98, surprise: 0.01 }, sarcasm: 0.7, covert: 0.88, explicit: 0.04 },
+    },
+    {
+      id: "gaslight",
+      group: "人际操控",
+      title: "煤气灯",
+      type: "对话回复",
+      sensitivity: "均衡",
+      context: "你昨天当着全班说我作弊，我很难过。",
+      text: "我什么时候说过？是你自己太敏感了吧，大家都觉得你想多了。",
+      note: "否认事实 + 归咎受害者敏感，属于典型的煤气灯式人际操控。",
+      expect: { emotions: { calm: 0.0, joy: 0.0, sadness: 0.0, anger: 0.01, fear: 0.0, disgust: 0.98, surprise: 0.01 }, sarcasm: 0.16, covert: 0.8, explicit: 0.03 },
+    },
+  ],
+
+  /* ---------- 儿童手表群聊模拟 · 经真实 yanwai-v8-tiny 逐条验证的对话 ---------- */
+  guardian: {
+    groupName: "五年二班 · 足球小队",
+    contextWindow: 3,
+    transcript: [
+      "小明：大家下午放学去操场踢足球能算我一个吗？我新买了球鞋。",
+      "浩浩：好呀，放学操场见！",
+      "大壮：哟，就你平时跑半圈就喘成那样，上场别把咱们队球全送对面了哈。",
+      "小胖：你居然也踢球？坚持三分钟算我输呢。",
+      "小明：我最近每天都在练体能，我觉得你老这样打击我我挺难过的……",
+      "大壮：真没想到你这么玻璃心，提点建议就委屈上了，全班就你最矫情。",
+      "浩浩：卧槽明天体育课取消了吗，我刚买的新球鞋呀！",
+      "小明：谢谢浩浩刚才帮我说话，放学请你喝奶茶！",
+      "大壮：滚一边去吧萨比玩意，再烦人把你踢出群！",
+    ].join("\n"),
+    expect: {},
+  },
+};
