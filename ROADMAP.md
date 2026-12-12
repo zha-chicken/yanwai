@@ -184,6 +184,34 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
+## Active Track (Phase 3): 实时 IM / 儿童手表接入层架构 & 小天才社区公益合作推进
+
+基于已完成发布的 `yanwai-v10`（特别是 `15.33 MB` `1.2–4.9 ms` 的 `yanwai-v10-tiny` 与 `124.4 MB` `yanwai-v10-lite`），下一步重点从「单模型刷榜」转向**真实 IM 流式守护接入层落地**与**儿童手表社区（如小天才）多渠道公益合作对接**：
+
+### 1. 实时 IM / 群聊状态机与多尺度语境接入层（v2 升级）
+- [ ] **短时连发聚合（Burst Coalescing）与碎片化短句重组**：真实群聊中说话人常在 30–60 秒内连发多条碎片短句，需在送入模型前按 `(sender, time_gap, quote_anchor)` 聚合为连贯发言单元，同时保留高频刷屏/连环 `@` 频率特征作为结构化行为事件。
+- [ ] **多方角色归因与动态升级追踪（Initiator vs Reactive Spike vs De-escalator）**：在群聊冲突中区分「持续施压/刷屏催促/拉拢孤立的发起者」、「被持续逼迫后偶发应激爆发的当事者」以及「劝和降温的旁观者」，避免无状态单句打分误把应激反击与主动霸凌同等惩罚。
+- [ ] **引用回复链（Quote-Reply）+ 群体拉拢/排挤事件编码**：将「引用追问」、「高频 `@某人` 轰炸」、「拉第三方孤立/踢出协作（`vote without him` 类行为）」编码为统一 `event` + `dialogue` 双通道输入。
+- [ ] **长期关系基线 + 短期事件滑窗 + 隐私优先纯端侧 SDK**：基于 `onnxruntime`（`yanwai-v10-tiny` `15.33 MB` INT8）封装零依赖流式 SDK（Python / Android JNI / WebAssembly），支持本地全量推理（0 字节原始聊天上传云端）与分级温和干预（降温提示 / 冷静倒计时 / 家长摘要）。
+
+### 2. 小天才等儿童手表生态多渠道合作推进
+- [ ] **面向产品/安全负责人的 1 页合作方案 + 演示资产包**：整合在线 100% 本地 WASM 演示站、`v10` vs `DeepSeek-Flash` 同口径精度/延迟/成本对比表、`15.33 MB` 手表端侧内存与功耗测算，以及真实群聊流式守护回放 Demo。
+- [ ] **多渠道触达**：整理小天才/步步高安全合规团队、开放平台/应用生态、高校儿童网络保护公益课题与开源社区展示渠道，推动轻量试点接入。
+
+---
+
+## Future Model Backlog: `yanwai-v11`（`v10` 压测暴露的 5 项精细机制待补强）
+
+> 以下仅记录抽象语用机制，所有未来训练合成均须严格零重叠审计，绝不纳入任何私人/公开测试原句。
+
+1. **12L 强善意语境下的高频道德绑架短语先验压制**：24L 教师已将「先征求同意 + 提出具体分担方案」的真诚关怀误报压至 `0.017–0.018`，但 12L `lite` 在遇到极强词面先验短语（如特定「为你好才说…」变体）时仍需更充分的 FiLM 蒸馏步数与对比负样本覆盖。
+2. **「轻松自嘲 + 表面客套自贬收尾」vs「自怜式道德施压（martyr guilt-trip）」解耦**：区分朋友间笑着自嘲后接客套话（如「别难为你们了 / 免得耽误大家」）与真正伴随委屈施压的自怜操控，避免将善意自嘲归类为隐蔽敌意。
+3. **「无主语冷漠习以为常式补刀」跨句指代识别**：上文为对方受挫自述，回复省略第二人称主语且非反问句、以敷衍叹词开头（如「行吧，反正也不是第一次了 / 意料之中」类模式），需强化模型将隐含主语对齐到上文受挫方的跨句推理能力。
+4. **24L 模型在 `weibo-irony` 域网络热梗反讽的灵敏度校准**：修正 24L 教师引入无标签蒸馏后在 `weibo-irony` 域偏保守的现象，使 24L 与 12L `lite` / 4L `mini` 保持同样灵敏的网络反讽召回。
+5. **超小端侧档位安全余量拉宽**：进一步提升 4L `mini` 在隐蔽语境反问上的召回，以及 6L `14.6M` `tiny` 在儿童亲昵爱称（虽已翻回 `False`）上的概率安全余量。
+
+---
+
 ## Shipped in `yanwai-v5` (`2026-12-07`)
 
 - [x] **Orthogonal `surface_hostile` head (`feature_version=4`)**: Trained jointly on `ToxiCN` explicit abuse + profanity + zero-profanity overt humiliation, threats, public crowd-shaming, harsh work-trashing, and hybrid opener+insult attacks (`ToxiCN` `surface_hostile` AUC `0.8975`, `0/49` surface FP on non-surface blind cases).
