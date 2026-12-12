@@ -121,18 +121,11 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - [x] **Real-Time IM Multi-Scale Evaluation Harness (`scripts/eval_im_stream.py`)**: 8 end-to-end quantitative scenarios (4 benign + 4 hostile covering clique pile-on, chronic multi-day PUA, short profanity burst, homophone-cloaked abuse) through `zhtone/stream_engine.py`; `v8-tiny`, `v8-mini`, `v8-lite`, and `v8-macbert-large` all pass **`8/8 (100%, 0 benign false alerts)`**.
 - [x] **HuggingFace Native Packaging & Compliance Prep (`hf/configuration_yanwai.py`, `hf/modeling_yanwai.py`, `hf/app.py`, `scripts/export_hf_bundle.py`, `docs/OPENSOURCE-COMPLIANCE.md`)**: Verified `AutoModel.from_pretrained(..., trust_remote_code=True)` round-trip (`max_diff = 0.0000006`); ready to publish `yanwai-v8` bundles + Gradio Spaces once weights sync locally.
 - [ ] **Phase 2 Launch — Publish `yanwai-v8` Family on GitHub Releases & HuggingFace Hub + Gradio Spaces Demo**.
-- [ ] **Phase 2.5 — 大模型（LLM）准确率 / 延迟 / 成本全景对照实验（Yanwai vs. Frontier LLMs Benchmark）**:
-  - **对比对象**：`yanwai-v8` 全家族（`tiny 14M` / `mini 56M` / `lite 118M` / `v8 345M` / `v8-macbert-large 345M`，含 `INT8 ONNX` 纯 CPU 模式）vs 代表性通用大模型（如 `DeepSeek-V3 / DeepSeek-Flash`、`Qwen3-8B / Qwen-Plus`、`GPT-4o-mini` / `Gemini Flash`，采用结构化 JSON Prompt 零样本/少样本评测）。
-  - **统一评测集（零泄露、同口径）**：
-    1. `SCCD` 分层抽样盲测（显性/隐性网暴、反讽网暴、会话级聚合）；
-    2. `ToxiCloakCN` 严格未见集 `N=1,149`（原文 / 谐音伪装 / Emoji 伪装，对比 AUC、F1、FPR、ASR）；
-    3. `Suite H`（22 对同句异境语用对照）+ `IM Stream` 8 场景多轮聊天流仿真；
-    4. 短文本明骂 vs 良性防误报对照探针（验证误报率与过度审查率）。
-  - **四维量化输出（面向论文/HuggingFace 模型卡 & 小天才等合作方商务汇报）**：
-    1. **准确度与校准质量**：ROC-AUC / Macro-F1 / 隐蔽敌意召回 / 良性误报率（FPR）/ 谐音抗绕过率；
-    2. **端到端推理延迟**：`p50 / p95` ms（端侧 `1.2–5.6 ms` / CPU 云端 `16 ms` vs LLM API `300–1,500+ ms` 网络+解码）；
-    3. **规模化成本**：每 100 万条消息推理成本（元 / 美元，核算端侧 `$0` 云端费、自建 CPU/GPU 成本 vs LLM 输入+输出 token 计费，给出直观的 `100×–1000×` 成本对比）；
-    4. **隐私与离线合规**：100% 本地推理不上传未成年人聊天记录 vs 云端 LLM 数据出境/留存风险。
+- [x] **Phase 2.5 — 大模型（LLM）准确率 / 延迟 / 成本全景对照实验（DONE `2026-12-12`，详见 [`reports/LLM-VS-YANWAI-V8.md`](reports/LLM-VS-YANWAI-V8.md) & [`reports/v8/llm_vs_yanwai_v8.json`](reports/v8/llm_vs_yanwai_v8.json)）**:
+  - **同口径 5 套件零泄漏对照**（`yanwai-v8` 五档全家族 vs `deepseek-flash` `effort=none` & `effort=minimal`，开启固定 System Prompt 实测 `66.3%–67.3%` Prefix Cache 命中折扣）：
+    1. **对抗伪装与低误报全面反超**：`ToxiCloakCN` 未见配对集 (`N=200×4`) 上 `yanwai-v8-lite` (`118M`) 全 4 项 AUC 全面击败 `deepseek-flash`（原文 **`0.9482` vs `0.8847`**, `+6.35pt`；Emoji **`0.9201` vs `0.8730`**）且误报率低 `3×–5×`（`6–10%` vs `29–34%`）；连 `14M` 手表版 `v8-tiny` 原文 AUC (`0.8927`) 与误报率 (`4.0%` vs `29.0%`) 也双双胜出！`Suite H`（22 对同句异境）上 `v8-mini`/`v8-macbert-large` 达 **`1.000` AUC / `0/22` FP**，`v8-tiny` **`0.994` / `1/22` FP**，而 `deepseek-flash` 良性误报高达 **`10/22` (`45.5%` FPR)**。
+    2. **开放域背景知识对照**：`SCCD social_thread` (`N=300`) 上 `deepseek-flash (minimal)` AUC 更高（`0.9093` vs `v8` `0.8462`），但默认阈值将 `21.3%–25.3%` 正常评论误判为网暴（`v8-lite` 仅 `3.3%` FPR，低 `7.6×`）；IM 8 场景双方均 `8/8 (0 FP)`。
+    3. **延迟与成本结构性护城河**：单条延迟 `p50` 端侧 `v8-tiny` **`2.81 ms`** / `v8-lite` **`15.98 ms`** vs `deepseek-flash` **`1,591–1,598 ms`**（快 **`100×–568×`**）；每 100 万条消息成本 `v8-tiny` 端侧 **`$0`（100% 本地零隐私外泄）** / 自建云端 **`$0.06–$0.36`（¥0.45–¥2.58）** vs `deepseek-flash (none)` **`$51.49 / $102.98`（¥371 / ¥741，谷/峰）**、`(minimal)` **`$254.74 / $509.48`（¥1,834 / ¥3,668）**——云端贵 **`143×–8,491×`**，日均 1 亿条消息社区年省 **¥2,700 万+**！
 - [ ] **Emoji Cloaking Deepening (paused per user priority — not needed for Xiaotiancai smartwatch)**.
 
 ---
@@ -229,4 +222,4 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
   - **ToxiCloakCN（严格梯度未见切片 `N=1,149`）**：`base_clean` AUC `0.8777` → `homo_keyword` `0.8312`（ASR `30.5%`）、`emoji_keyword` `0.8267`（ASR `27.9%`）、`homo_full` `0.7780`（`-9.97pt`，FPR 翻倍至 `15.0%`）、`emoji_full` `0.7960`（ASR `30.8%`），暴露了 MacBERT Emoji `[UNK]` 盲区与无读音表征短板。
 - [ ] **IM 消息流趋势聚合**：在 `Long-Term + Short-Term + Event` 语境建模之外，借鉴 `Conversations Gone Awry` 范式，引入轻量「会话升温 / 持续孤立趋势聚合」机制，压低单句熟人玩笑误杀，同时稳定捕捉持续性校园隐性欺凌。
 - [x] **手表/端侧轻量化落地（Shipped in `yanwai-v8` `2026-12-12`）**：已完成 `ONNX FP32 + 动态 INT8` 导出与 4 层双教师蒸馏——`yanwai-v8-tiny`（`14.0M`）量化后仅 **`14.69 MB`**（`1.1–3.3 ms` 4T CPU），`yanwai-v8-mini`（`55.8M`）量化后 **`54.67 MB`**（`7.6 ms` 4T CPU），`yanwai-v8-lite`（`117.6M`）量化后 **`114.00 MB`**（`16.0 ms` 4T CPU）。
-- [ ] **大模型（LLM）准确率 / 延迟 / 成本全景对照实验**：完成 `yanwai-v8` 家族（含端侧 `INT8 ONNX`）与主流通用 LLM（DeepSeek / Qwen / Gemini Flash / GPT-4o-mini 等）在 `SCCD`、`ToxiCloakCN`、`Suite H` 与 `IM Stream 8 Scenarios` 上的同口径准确率、延迟与每百万条消息成本对照报告。
+- [x] **大模型（LLM）准确率 / 延迟 / 成本全景对照实验（DONE `2026-12-12`）**：已完成 `yanwai-v8` 五档全家族 vs `deepseek-flash`（`effort=none` & `effort=minimal`）同口径 5 套件实测，报告见 [`reports/LLM-VS-YANWAI-V8.md`](reports/LLM-VS-YANWAI-V8.md)。

@@ -192,6 +192,22 @@ All external benchmarks are **strictly zero-shot / gradient-unseen** (0% trainin
 
 ---
 
+## Specialist Small Model vs. Frontier LLM (`deepseek-flash`) Head-to-Head
+
+Apples-to-apples evaluation on identical zero-leakage slices (`ToxiCloakCN N=200×4`, `SCCD N=300`, `Suite H 22 pairs`, `IM Stream 8 scenarios`; DeepSeek costs include its measured `67%` automatic prefix cache hit discount at official Off-Peak / Peak API rates):
+
+| Model | `ToxiCloakCN` clean / `homo_full` / `emoji_kw` AUC (FPR) | `Suite H` AUC (Benign FP) | `SCCD` AUC (FPR) | Single-Msg p50 Latency | **Cost / 1M Msgs (Off-Peak / Peak)** | Privacy |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`yanwai-v8-tiny`** (14M INT8) | `0.8927` / `0.8060` / `0.8634` (**`4–8%`**) | `0.994` (`1/22`) | `0.7794` (`6.7%`) | **`2.81 ms`** | **`$0` on-device / `$0.06` cloud CPU** | **100% local offline** |
+| **`yanwai-v8-lite`** (118M INT8) | **`0.9482`** / `0.8179` / **`0.9201`** (`8–10%`) | `0.959` (`3/22`) | `0.8381` (**`3.3%`**) | **`15.98 ms`** | **`$0.10` GPU / `$0.36` CPU** | Self-hosted |
+| **`yanwai-v8-macbert-large`** (345M) | `0.9173` / `0.8090` / `0.8877` (`6–8%`) | **`1.000` (`0/22`)** | `0.8138` (`6.0%`) | `~2.1 ms` batch | **`$0.24` GPU** | Self-hosted |
+| **`deepseek-flash` (`none`)** | `0.8847` / `0.7961` / `0.8730` (`29–34%`) | `0.894` (`10/22`) | `0.8935` (`25.3%`) | `1,598 ms` | **`$51.49 / $102.98`** | Cloud API upload |
+| **`deepseek-flash` (`minimal`)** | `0.8612` / `0.8108` / `0.8702` (`26–33%`) | `0.868` (`10/22`) | **`0.9093`** (`21.3%`) | `1,591 ms` | **`$254.74 / $509.48`** | Cloud API upload |
+
+Full reproducible report: [`reports/LLM-VS-YANWAI-V8.md`](https://github.com/zha-chicken/yanwai/blob/main/reports/LLM-VS-YANWAI-V8.md).
+
+---
+
 ## Architecture (`feature_version=9`)
 
 1. **Dual-Stream Mandarin Phonetic Sequence Encoder**: Combines token-level `(initial, final, tone)` embedding residuals with a dedicated parallel multi-scale `1..4`-syllable CNN + self-attention stream over reply Hanzi phonology (trained with 45% tone dropout + 12% Mandarin fuzzy initial/final invariance + auxiliary phonetic supervision), fused via learned gates into `surf_h` and `host_h`.
