@@ -44,7 +44,7 @@
   }
 
   /* ---------- autosize textareas ---------- */
-  const autosize = (ta) => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+  const autosize = (ta) => { ta.style.height = "auto"; if (ta.scrollHeight > 0) ta.style.height = ta.scrollHeight + "px"; };
   $$(".ibox textarea").forEach((ta) => ta.addEventListener("input", () => autosize(ta)));
 
   /* ---------- segmented ---------- */
@@ -162,15 +162,17 @@
 
   const ev = {
     sens: "均衡", ctx: $("#evCtx"), text: $("#evText"), go: $("#evGo"), form: $("#evForm"), out: $("#evResult"),
-    textK: $("#evTextK"), textD: $("#evTextD"), addCtx: $("#evAddCtx"),
+    textK: $("#evTextK"), textD: $("#evTextD"), addCtx: $("#evAddCtx"), standaloneDemo: null,
   };
   seg($("#evSens"), (v) => (ev.sens = v));
 
   function setCtxVisible(show) {
     ev.form.classList.toggle("no-ctx", !show);
+    if (show) ev.standaloneDemo = null;
     if (ev.textK) ev.textK.textContent = show ? "Event" : "Text";
     if (ev.textD) ev.textD.textContent = show ? "此刻说出的这句话" : "独立文本 · 无需上文";
     if (ev.addCtx) ev.addCtx.hidden = show;
+    if (show) autosize(ev.ctx);
   }
   if (ev.addCtx) {
     ev.addCtx.addEventListener("click", (e) => {
@@ -182,7 +184,14 @@
   }
 
   const syncGo = () => (ev.go.disabled = !ev.text.value.trim());
-  [ev.ctx, ev.text].forEach((t) => t.addEventListener("input", () => { syncGo(); syncTries(); }));
+  ev.ctx.addEventListener("input", () => { syncGo(); syncTries(); });
+  ev.text.addEventListener("input", (e) => {
+    if (ev.standaloneDemo !== null && ((e.inputType && e.inputType.startsWith("delete")) || !ev.text.value.includes(ev.standaloneDemo))) {
+      setCtxVisible(true);
+    }
+    syncGo();
+    syncTries();
+  });
   ev.go.addEventListener("click", runEvent);
   [ev.ctx, ev.text].forEach((t) => t.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runEvent(); }
@@ -197,6 +206,7 @@
     b.textContent = p.group === "同句异境" ? `同一句话 · ${p.title}` : p.title;
     b.addEventListener("click", () => {
       const needsCtx = p.type !== "独立文本";
+      ev.standaloneDemo = needsCtx ? null : p.text;
       setCtxVisible(needsCtx);
       ev.ctx.value = needsCtx ? p.context : "";
       ev.text.value = p.text;
@@ -364,9 +374,9 @@
 
   /* ---------- modes ---------- */
   const MODE_META = {
-    独立文本: { ctx: null, k: "Text", d: "一句独立的话", ph: "例如：卧槽！这道奥数题我居然做出来了" },
-    对话回复: { ctx: ["Previous", "对方的上一句", "例如：大家下午放学去操场踢足球能算我一个吗？"], k: "Reply", d: "你要分析的回复", ph: "例如：哟，就你平时跑半圈就喘成那样……" },
-    社交评论: { ctx: ["Post", "原帖 / 话题", "例如：今天穿了妈妈新买的裙子去上学！"], k: "Comment", d: "评论内容", ph: "例如：你可真是审美独特，这种款式一般人还真不敢穿出门呢。" },
+    独立文本: { ctx: null, k: "Text", d: "一句独立的话 · Tab 填入示例", ph: "例如：卧槽！这道奥数题我居然做出来了" },
+    对话回复: { ctx: ["Previous", "对方的上一句 · Tab 填入", "例如：大家下午放学去操场踢足球能算我一个吗？"], k: "Reply", d: "你要分析的回复 · Tab 填入", ph: "例如：哟，就你平时跑半圈就喘成那样……" },
+    社交评论: { ctx: ["Post", "原帖 / 话题 · Tab 填入", "例如：今天穿了妈妈新买的裙子去上学！"], k: "Comment", d: "评论内容 · Tab 填入", ph: "例如：你可真是审美独特，这种款式一般人还真不敢穿出门呢。" },
   };
   const md = { type: "独立文本", sens: "均衡" };
 
@@ -382,9 +392,24 @@
     }));
     seg($("#mSens"), (v) => { md.sens = v; if (md.last) showModeResult(md.last); });
     $("#mGo").addEventListener("click", runMode);
-    [$("#mCtx"), $("#mText")].forEach((t) => t.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runMode(); }
-    }));
+    [$("#mCtx"), $("#mText")].forEach((t) => {
+      t.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); runMode(); return; }
+        if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !t.value.trim()) {
+          const m = t.placeholder.match(/^例如[：:]\s*(.+)$/);
+          if (m) {
+            e.preventDefault();
+            t.value = m[1];
+            t.setSelectionRange(m[1].length, m[1].length);
+            autosize(t);
+            $$("button", $("#mTries")).forEach((x) => x.classList.remove("on"));
+          }
+        }
+      });
+      t.addEventListener("input", () => {
+        $$("button", $("#mTries")).forEach((x) => x.classList.remove("on"));
+      });
+    });
     setModeType("独立文本");
     initGuardian();
   }
@@ -397,6 +422,7 @@
     if (m.ctx) { $("#mCtxK").textContent = m.ctx[0]; $("#mCtxD").textContent = m.ctx[1]; $("#mCtx").placeholder = m.ctx[2]; }
     $("#mTextK").textContent = m.k; $("#mTextD").textContent = m.d; $("#mText").placeholder = m.ph;
     $("#mCtx").value = ""; $("#mText").value = "";
+    autosize($("#mCtx")); autosize($("#mText"));
     $("#mOut").innerHTML = '<div class="empty">选择一个用例，或输入文本后点击分析。</div>';
     const tries = $("#mTries");
     tries.innerHTML = "<span>用例</span>";
@@ -406,6 +432,7 @@
       b.textContent = p.title;
       b.addEventListener("click", () => {
         $("#mCtx").value = p.context || ""; $("#mText").value = p.text;
+        autosize($("#mCtx")); autosize($("#mText"));
         md.sens = p.sensitivity; setSeg($("#mSens"), p.sensitivity);
         $$("button", tries).forEach((x) => x.classList.toggle("on", x === b));
         runMode();
