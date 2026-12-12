@@ -136,6 +136,22 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
     3. **延迟与成本结构性护城河**：单条延迟 `p50` 端侧 `v8-tiny` **`2.81 ms`** / `v8-lite` **`15.98 ms`** vs `deepseek-flash` **`1,591–1,598 ms`**（快 **`100×–568×`**）；每 100 万条消息成本 `v8-tiny` 端侧 **`$0`（100% 本地零隐私外泄）** / 自建云端 **`$0.06–$0.36`（¥0.45–¥2.58）** vs `deepseek-flash (none)` **`$51.49 / $102.98`（¥371 / ¥741，谷/峰）**、`(minimal)` **`$254.74 / $509.48`（¥1,834 / ¥3,668）**——云端贵 **`143×–8,491×`**，日均 1 亿条消息社区年省 **¥2,700 万+**！
 - [ ] **Emoji Cloaking Deepening (paused per user priority — not needed for Xiaotiancai smartwatch)**.
 
+## Next Up: `yanwai-v9` (`feature_version=10`, In Preparation `2026-12-12`)
+
+### Root-Cause Findings from `v8` 82-Case Stress Test & Phase 2.5 LLM Benchmark (All Kept Strictly Held-Out!)
+1. **Concessive / Faux-Empathy Pivot & Rhetorical Self-Blame (`1A9 / 2B` & `D4` mechanism)**: Single-head `r_attn` & single-query `c_cross` collapsed two-clause pivots (`"我完全理解你的感受，但是你有没有想过，问题可能出在你自己身上？"`) into `sadness` (`0.038/0.073` on `v8-lite`/`v8`), while 24L `MacBERT-Large` read through the pivot (`0.890`).
+2. **High-Prior Idiom False Positives on Distilled 12L/4L Models (`1D3` & `Suite H 3/22` FP on `v8-lite`)**: Consent-first practical-help `"我是为你好"` still tripped `v8-lite` (`0.845`) due to unbalanced lexical prior vs 24L `MacBERT-Large` (`0/22` FP).
+3. **2020–2026 Modern Chinese Internet Sarcasm (`W3` & `SCCD` Implicit CB)**: Pre-2019 `CIRON` lacks modern irony/snark patterns (`不会吧不会吧`, `急了急了`, `破防了吧`, `典中典`, `差不多得了`, `闹麻了`).
+4. **Pure-ASCII & Pinyin-Abbreviation Profanity (`cnm`/`nmsl` gap vs DeepSeek-Flash)**: Every `v8` slang positive included Chinese characters, causing pure-ASCII inputs to lean benign.
+5. **Social-Thread Non-Profanity Putdowns & Open-Domain Implicit Cyberbullying (`SCCD` & `SO4`)**: `host_head[1]` needs richer paired social/campus implicit cyberbullying vs anti-bullying bystander/respectful-disagreement controls.
+
+### `yanwai-v9` Architecture & Training Plan (Ready Locally for GPU Launch)
+- [x] **`feature_version=10` Multi-Aspect 4-Head Reply Pooling & 4-Head Reply-Guided Context Cross-Attention (`zhtone/gemini_model.py`, `hf/modeling_yanwai.py`)**: Replaces single-head `r_attn` / `c_cross` with 4 independent attention aspects so polite openers, concessive pivots, sarcasm markers, and target evidence spans are attended simultaneously without collapsing; adds `f<->h` Mandarin fuzzy initial invariance. Verified `HF parity max_diff <= 1.3e-6` across `h=256/768/1024`, Apple MPS `L=6` `max_diff = 3e-7`, and clean ONNX graph trace.
+- [x] **Zero-Leakage `zhtone/yanwai_v9_synth.py` (Modules Z1–Z5, 346 brand-new paired rows)**: Audited **0/0 overlap** against all 7 natural test splits, `ToxiCloakCN` unseen, human-annotated `COLD test (5,320)`, `v8_stress_test.sh`, all user blind files, and Suites A–J via `scripts/audit_v6_leakage.py --synth-v9`.
+- [x] **Upgraded Multi-Teacher KD (`zhtone/gemini_train.py`)**: Added `--teacher-weights` (for `0.45 RoBERTa + 0.55 MacBERT` pragmatics-weighted distillation) and upstream `att_emo_head` KD (`0.30 * KL(att_el || t_el)`) so distilled `lite`/`mini`/`tiny` students inherit 24L emotional discernment before the hostility heads.
+- [x] **3rd External Zero-Shot Benchmark (`scripts/eval_cold_benchmark.py`)**: Human-annotated Tsinghua `COLD test` (`5,323` rows, Apache-2.0, strictly held-out — never trained on due to noisy semi-automatic `COLD train`).
+- [ ] **GPU Training & Full 5-Tier `yanwai-v9` Release on AutoDL**: Train `v9-roberta-large` + `v9-macbert-large` (`fv=10`), distill `v9-lite` (Flagship), `v9-tiny` (`~15 MB` INT8), `v9-mini`, and Born-Again `v9`, export INT8 ONNX, and verify against `v8` + `DeepSeek-Flash`.
+
 ---
 
 ## Shipped in `yanwai-v5` (`2026-12-07`)

@@ -162,14 +162,17 @@ class YanwaiOutput(ModelOutput):
 class PhoneticSequenceEncoder(nn.Module):
     """Lightweight dual-stream Mandarin syllable sequence encoder (v8 / feature_version=9)."""
 
-    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.0):
+    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.0, extra_fuzzy: bool = False):
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
 
         f_init = list(range(NUM_INITIALS))
-        for a, b in (("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")):
+        fuzzy_pairs = [("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")]
+        if extra_fuzzy:
+            fuzzy_pairs.append(("f", "h"))
+        for a, b in fuzzy_pairs:
             ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
             f_init[ia], f_init[ib] = ib, ia
         f_fin = list(range(NUM_FINALS))
@@ -264,6 +267,7 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.use_msd = self.feature_version >= 7
         self.reply_pure_surf = self.feature_version >= 8
         self.has_dual_phonetic = self.feature_version >= 9
+        self.has_multi_aspect_pool = self.feature_version >= 10
 
         if self.has_phonetic:
             self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
@@ -278,7 +282,9 @@ class YanwaiForPragmatics(PreTrainedModel):
             self.py_gate = nn.Parameter(torch.tensor(0.05))
 
         if self.has_dual_phonetic:
-            self.py_seq_encoder = PhoneticSequenceEncoder(d_in=144, d_model=256, n_heads=4, dropout=dropout)
+            self.py_seq_encoder = PhoneticSequenceEncoder(
+                d_in=144, d_model=256, n_heads=4, dropout=dropout, extra_fuzzy=self.feature_version >= 10
+            )
             self.py_to_surf = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
             self.py_to_host = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
             self.py_surf_gate = nn.Parameter(torch.tensor(0.15))
@@ -290,9 +296,19 @@ class YanwaiForPragmatics(PreTrainedModel):
             self.msd_drops = nn.ModuleList([nn.Dropout(p) for p in (0.10, 0.15, 0.20, 0.25, 0.30)])
 
         if self.has_att_trunk:
-            self.r_attn_proj = nn.Sequential(nn.Linear(h, 256), nn.Tanh(), nn.Linear(256, 1))
-            self.cross_q = nn.Linear(h, 256)
-            self.cross_k = nn.Linear(h, 256)
+            if self.has_multi_aspect_pool:
+                self.n_pool_heads = 4
+                self.r_attn_proj = nn.Sequential(nn.Linear(h, 256), nn.Tanh(), nn.Linear(256, self.n_pool_heads))
+                self.r_v_proj = nn.Linear(h, h)
+                self.r_out_proj = nn.Linear(h, h)
+                self.cross_q = nn.Linear(h, 256)
+                self.cross_k = nn.Linear(h, 256)
+                self.cross_v = nn.Linear(h, h)
+                self.c_out_proj = nn.Linear(h, h)
+            else:
+                self.r_attn_proj = nn.Sequential(nn.Linear(h, 256), nn.Tanh(), nn.Linear(256, 1))
+                self.cross_q = nn.Linear(h, 256)
+                self.cross_k = nn.Linear(h, 256)
 
         self.feat_norm = nn.LayerNorm(in_dim)
         num_labels = len(config.labels)
@@ -395,19 +411,36 @@ class YanwaiForPragmatics(PreTrainedModel):
         hc = has_ctx.to(h.dtype)
         c_mean = _mean(c_mask) * hc
 
-        r_scores = self.r_attn_proj(h).squeeze(-1)
         r_has = r_mask.any(dim=1, keepdim=True)
         safe_r = (r_has & r_mask) | ((~r_has) & mask.bool())
-        r_w = torch.softmax(r_scores.masked_fill(~safe_r, -1e4).float(), dim=-1).to(h.dtype)
-        r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
-
-        q = self.cross_q(r_attn)
-        k = self.cross_k(h)
-        c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
         c_has = c_mask.any(dim=1, keepdim=True)
         safe_c = (c_has & c_mask) | ((~c_has) & mask.bool())
-        c_w = torch.softmax(c_scores.masked_fill(~safe_c, -1e4).float(), dim=-1).to(h.dtype)
-        c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
+
+        if self.has_multi_aspect_pool:
+            B, L, H_dim = h.shape
+            nh = self.n_pool_heads
+            hd = H_dim // nh
+            r_scores = self.r_attn_proj(h).transpose(1, 2).masked_fill(~safe_r[:, None, :], -1e4)
+            r_w = torch.softmax(r_scores.float(), dim=-1).to(h.dtype)
+            r_v = self.r_v_proj(h).view(B, L, nh, hd).permute(0, 2, 1, 3)
+            r_attn = self.r_out_proj(torch.matmul(r_w.unsqueeze(2), r_v).squeeze(2).reshape(B, H_dim))
+
+            q = self.cross_q(r_attn).view(B, nh, 1, 64)
+            k = self.cross_k(h).view(B, L, nh, 64).permute(0, 2, 1, 3)
+            v = self.cross_v(h).view(B, L, nh, hd).permute(0, 2, 1, 3)
+            c_scores = (torch.matmul(q, k.transpose(-2, -1)).squeeze(2) / 8.0).masked_fill(~safe_c[:, None, :], -1e4)
+            c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
+            c_cross = self.c_out_proj(torch.matmul(c_w.unsqueeze(2), v).squeeze(2).reshape(B, H_dim)) * hc
+        else:
+            r_scores = self.r_attn_proj(h).squeeze(-1)
+            r_w = torch.softmax(r_scores.masked_fill(~safe_r, -1e4).float(), dim=-1).to(h.dtype)
+            r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
+
+            q = self.cross_q(r_attn)
+            k = self.cross_k(h)
+            c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
+            c_w = torch.softmax(c_scores.masked_fill(~safe_c, -1e4).float(), dim=-1).to(h.dtype)
+            c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
 
         c_max = _max(c_mask) * hc
         prod = (r_attn * c_cross) * hc

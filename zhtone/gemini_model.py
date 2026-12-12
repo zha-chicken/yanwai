@@ -219,7 +219,14 @@ class PhoneticSequenceEncoder(nn.Module):
     `n<->l`, `an<->ang`, `en<->eng`, `in<->ing`, `ian<->iang`, `uan<->uang`).
     """
 
-    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.15):
+    def __init__(
+        self,
+        d_in: int = 144,
+        d_model: int = 256,
+        n_heads: int = 4,
+        dropout: float = 0.15,
+        extra_fuzzy: bool = False,
+    ):
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
@@ -227,7 +234,10 @@ class PhoneticSequenceEncoder(nn.Module):
 
         # Static Mandarin fuzzy-phonology peer tables (no external runtime dependencies)
         f_init = list(range(NUM_INITIALS))
-        for a, b in (("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")):
+        fuzzy_pairs = [("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")]
+        if extra_fuzzy:
+            fuzzy_pairs.append(("f", "h"))
+        for a, b in fuzzy_pairs:
             ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
             f_init[ia], f_init[ib] = ib, ia
         f_fin = list(range(NUM_FINALS))
@@ -358,6 +368,9 @@ class GeminiToneNet(nn.Module):
         #     1-layer manual self-attention over reply Hanzi phonology with tone dropout & Mandarin
         #     fuzzy initial/final invariance) + late gated residual fusion into surf_h & host_h +
         #     auxiliary phonetic-only supervision heads during training.
+        # v10: v9 + Multi-Aspect 4-Head Reply Pooling & 4-Head Reply-Guided Context Cross-Attention
+        #      (prevents single-head pooling collapse on concessive/faux-empathy pivots & long threads)
+        #      + expanded Mandarin fuzzy-initial invariance (`f<->h`).
         in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
@@ -368,6 +381,7 @@ class GeminiToneNet(nn.Module):
         self.use_msd = self.feature_version >= 7
         self.reply_pure_surf = self.feature_version >= 8
         self.has_dual_phonetic = self.feature_version >= 9
+        self.has_multi_aspect_pool = self.feature_version >= 10
 
         if self.has_phonetic:
             self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
@@ -387,7 +401,13 @@ class GeminiToneNet(nn.Module):
             self.py_gate = nn.Parameter(torch.tensor(0.05))
 
         if self.has_dual_phonetic:
-            self.py_seq_encoder = PhoneticSequenceEncoder(d_in=144, d_model=256, n_heads=4, dropout=min(dropout, 0.2))
+            self.py_seq_encoder = PhoneticSequenceEncoder(
+                d_in=144,
+                d_model=256,
+                n_heads=4,
+                dropout=min(dropout, 0.2),
+                extra_fuzzy=self.feature_version >= 10,
+            )
             self.py_to_surf = nn.Sequential(
                 nn.Linear(512, head_dim),
                 nn.LayerNorm(head_dim),
@@ -409,13 +429,27 @@ class GeminiToneNet(nn.Module):
             self.msd_drops = nn.ModuleList([nn.Dropout(p) for p in (0.10, 0.15, 0.20, 0.25, 0.30)])
 
         if self.has_att_trunk:
-            self.r_attn_proj = nn.Sequential(
-                nn.Linear(h, 256),
-                nn.Tanh(),
-                nn.Linear(256, 1),
-            )
-            self.cross_q = nn.Linear(h, 256)
-            self.cross_k = nn.Linear(h, 256)
+            if self.has_multi_aspect_pool:
+                self.n_pool_heads = 4
+                self.r_attn_proj = nn.Sequential(
+                    nn.Linear(h, 256),
+                    nn.Tanh(),
+                    nn.Linear(256, self.n_pool_heads),
+                )
+                self.r_v_proj = nn.Linear(h, h)
+                self.r_out_proj = nn.Linear(h, h)
+                self.cross_q = nn.Linear(h, 256)
+                self.cross_k = nn.Linear(h, 256)
+                self.cross_v = nn.Linear(h, h)
+                self.c_out_proj = nn.Linear(h, h)
+            else:
+                self.r_attn_proj = nn.Sequential(
+                    nn.Linear(h, 256),
+                    nn.Tanh(),
+                    nn.Linear(256, 1),
+                )
+                self.cross_q = nn.Linear(h, 256)
+                self.cross_k = nn.Linear(h, 256)
 
         self.feat_norm = nn.LayerNorm(in_dim)
 
@@ -571,23 +605,46 @@ class GeminiToneNet(nn.Module):
         c_mean = _mean(c_mask) * hc
 
         if self.has_att_trunk:
-            # Learned attentive reply pool (focuses on key pragmatic/hostile tokens in reply)
-            r_scores = self.r_attn_proj(h).squeeze(-1)
             r_has = r_mask.any(dim=1, keepdim=True)
             safe_r = (r_has & r_mask) | ((~r_has) & mask.bool())
-            r_scores = r_scores.masked_fill(~safe_r, -1e4)
-            r_w = torch.softmax(r_scores.float(), dim=-1).to(h.dtype)
-            r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
-
-            # Reply-guided cross-attention over context tokens (isolates referenced topic/target in long threads)
-            q = self.cross_q(r_attn)  # [B, 256]
-            k = self.cross_k(h)  # [B, L, 256]
-            c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
             c_has = c_mask.any(dim=1, keepdim=True)
             safe_c = (c_has & c_mask) | ((~c_has) & mask.bool())
-            c_scores = c_scores.masked_fill(~safe_c, -1e4)
-            c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
-            c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
+
+            if self.has_multi_aspect_pool:
+                B, L, H_dim = h.shape
+                nh = self.n_pool_heads
+                hd = H_dim // nh
+                # 4-head multi-aspect reply pooling (isolates opener, pivot, sarcasm & target spans simultaneously)
+                r_scores = self.r_attn_proj(h).transpose(1, 2)  # [B, 4, L]
+                r_scores = r_scores.masked_fill(~safe_r[:, None, :], -1e4)
+                r_w = torch.softmax(r_scores.float(), dim=-1).to(h.dtype)  # [B, 4, L]
+                r_v = self.r_v_proj(h).view(B, L, nh, hd).permute(0, 2, 1, 3)  # [B, 4, L, hd]
+                r_slots = torch.matmul(r_w.unsqueeze(2), r_v).squeeze(2).reshape(B, H_dim)
+                r_attn = self.r_out_proj(r_slots)
+
+                # 4-head reply-guided context cross-attention (attends to multiple context evidence spans)
+                q = self.cross_q(r_attn).view(B, nh, 1, 64)  # [B, 4, 1, 64]
+                k = self.cross_k(h).view(B, L, nh, 64).permute(0, 2, 1, 3)  # [B, 4, L, 64]
+                v = self.cross_v(h).view(B, L, nh, hd).permute(0, 2, 1, 3)  # [B, 4, L, hd]
+                c_scores = torch.matmul(q, k.transpose(-2, -1)).squeeze(2) / 8.0  # [B, 4, L]
+                c_scores = c_scores.masked_fill(~safe_c[:, None, :], -1e4)
+                c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)  # [B, 4, L]
+                c_slots = torch.matmul(c_w.unsqueeze(2), v).squeeze(2).reshape(B, H_dim)
+                c_cross = self.c_out_proj(c_slots) * hc
+            else:
+                # Learned attentive reply pool (focuses on key pragmatic/hostile tokens in reply)
+                r_scores = self.r_attn_proj(h).squeeze(-1)
+                r_scores = r_scores.masked_fill(~safe_r, -1e4)
+                r_w = torch.softmax(r_scores.float(), dim=-1).to(h.dtype)
+                r_attn = torch.bmm(r_w.unsqueeze(1), h).squeeze(1)
+
+                # Reply-guided cross-attention over context tokens (isolates referenced topic/target in long threads)
+                q = self.cross_q(r_attn)  # [B, 256]
+                k = self.cross_k(h)  # [B, L, 256]
+                c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
+                c_scores = c_scores.masked_fill(~safe_c, -1e4)
+                c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
+                c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
 
             c_max = _max(c_mask) * hc
             prod = (r_attn * c_cross) * hc

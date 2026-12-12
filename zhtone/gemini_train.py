@@ -32,6 +32,7 @@ from .yanwai_v5_synth import SURFACE_HOSTILE_SUBTYPES, build_yanwai_v5_rows
 from .yanwai_v6_synth import SURFACE_HOSTILE_SUBTYPES_V6, build_yanwai_v6_rows
 from .yanwai_v7_synth import build_yanwai_v7_rows
 from .yanwai_v8_synth import SURFACE_HOSTILE_SUBTYPES_V8, build_yanwai_v8_event_rows, build_yanwai_v8_rows
+from .yanwai_v9_synth import SURFACE_HOSTILE_SUBTYPES_V9, build_yanwai_v9_event_rows, build_yanwai_v9_rows
 from .homophone_aug import MandarinHomophoneAugmenter
 from .phonetic import build_gpu_homophone_table, build_vocab_phonetic_tables
 
@@ -270,7 +271,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 3] = r.sarcasm
             if r.hostility >= 0:
                 y[i, 5] = r.hostility
-            is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V8 else 0
+            is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V9 else 0
             y[i, 6] = is_surf
             if r.hostility >= 0:
                 y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
@@ -304,7 +305,7 @@ def make_labels_array(rows, *, mask_cmma_sarc_joy: bool = False, split_host_ctx:
                 y[i, 8] = 1 if (is_exp == 1 or r.hostility == 1) else 0
             elif r.source in ("contrastive", "contrastive_homo"):
                 if r.subtype != "short_emo3":
-                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V8 else 0
+                    is_surf = 1 if r.subtype in SURFACE_HOSTILE_SUBTYPES_V9 else 0
                     y[i, 6] = is_surf
                     if r.hostility >= 0:
                         y[i, 8] = 1 if (is_surf == 1 or r.hostility == 1) else 0
@@ -552,7 +553,14 @@ def _build_homophone_aug_rows(
     return tx_homo, con_homo
 
 
-def _precompute_teacher_logits(teacher_paths, all_train, device, exclude_prefixes=(), batch_size: int = 128):
+def _precompute_teacher_logits(
+    teacher_paths,
+    all_train,
+    device,
+    exclude_prefixes=(),
+    batch_size: int = 128,
+    teacher_weights=None,
+):
     """Precompute ensembled soft teacher logits across all_train once (zero teacher VRAM during training)."""
     n = len(all_train)
     acc_emo = np.zeros((n, 7), dtype=np.float64)
@@ -560,9 +568,14 @@ def _precompute_teacher_logits(teacher_paths, all_train, device, exclude_prefixe
     acc_host = np.zeros((n, 3), dtype=np.float64)
     acc_surf = np.zeros((n,), dtype=np.float64)
     k = len(teacher_paths)
+    if teacher_weights and len(teacher_weights) == k:
+        ws = np.asarray(teacher_weights, dtype=np.float64)
+        ws = ws / ws.sum()
+    else:
+        ws = np.full((k,), 1.0 / k, dtype=np.float64)
     for ti, tp in enumerate(teacher_paths):
         t0 = time.monotonic()
-        print(f"  [KD] Precomputing teacher {ti + 1}/{k}: {tp} ...", flush=True)
+        print(f"  [KD] Precomputing teacher {ti + 1}/{k} (w={ws[ti]:.3f}): {tp} ...", flush=True)
         pred = GeminiPredictor(str(tp), device=device)
         t_packed = pack_rows_mixed_emoji(
             pred.tok,
@@ -573,10 +586,10 @@ def _precompute_teacher_logits(teacher_paths, all_train, device, exclude_prefixe
         el, sl, hl, fl = eval_logits(pred.net, t_packed, pred.device, batch_size=batch_size)
         if sl.shape[1] != 3 or hl.shape[1] != 3 or fl is None:
             raise ValueError(f"Teacher {tp} must have 3 sarcasm heads, 3 hostility heads, and surface head (fv>=5)")
-        acc_emo += el
-        acc_sarc += sl
-        acc_host += hl
-        acc_surf += fl
+        acc_emo += ws[ti] * el
+        acc_sarc += ws[ti] * sl
+        acc_host += ws[ti] * hl
+        acc_surf += ws[ti] * fl
         del pred, t_packed
         if str(device).startswith("cuda"):
             torch.cuda.empty_cache()
@@ -591,10 +604,10 @@ def _precompute_teacher_logits(teacher_paths, all_train, device, exclude_prefixe
         print(f"  [KD] Excluded {int((~valid).sum())}/{n} rows matching prefixes {ex_tuple}", flush=True)
 
     return {
-        "emo": (acc_emo / k).astype(np.float16),
-        "sarc": (acc_sarc / k).astype(np.float16),
-        "host": (acc_host / k).astype(np.float16),
-        "surf": (acc_surf / k).astype(np.float16),
+        "emo": acc_emo.astype(np.float16),
+        "sarc": acc_sarc.astype(np.float16),
+        "host": acc_host.astype(np.float16),
+        "surf": acc_surf.astype(np.float16),
         "valid": valid,
     }
 
@@ -607,6 +620,7 @@ def load_all_corpora(
     use_synth_v6: bool = False,
     use_synth_v7: bool = False,
     use_synth_v8: bool = False,
+    use_synth_v9: bool = False,
     with_event: bool = False,
     ctx_invariance: bool = False,
     homophone_aug: bool = False,
@@ -648,7 +662,9 @@ def load_all_corpora(
     c1000_cal = [Row("", t, -1, y, -1, "comment1000", f"c1kc_{i}", f"c1kc_{i}") for i, (t, y) in enumerate(c_pools["cal"])]
     c1000_op = [Row("", t, -1, y, -1, "comment1000", f"c1ko_{i}", f"c1ko_{i}") for i, (t, y) in enumerate(c_pools["op"])]
 
-    if use_synth_v8:
+    if use_synth_v9:
+        contrastive = build_yanwai_v9_rows(include_social_v6=social_boost)
+    elif use_synth_v8:
         contrastive = build_yanwai_v8_rows(include_social_v6=social_boost)
     elif use_synth_v7:
         contrastive = build_yanwai_v7_rows(include_social_v6=social_boost)
@@ -708,8 +724,12 @@ def load_all_corpora(
         },
     }
     if with_event:
-        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7 or use_synth_v8))
-        if use_synth_v8:
+        ev_tr, ev_cal = build_event_rows(include_v6=(use_synth_v6 or use_synth_v7 or use_synth_v8 or use_synth_v9))
+        if use_synth_v9:
+            ev9_tr, ev9_cal = build_yanwai_v9_event_rows()
+            ev_tr = ev_tr + ev9_tr
+            ev_cal = ev_cal + ev9_cal
+        elif use_synth_v8:
             ev8_tr, ev8_cal = build_yanwai_v8_event_rows()
             ev_tr = ev_tr + ev8_tr
             ev_cal = ev_cal + ev8_cal
@@ -786,7 +806,7 @@ def load_all_corpora(
             raw,
             aug_rng,
             max_tx=2800 if phonetic_boost else (1600 if social_boost else 2500),
-            max_con=1000 if (phonetic_boost and use_synth_v8) else (800 if phonetic_boost else (500 if social_boost else 650)),
+            max_con=1150 if (phonetic_boost and use_synth_v9) else (1000 if (phonetic_boost and use_synth_v8) else (800 if phonetic_boost else (500 if social_boost else 650))),
             tx_ctx_rows=out["train"].get("toxicn_ctx") if phonetic_boost else None,
             max_tx_ctx=1200 if phonetic_boost else 0,
             tx_gen_rows=tx_gen_train if phonetic_boost else None,
@@ -933,6 +953,7 @@ def run(args):
     use_synth_v6 = bool(getattr(args, "synth_v6", False))
     use_synth_v7 = bool(getattr(args, "synth_v7", False))
     use_synth_v8 = bool(getattr(args, "synth_v8", False))
+    use_synth_v9 = bool(getattr(args, "synth_v9", False))
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
     use_homophone_aug = bool(getattr(args, "homophone_aug", False))
@@ -944,6 +965,7 @@ def run(args):
     online_homo_p = float(getattr(args, "online_homo_p", 0.0))
     py_aux_weight = float(getattr(args, "py_aux_weight", 0.25 if feature_version >= 9 else 0.0))
     teachers = list(getattr(args, "teachers", None) or [])
+    teacher_weights = [float(x) for x in (getattr(args, "teacher_weights", None) or [])]
     kd_alpha = float(getattr(args, "kd_alpha", 0.35))
     kd_temp = float(getattr(args, "kd_temp", 2.0))
     kd_unlabeled_weight = float(getattr(args, "kd_unlabeled_weight", 0.20))
@@ -960,9 +982,9 @@ def run(args):
     print(
         f"[gemini_train] Device={device}, base={args.base}, init_from={init_from}, "
         f"feat_v={feature_version}, max_len={max_len}, synth_v6={use_synth_v6}, synth_v7={use_synth_v7}, "
-        f"synth_v8={use_synth_v8}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
+        f"synth_v8={use_synth_v8}, synth_v9={use_synth_v9}, social_boost={use_social_boost}, cldr_emoji={use_cldr_emoji}, "
         f"ctx_inv={use_ctx_invariance}, homo_aug={use_homophone_aug}, llrd={llrd}, py_aux={py_aux_weight}, "
-        f"teachers={len(teachers)} (kd_a={kd_alpha}, T={kd_temp}), "
+        f"teachers={len(teachers)} (w={teacher_weights or 'uniform'}, kd_a={kd_alpha}, T={kd_temp}), "
         f"with_event={with_event}, ev_rep={event_repeats}, bce_smooth={bce_smooth}, "
         f"out={out_dir}, epochs={args.epochs}, lr={args.lr}",
         flush=True,
@@ -1042,6 +1064,7 @@ def run(args):
         use_synth_v6=use_synth_v6,
         use_synth_v7=use_synth_v7,
         use_synth_v8=use_synth_v8,
+        use_synth_v9=use_synth_v9,
         with_event=with_event,
         ctx_invariance=use_ctx_invariance,
         homophone_aug=use_homophone_aug,
@@ -1065,6 +1088,7 @@ def run(args):
             device=device,
             exclude_prefixes=kd_exclude_prefixes,
             batch_size=max(64, args.batch_size),
+            teacher_weights=teacher_weights or None,
         )
 
     print(f"Tokenizing training & validation pools (max_len={max_len})...", flush=True)
@@ -1510,21 +1534,35 @@ def run(args):
                     t_fl = torch.from_numpy(kd_targets["surf"][idx]).to(device=device, dtype=torch.float32)
 
                     kd_loss = torch.tensor(0.0, device=device)
-                    # Emotion KL
+                    # Emotion KL (final emo_head + upstream att_emo_head so attitude trunk inherits 24L nuance!)
                     em_kd_l = em_mask & t_valid
                     if em_kd_l.any():
+                        t_emo_p = F.softmax(t_el[em_kd_l] / T, dim=-1)
                         kd_loss = kd_loss + F.kl_div(
                             F.log_softmax(el[em_kd_l] / T, dim=-1),
-                            F.softmax(t_el[em_kd_l] / T, dim=-1),
+                            t_emo_p,
                             reduction="batchmean",
                         ) * T2
+                        if att_el is not None:
+                            kd_loss = kd_loss + 0.30 * F.kl_div(
+                                F.log_softmax(att_el[em_kd_l] / T, dim=-1),
+                                t_emo_p,
+                                reduction="batchmean",
+                            ) * T2
                     em_kd_u = (~em_mask) & t_valid
                     if kd_unlabeled_weight > 0.0 and em_kd_u.any():
+                        t_emo_u = F.softmax(t_el[em_kd_u] / T, dim=-1)
                         kd_loss = kd_loss + kd_unlabeled_weight * F.kl_div(
                             F.log_softmax(el[em_kd_u] / T, dim=-1),
-                            F.softmax(t_el[em_kd_u] / T, dim=-1),
+                            t_emo_u,
                             reduction="batchmean",
                         ) * T2
+                        if att_el is not None:
+                            kd_loss = kd_loss + (0.30 * kd_unlabeled_weight) * F.kl_div(
+                                F.log_softmax(att_el[em_kd_u] / T, dim=-1),
+                                t_emo_u,
+                                reduction="batchmean",
+                            ) * T2
 
                     def _bin_kd(s_z, t_z, m):
                         if not m.any():
@@ -1819,10 +1857,13 @@ def run(args):
         "synth_v6": use_synth_v6,
         "synth_v7": use_synth_v7,
         "synth_v8": use_synth_v8,
+        "synth_v9": use_synth_v9,
         "has_phonetic": net.has_phonetic,
         "has_dual_phonetic": net.has_dual_phonetic,
+        "has_multi_aspect_pool": net.has_multi_aspect_pool,
         "py_aux_weight": py_aux_weight if net.has_dual_phonetic else 0.0,
         "teachers": teachers,
+        "teacher_weights": teacher_weights if teachers else [],
         "kd_alpha": kd_alpha if teachers else 0.0,
         "kd_temp": kd_temp if teachers else 0.0,
         "ortho_drop": ortho_drop if net.has_phonetic else 0.0,

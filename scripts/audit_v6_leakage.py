@@ -22,14 +22,23 @@ from zhtone.revision_train import weibo
 from zhtone.yanwai_v6_synth import build_yanwai_v6_rows
 from zhtone.yanwai_v7_synth import build_yanwai_v7_rows
 from zhtone.yanwai_v8_synth import build_yanwai_v8_event_rows, build_yanwai_v8_rows
+from zhtone.yanwai_v9_synth import build_yanwai_v9_event_rows, build_yanwai_v9_rows
 
 
 def main():
     social_boost = "--social-boost" in sys.argv
     synth_v7 = "--synth-v7" in sys.argv
     synth_v8 = "--synth-v8" in sys.argv
+    synth_v9 = "--synth-v9" in sys.argv
     ev_tr, ev_cal = build_event_rows(include_v6=True)
-    if synth_v8:
+    if synth_v9:
+        v6_rows = build_yanwai_v9_rows(include_social_v6=True)
+        ev9_tr, ev9_cal = build_yanwai_v9_event_rows()
+        ev_tr = ev_tr + ev9_tr
+        ev_cal = ev_cal + ev9_cal
+        prefixes = ("v6_", "ev_v6_", "v7_", "v8_", "ev_v8_", "v9_", "v9ev_")
+        tag = "yanwai_v9_synth"
+    elif synth_v8:
         v6_rows = build_yanwai_v8_rows(include_social_v6=True)
         ev8_tr, ev8_cal = build_yanwai_v8_event_rows()
         ev_tr = ev_tr + ev8_tr
@@ -46,8 +55,13 @@ def main():
         tag = "yanwai_v6_synth"
     all_synth = v6_rows + ev_tr + ev_cal
     v6_only = [r for r in all_synth if r.group.startswith(prefixes)]
-    v8_only = [r for r in all_synth if r.group.startswith(("v8_", "ev_v8_"))]
-    print(f"{tag}={len(v6_rows)} (social_boost={social_boost or synth_v7 or synth_v8}) | event train={len(ev_tr)} cal={len(ev_cal)} | audited_new={len(v6_only)} (v8_only={len(v8_only)})")
+    v8_only = [r for r in all_synth if r.group.startswith(("v8_", "ev_v8_", "v9_", "v9ev_"))]
+    v9_only = [r for r in all_synth if r.group.startswith(("v9_", "v9ev_"))]
+    print(
+        f"{tag}={len(v6_rows)} (social_boost={social_boost or synth_v7 or synth_v8 or synth_v9}) "
+        f"| event train={len(ev_tr)} cal={len(ev_cal)} | audited_new={len(v6_only)} "
+        f"(v8+v9={len(v8_only)}, v9_only={len(v9_only)})"
+    )
 
     # 1. All 7 natural test splits
     raw = ROOT / "data" / "raw"
@@ -115,14 +129,28 @@ def main():
     short_hits = [r.reply for r in v8_only if norm(r.reply) in held_out_short]
     print(f"4b. v8 overlap vs held-out website/short probes: {len(short_hits)} {short_hits}")
 
-    # 5. Demo script & Suite H/I/J overlap check
-    for script_name in ["demo_im_stream.py", "eval_suite_h_events.py", "eval_suite_i_covert.py", "eval_v5_extended.py"]:
+    # 5. Demo script, IM stream eval, COLD test & stress-test overlap check
+    cold_test = ROOT / "data/cold/COLDataset/test.csv"
+    if cold_test.exists():
+        with open(cold_test, encoding="utf-8-sig") as f:
+            cold_set = {norm(row["TEXT"]) for row in csv.DictReader(f) if len(norm(row["TEXT"])) >= 4}
+        cold_hits = [r.reply for r in v9_only if norm(r.reply) in cold_set]
+        print(f"5a. v9 overlap vs human-annotated COLD test ({len(cold_set)}): {len(cold_hits)} {cold_hits[:5]}")
+
+    stress_path = ROOT / "v8_stress_test.sh"
+    if stress_path.exists():
+        stxt = stress_path.read_text(encoding="utf-8")
+        sqs = {norm(m) for m in re.findall(r"['\"]([^'\"]{4,})['\"]", stxt)}
+        shits = [r.reply for r in v9_only if norm(r.reply) in sqs]
+        print(f"5b. v9 overlap vs held-out v8_stress_test.sh: {len(shits)} {shits[:5]}")
+
+    for script_name in ["demo_im_stream.py", "eval_im_stream.py", "eval_suite_h_events.py", "eval_suite_i_covert.py", "eval_v5_extended.py"]:
         sp_path = ROOT / "scripts" / script_name
         if sp_path.exists():
             txt = sp_path.read_text(encoding="utf-8")
             qs = {norm(m) for m in re.findall(r"\"([^\"]{6,})\"", txt)}
             hits = [r.reply for r in v6_only if norm(r.reply) in qs]
-            print(f"5. New v6 overlap vs {script_name}: {len(hits)} {hits[:3]}")
+            print(f"5. New overlap vs {script_name}: {len(hits)} {hits[:3]}")
 
     # 6. CLDR normalize_text verification
     print("\n6. CLDR normalize_text spot checks:")

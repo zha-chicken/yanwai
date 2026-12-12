@@ -12,6 +12,8 @@ runs/
 artifacts/
 releases/
 onnx_v8/
+onnx_v9/
+logs/
 hf_bundles/
 
 # Large model weight binaries (hosted via GitHub Releases / HuggingFace Hub)
