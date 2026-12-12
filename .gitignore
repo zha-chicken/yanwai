@@ -11,9 +11,12 @@ data/
 runs/
 artifacts/
 releases/
+onnx_v8/
+hf_bundles/
 
-# Large model weight binaries (hosted via GitHub Releases)
+# Large model weight binaries (hosted via GitHub Releases / HuggingFace Hub)
 *.safetensors
+*.onnx
 *.bin
 *.pt
 *.pth

@@ -1,31 +1,32 @@
 # 言外 (Yanwai) — Chinese Underlying Emotion, Sarcasm, Implied & Surface Hostility
 
-**言外 (Yanwai)** 是一个纯神经网络驱动的中文言外之意、隐蔽敌意与表层攻击联合识别模型（**零正则后处理规则、零测试集泄漏**），联合预测：
+**言外 (Yanwai)** 是一个纯神经网络驱动的中文言外之意、隐蔽敌意与表层攻击联合识别模型（**零正则后处理规则、零测试集泄漏**），面向实时 IM 守护与青少年/儿童社区净化（如小天才儿童手表群聊），联合预测：
 
 1. **7 维真实底层情绪**（`neutral`、`joy`、`sadness`、`anger`、`fear`、`disgust`、`surprise`）：预测说话人的真实底层情绪与态度，而非反讽时的字面情绪。
 2. **反讽 / 阴阳怪气（`sarcasm`）**：覆盖单句、社交评论、多轮对话、微博反讽与叙事事件场景。
-3. **隐蔽敌意（`implied_hostility`）**：严格限定为**隐蔽式攻击/操控**（阴阳夸赞、被动攻击、煤气灯/DARVO、道德绑架、冷暴力退让、借题发挥、造谣试探、校园隐性孤立等）。
-4. **表层显性恶意（`surface_hostile`）**：独立识别直接脏话辱骂、无脏话当面人身羞辱、威胁恐吓、当众起哄羞辱与直白霸道呵斥，并与 `implied_hostility` 结构正交解耦；在 `v7`（`feature_version=8`）中升级为**纯回复池化明骂头（Reply-Pure Surface Hostility）**，彻底消除长社交原帖的话题连坐污染。
+3. **隐蔽敌意（`implied_hostility`）**：严格限定为**隐蔽式攻击/操控**（阴阳夸赞、被动攻击、煤气灯/DARVO、道德绑架、冷暴力退让、借题发挥、造谣试探、受害者有罪论、校园隐性孤立等）。
+4. **表层显性恶意（`surface_hostile`）**：独立识别极短/短句直接脏话辱骂、无脏话当面人身羞辱、威胁恐吓、当众起哄羞辱与直白霸道呵斥，并与 `implied_hostility` 结构正交解耦；在 `v8`（`feature_version=9`）中采用**纯回复池化明骂头 + 双流拼音音节序列编码器**，同时实现长社交贴零连坐污染与强谐音对抗鲁棒性。
 
-### 当前主力版本（`2026-12-10`）
-- **云端旗舰主力**：**`yanwai-v7`**（24 层 `chinese-roberta-wwm-ext-large`，`343.7M`，`feature_version=8` — [checkpoints/yanwai-v7/README.md](checkpoints/yanwai-v7/README.md)）
-- **端侧 / 轻量主力**：**`yanwai-v7-lite`**（12 层 `chinese-macbert-base`，`116.4M`，比 `v6` 更轻 — [checkpoints/yanwai-v7-lite/README.md](checkpoints/yanwai-v7-lite/README.md)）
-- **隐性网暴 / 零误报专精备选**：**`yanwai-v7-macbert-large`**（24 层 `chinese-macbert-large`，`343.7M` — [checkpoints/yanwai-v7-macbert-large/README.md](checkpoints/yanwai-v7-macbert-large/README.md)）
-- **上代经典稳定版**：**`yanwai-v6`**（12 层 `chinese-macbert-base`，`118.5M`，`feature_version=5` — [checkpoints/yanwai-v6/README.md](checkpoints/yanwai-v6/README.md)）
+### 当前主力家族：`yanwai-v8` 五档全场景系列（`2026-12-12`）
+- **云端旗舰主力**：**`yanwai-v8`**（24 层 `RoBERTa-Large` Born-Again 双教师蒸馏，`344.9M`，`feature_version=9` — [checkpoints/yanwai-v8/README.md](checkpoints/yanwai-v8/README.md)）
+- **语用 / 零误报 24L 专家**：**`yanwai-v8-macbert-large`**（24 层 `MacBERT-Large`，`344.9M` — [checkpoints/yanwai-v8-macbert-large/README.md](checkpoints/yanwai-v8-macbert-large/README.md)）
+- **网站 / 低成本云端默认主力** ⭐：**`yanwai-v8-lite`**（12 层 `MacBERT-Base` 双教师蒸馏，`117.6M`；`INT8 ONNX 114 MB` / `16 ms` 4T CPU — [checkpoints/yanwai-v8-lite/README.md](checkpoints/yanwai-v8-lite/README.md)）
+- **手机端侧 / 极速 CPU**：**`yanwai-v8-mini`**（4 层 `RBT4` 双教师蒸馏，`55.8M`；`INT8 ONNX 54.7 MB` / `7.6 ms` 4T CPU — [checkpoints/yanwai-v8-mini/README.md](checkpoints/yanwai-v8-mini/README.md)）
+- **儿童手表纯端侧** ⭐：**`yanwai-v8-tiny`**（4 层 `MiniRBT-h256` 双教师蒸馏，仅 **`14.0M`**；**`INT8 ONNX 14.69 MB` / `1.2–5.6 ms` 1T CPU**，100% 本地推理不上传聊天记录 — [checkpoints/yanwai-v8-tiny/README.md](checkpoints/yanwai-v8-tiny/README.md)）
 
 ---
 
 ## 模型来源与架构演进
 
-言外（Yanwai）延续了 [ZHTone](README-zhtone.md) 对中文情绪、反讽与隐含敌意的研究。早期 ZHTone 使用阿里巴巴（ModelScope `iic`）发布的 4 层 StructBERT Chinese Tiny；从 `yanwai-v1` 到 `yanwai-v7`，言外系列采用端到端全神经网络多任务路线：
+言外（Yanwai）延续了 [ZHTone](README-zhtone.md) 对中文情绪、反讽与隐含敌意的研究。从 `yanwai-v1` 到 `yanwai-v8`，言外系列采用端到端全神经网络多任务路线：
 
-- **预训练底座**：基于哈工大讯飞联合实验室（HFL）发布的 [Chinese RoBERTa-WWM-Ext-Large](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large)（`yanwai-v7`，24 层 `343.7M`）与 [Chinese MacBERT Base / Large](https://huggingface.co/hfl/chinese-macbert-base)（`yanwai-v7-lite` 12 层 `116.4M` / `yanwai-v7-macbert-large` 24 层 `343.7M` / `yanwai-v6` 12 层 `118.5M`），在词表基础上补充 11 个表情与 `[MODE_EVENT]` 特化 token，并原生支持开源 Unicode CLDR 中文 Emoji 语义线性化（`zhtone/cldr_emoji_zh.json`）。
-- **`feature_version=8` 核心架构突破（100% 向后兼容 `v1–v6`）**：
-  1. **原生神经网络拼音嵌入（`zhtone/phonetic.py`）**：将词表中 `14,644` 个汉字拆解为 `(声母, 韵母, 声调)` 查找表，作为 PyTorch buffer 内置于 `model.safetensors`（**推理零外部词典依赖、O(1) 查表**），通过可学习门控残差与 25% 训练期声调 Dropout 注入词向量层，原生增强未见跨声调谐音抗绕过能力。
-  2. **纯回复表层明骂头（Reply-Pure Surface Hostility）**：`surf_proj` 严格仅读取回复本身的 `[r_mean, r_attn, r_max]` 池化特征，隔绝热议长原帖的话题污染；而上游情绪主干 `att_proj`、反讽头、隐蔽敌意 3 领域独立头 `[standalone, social/dialogue, event]` 与最终情绪头继续保留完整的双向回复-上下文跨注意力交互（`r_attn` / `c_cross`）。
-  3. **多样本 Dropout（5-mask MSD）+ 动态 12/24 层 LLRD + 权重空间 EMA（`0.998`）+ 半轮验证**。
+- **预训练底座（全部 Apache-2.0 HFL 开源底座）**：哈工大讯飞联合实验室（HFL）发布的 [Chinese RoBERTa-WWM-Ext-Large](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large)（`yanwai-v8`）、[Chinese MacBERT Large / Base](https://huggingface.co/hfl/chinese-macbert-base)（`yanwai-v8-macbert-large` / `yanwai-v8-lite`）、[RBT4](https://huggingface.co/hfl/rbt4)（`yanwai-v8-mini`）与 [MiniRBT-h256](https://huggingface.co/hfl/minirbt-h256)（`yanwai-v8-tiny`），词表统一扩展 11 个表情与 `[MODE_EVENT]` 特化 token（`21,139` 词表），并原生支持开源 Unicode CLDR 中文 Emoji 语义线性化（`zhtone/cldr_emoji_zh.json`）。
+- **`feature_version=9` 核心架构突破（100% 向后兼容 `v1–v7`）**：
+  1. **双流拼音音节序列编码器（Dual-Stream Phonetic Sequence Encoder，`zhtone/gemini_model.py` + `zhtone/phonetic.py`）**：在词表级 `(声母, 韵母, 声调)` 嵌入残差基础上，新增仅 `+1.1M` 参数的并行多尺度 `1..4` 音节 CNN + 手写多头自注意力分支（训练期 45% 声调丢弃 + 12% 前后鼻音/平翘舌模糊音不变性 + 纯拼音辅助监督），经门控残差晚期融合进 `surf_h` / `host_h`，并带纯 ASCII 自动旁路；所有拼音表作为 PyTorch buffer 内置于 `model.safetensors`，**推理零外部词典依赖、ONNX 全平台原生导出**。
+  2. **纯回复表层明骂头（Reply-Pure Surface Hostility）**：`surf_proj` 严格仅读取回复本身的 `[r_mean, r_attn, r_max]` 池化特征，隔绝热议长原帖的话题连坐；上游情绪主干 `att_proj`、反讽头、隐蔽敌意 3 领域独立头 `[standalone, social/dialogue, event]` 与最终情绪头保持完整双向跨注意力交互（`r_attn` / `c_cross`）。
+  3. **多教师跨语料知识蒸馏（Multi-Teacher KD）+ Event Noisy-OR + 动态 LLRD + EMA `0.998`**：利用两位 24 层教师（`v8-roberta-large` + `v8-macbert-large`）预计算集成软标签，跨标注与跨语料未标注头蒸馏至 `v8-lite`、`v8-mini`、`v8-tiny` 及 Born-Again `yanwai-v8` 旗舰。
 
-训练共使用 7 个公开中文语料——NLPCC 2013–2014 微博情绪分类、CMMA 中文影视对话、CCAC 2024 与 ToSarcasm 话题–评论社交反讽、CIRON 微博反讽、Comment1000 独立短评反讽以及 ToxiCN 隐式/显式/通用攻击标注——并补充经严格零泄漏审计（[`scripts/audit_v6_leakage.py`](scripts/audit_v6_leakage.py)）的多语境同句对照语料（含 `event` 叙事、校园群聊隐蔽排挤、非脏话个人攻击、好友善意互损与真诚自嘲）。模型输出的概率用于刻画文本在给定语境下可能传达的语气倾向，不能据此直接断定说话人的真实意图。
+训练共使用 7 个公开中文语料（NLPCC 2013–2014、CMMA、CCAC 2024、ToSarcasm、CIRON、Comment1000、ToxiCN）及经严格零泄漏审计（[`scripts/audit_v6_leakage.py`](scripts/audit_v6_leakage.py)）的多语境对照课程（含 `v8` Modules Y1–Y5：极短明骂 vs 良性短语、日常真诚致谢/道歉/委婉拒绝 `event` 对照、第三人称简短反讽、受害者有罪论与显/隐地域偏见）。模型输出概率用于刻画文本在给定语境下可能传达的语气倾向，不能据此直接断定说话人的真实意图。合规与开源溯源审计见 [`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)。
 
 ---
 
@@ -37,87 +38,101 @@
 pip install -r requirements.txt
 ```
 
-### 2. 下载模型权重（托管于 GitHub Releases）
+### 2. 下载模型权重（GitHub Releases）
 
-全部历史与最新存档点（`yanwai-v1` ~ `yanwai-v7`、`yanwai-v7-lite`、`yanwai-v7-macbert-large`）的权重包均托管在本仓库的 GitHub Releases 中。
+全部存档点（`yanwai-v1` ~ `yanwai-v8` 五档全家族 + `yanwai-v8-onnx-int8`）均托管在本仓库 GitHub Releases。
 
 在仓库根目录执行（需已登录 `gh`）：
 
 ```bash
-# 下载最新 24 层旗舰主力版本 yanwai-v7（默认，1.2 GB）
-./scripts/download_checkpoints.sh yanwai-v7
+# 下载最新 24 层旗舰主力 yanwai-v8（默认，1.2 GB）
+./scripts/download_checkpoints.sh yanwai-v8
 
-# 或下载 12 层端侧轻量主力版本 yanwai-v7-lite（412 MB，116.4M 参数）
-./scripts/download_checkpoints.sh yanwai-v7-lite
+# 下载 12 层网站/低成本云端主力 yanwai-v8-lite（417 MB，117.6M 参数）
+./scripts/download_checkpoints.sh yanwai-v8-lite
 
-# 或下载上代 12 层经典稳定版 yanwai-v6 / 24 层隐性专精版 yanwai-v7-macbert-large
-./scripts/download_checkpoints.sh yanwai-v6
-./scripts/download_checkpoints.sh yanwai-v7-macbert-large
-```
+# 下载 4 层儿童手表纯端侧版 yanwai-v8-tiny（50 MB，14.0M 参数）与手机端侧版 yanwai-v8-mini（198 MB）
+./scripts/download_checkpoints.sh yanwai-v8-tiny
+./scripts/download_checkpoints.sh yanwai-v8-mini
 
-也可以手动下载校验并解压：
+# 下载三档动态 INT8 ONNX 包（tiny 14.7 MB / mini 54.7 MB / lite 114 MB）
+./scripts/download_checkpoints.sh yanwai-v8-onnx-int8
 
-```bash
-gh release download yanwai-v7 -p 'yanwai-v7.tar.gz' -p 'SHA256SUMS.txt'
-shasum -a 256 -c SHA256SUMS.txt --ignore-missing
-tar -xzf yanwai-v7.tar.gz
+# 一键拉取全部 yanwai-v8 家族
+./scripts/download_checkpoints.sh v8
 ```
 
 ### 3. CLI 推理示例
 
-支持 5 种 `--domain`：`standalone`、`social`、`dialogue`、`weibo-irony`、`event`（提供 `--context` + `--event` 时自动选择 `event`，提供 `--previous` 时默认 `social`）。  
-支持 3 档 `--profile`：`conservative`、`balanced`（默认）、`sensitive`。
+支持 5 种 `--domain`：`standalone`、`social`、`dialogue`、`weibo-irony`、`event`（提供 `--context` + `--event` 时自动选择 `event`，提供 `--previous` 时默认 `social`）；支持 3 档 `--profile`：`conservative`、`balanced`（默认）、`sensitive`。
 
 ```bash
-# 1) 无脏话表层显性恶意（surface_hostile=true, implied_hostility=false）
-python3 checkpoints/yanwai-v7/predict.py \
-  --context '同事在多人会议上否定了你的方案，你刚解释完数据依据，对方不等你坐下，当众嗤笑、指着你说' \
-  --event '就你这脑子也想做项目？回家照照镜子吧。'
+# 1) 极短明骂与良性短语精准区分（v8 彻底根治短文本漏检与 yyds 误报）
+python3 checkpoints/yanwai-v8-lite/predict.py '我操你妈'
+python3 checkpoints/yanwai-v8-lite/predict.py '卧槽这也太厉害了吧'
 
 # 2) 叙事事件模式（event）：同一句话在不同上下文中的正反消歧
-python3 checkpoints/yanwai-v7/predict.py \
+python3 checkpoints/yanwai-v8/predict.py \
   --context '亲戚反复干涉你的婚恋和工作，你明确表达被冒犯后，对方情绪激动地继续指责你不懂事并说' \
   --event '我说这些可能不讨喜，但我不能不说。'
 
-python3 checkpoints/yanwai-v7/predict.py \
+python3 checkpoints/yanwai-v8/predict.py \
   --context '导师在复盘会上认真帮你指出论文实验设计的漏洞，并给出具体的修改方案，温和地说' \
   --event '我说这些可能不讨喜，但我不能不说。'
 
 # 3) 多轮/双人对话模式（dialogue）
-python3 checkpoints/yanwai-v7/predict.py \
-  '你这人真有意思' \
-  --previous '你卖我假货说话还这么理直气壮的啊' \
+python3 checkpoints/yanwai-v8-tiny/predict.py \
+  '哟，就你平时跑半圈就喘成那样还是别去了哈。' \
+  --previous '大家下午放学去操场踢足球能算我一个吗？' \
   --domain dialogue
 
-# 4) 端侧轻量版推理（yanwai-v7-lite）
-python3 checkpoints/yanwai-v7-lite/predict.py \
-  --context '你刚和你的女朋友分手' \
-  --event '你和她感情真好啊'
-
-# 5) 实时 IM 多尺度流式保护演示（小天才儿童手表 5 场景流）
-python3 scripts/demo_im_stream.py --model checkpoints/yanwai-v7
+# 4) 实时 IM 多尺度流式保护 8 场景定量评测（儿童手表群聊仿真）
+python3 scripts/eval_im_stream.py --model checkpoints/yanwai-v8-tiny
 ```
 
-### 4. Python API
+### 4. Python API（仓库内置 / HuggingFace 原生双模式）
 
 ```python
+# 方式 A：仓库内置 GeminiPredictor
 from zhtone.gemini_model import GeminiPredictor
 
-pred = GeminiPredictor("checkpoints/yanwai-v7")  # 或 "checkpoints/yanwai-v7-lite"
-
-# Event 模式
-res_event = pred.predict(
-    context="你指出他失约，对方表面尊重",
-    event="我尊重你的感受，但事实不是这样。",
+pred = GeminiPredictor("checkpoints/yanwai-v8-lite")
+res = pred.predict(
+    context="你加班帮同事补完紧急交付，对方第二天专门找你说",
+    event="昨天真的谢谢你，要不是你帮忙我肯定赶不上，下次我请你吃饭。",
 )
+print(res["flags"], res["emotions"])
 
-# Dialogue 模式
-res_dlg = pred.predict(
-    "你这人真有意思",
-    previous="你卖我假货说话还这么理直气壮的啊",
-    domain="dialogue",
-)
+# 方式 B：导出独立 HuggingFace 目录后，一行 AutoModel 加载（零训练仓库依赖、零 pypinyin 依赖）
+# python3 scripts/export_hf_bundle.py --src checkpoints/yanwai-v8-lite --out hf_bundles/yanwai-v8-lite
+from transformers import AutoModel, AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("hf_bundles/yanwai-v8-lite")
+model = AutoModel.from_pretrained("hf_bundles/yanwai-v8-lite", trust_remote_code=True)
+res = model.predict(reply="你可真是个人才。", context="项目复盘刚讲完，资深同事当着全组说", domain="event", tokenizer=tok)
 ```
+
+---
+
+## `yanwai-v8` 五档全家族评测与 ONNX INT8 CPU 实测
+
+### 1. 外部零样本与综合盲测（0% 数据泄漏，报告见 [`reports/v8/`](reports/v8)）
+
+| 模型档位 | 参数量 / 架构 | 短明骂 / 短良性 | 74 题 `replies-v7` | IM 8 场景 | `Suite H` (`22` 对) | `SCCD` `social` / 会话 `top5` | `ToxiCloakCN` 未见 (`base` / `homo_kw` / `homo_full`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`yanwai-v8`** ⭐ | `344.9M` (`24L RoBERTa` KD) | `13/15` (CN全中) / `10/10` | `69/74` (`93.2%`) | `7/8` | `21/22` (`14/14` 反讽) | **`0.8691`** (`Imp 0.7835`, `ρ=0.8007`) / `0.9731` | `0.9278` / **`0.8744`** / `0.8305` |
+| **`yanwai-v8-macbert-large`** | `344.9M` (`24L MacBERT`) | `13/15` (CN全中) / `10/10` | **`70/74` (`94.6%`)** | **`8/8` (0 FP)** | **`22/22` (`1.000`, 0 FP)** | `0.8515` / **`0.9751`** | `0.9238` / `0.8718` / `0.8178` |
+| **`yanwai-v8-lite`** ⭐ | `117.6M` (`12L MacBERT` KD) | **`14/15` (+`nmsl`) / `10/10`** | `68/74` (`91.9%`) | **`8/8` (0 FP)** | `0.959` | **`0.8671`** / `0.9726` | **`0.9330`** / `0.8710` (`ASR 30.3%`) / `0.8292` |
+| **`yanwai-v8-mini`** | `55.8M` (`4L RBT4` KD) | `12/15` / `10/10` | `62/74` (`83.8%`) | **`8/8` (0 FP)** | **`22/22` (`1.000`, 0 FP)** | `0.8426` / `0.9686` | `0.9304` / `0.8507` / **`0.8372`** |
+| **`yanwai-v8-tiny`** ⭐ | **`14.0M`** (`4L MiniRBT` KD) | **`14/15` (+`nmsl`) / `10/10`** | `64/74` (`86.5%`) | **`8/8` (0 FP)** | `22/22` (`0.994`) | `0.8147` / `0.9595` | `0.8916` / `0.8325` / `0.8190` |
+
+### 2. ONNX 动态 INT8 纯 CPU 端侧实测（Intel Xeon 8470Q CPU，零 GPU，FP32 对齐误差 `0.0000`）
+
+| 模型 | FP32 体积 | **INT8 体积（压缩比）** | **1 线程 CPU `p50`** *(6 / 41 / 50 tok)* | **4 线程 CPU `p50`** *(6 / 41 / 50 tok)* |
+| :--- | :---: | :---: | :---: | :---: |
+| **`yanwai-v8-tiny`** (`14.0M`) | `53.93 MB` | **`14.69 MB` (`3.67×`)** | **`1.23 / 4.46 / 5.59 ms`** | **`1.12 / 2.81 / 3.32 ms`** |
+| **`yanwai-v8-mini`** (`55.8M`) | `213.65 MB` | **`54.67 MB` (`3.91×`)** | `3.55 / 15.94 / 19.74 ms` | **`1.59 / 7.63 / 9.56 ms`** |
+| **`yanwai-v8-lite`** (`117.6M`) | `449.22 MB` | **`114.00 MB` (`3.94×`)** | `9.05 / 52.32 / 62.65 ms` | **`4.70 / 15.98 / 18.35 ms`** |
 
 ---
 
@@ -125,74 +140,58 @@ res_dlg = pred.predict(
 
 | 存档点 | 架构与规模 | 核心升级与亮点 | Weights SHA-256 | 说明文档 |
 | :--- | :---: | :--- | :--- | :--- |
-| **`yanwai-v7`** ⭐ | `fv=8` · `343.7M` (`RoBERTa-L`) | **24 层云端旗舰**：Reply-Pure 明骂头 + 原生拼音残差 + EMA `0.998`；`SCCD social` **`0.8673` (`AP 0.7055`, `BalF1 58.3%`, `Implicit 0.7786`, `Session 0.9725`)**、`C1000 0.6839`、`CIRON 0.8673`、`CCAC 0.7116`、`Suite J 14/14`、`comp 0.7232` | `e27d75dad25d8a59aa6bc4af0ed4a808a68c2f4face9c996d4b01a4263384940` | [README](checkpoints/yanwai-v7/README.md) |
-| **`yanwai-v7-lite`** ⭐ | `fv=8` · `116.4M` (`MacBERT-B`) | **12 层端侧/手表主力**（比 `v6` 轻 2.1M）：`ToxiCloakCN` 净文本/谐音 `BalF1` **`76.6% / 59.6% / 55.1%`**（+3.6~4.5pt）、`SCCD Implicit 0.7675`、`Suite A 70/70`、18 安慰 **`0/18`**、62 盲测 **`0/15` 良性误报** | `5c890a87ac206b49da014ffacafdb3b6a781eb65a4551174094b9014e9e18e22` | [README](checkpoints/yanwai-v7-lite/README.md) |
-| **`yanwai-v7-macbert-large`** | `fv=8` · `343.7M` (`MacBERT-L`) | **24 层隐性/零误报专精**：单模型历史最高 `SCCD Implicit` **`0.7839`**、`Suite H 22/22 (AUC=1.000, 0 FP)`、`Suite J 14/14`、62 盲测 `0/15` 误报、单句最低 `FPR 3.49%`、`NLPCC 0.5082`、`CMMA Sarc 0.6738` | `316e100847bfb42a8e337053a615a370b2e8bac5ccc934b4d24722aff0eeabc0` | [README](checkpoints/yanwai-v7-macbert-large/README.md) |
-| **`yanwai-v6`** | `fv=5` · `118.5M` (`MacBERT-B`) | 上代 12 层经典稳定版：`max_len=224` + `r_attn/c_cross` + 上游 `att_proj` + 3 领域敌意头 + Noisy-OR；`SCCD social 0.8643`、`ToxiCloakCN emoji 0.9097`、62 盲测 `34/34 & 0/15 FP` | `86ed72ceacadb8625f1a7ba2482f1066769d88fff8eea6016febce14f966cc14` | [README](checkpoints/yanwai-v6/README.md) |
-| **`yanwai-v6-exp`** | `fv=5` · `118.5M` | 实验预览版：首次将零样本 `SCCD social_thread` 推上 `0.8646`（`Implicit 0.7731`） | `ed1b0a76d647ea1d0c6d00e98e9d6e72006f88a1cf05927622f192c8bb968ab3` | [README](checkpoints/yanwai-v6-exp/README.md) |
-| **`yanwai-v6-pre`** | `fv=4` · `111.9M` | 根治 `social_thread` 上下文传染误报（FPR `33.0% -> 4.7%`）、引入 CLDR 中文 Emoji 线性化与 62 例盲测良性误报清零 | `926a449dbe4ad386160fde7fdd5b53c9bdc1b7de38333aa175f8fdd03fbfc0e1` | [README](checkpoints/yanwai-v6-pre/README.md) |
-| **`yanwai-v5`** | `fv=4` · `111.9M` | 全谱系正交 `surface_hostile`（脏话 + 无脏话羞辱/威胁/群体起哄）；Suite I 首次 **`26/26 (100%)`**、`ToSarcasm 0.7979` | `0dcc2e3f6cc5ed33f7243f5587a87045ed678be290ae0904381e1c7f97772aed` | [README](checkpoints/yanwai-v5/README.md) |
-| **`yanwai-v5-pre`** | `fv=4` · `111.9M` | 首个 `surface_hostile` 预览版；`ToxiCN 0.8063 / 0.8989`、`CIRON 0.8521` | `d767cbdc0e684ef440e8bd1112b2bca1c2a6125dbfd2bc02a5567c7007e768f3` | [README](checkpoints/yanwai-v5-pre/README.md) |
-| **`yanwai-v4`** | `fv=3` · `109.2M` | 从头统一训练消除漂移 + 高隐蔽机制扩充 + 温情安慰零误报校准 | `ed6b01cacf94e94ecf8f06c1a0fb783b8068a9e7f73d56931fc9c4862f1d0113` | [README](checkpoints/yanwai-v4/README.md) |
-| **`yanwai-v3`** | `fv=3` · `109.2M` | 新增叙事 `event` 模式（`[MODE_EVENT]` + 独立事件反讽/敌意头） | `bc5461e85d45219cd27f694edc9a08f33d0fa53f12c131a15d7dc5558c4743eb` | [README](checkpoints/yanwai-v3/README.md) |
-| **`yanwai-v2`** | `fv=2` · `109.2M` | 强化双边争执反讽、反讽感谢底层情绪、群体偏见极性对 + `bce_smooth=0.02` | `a69420da2c764e884fb4979703f15fd7410a073f146cef30d10539d6086a79e9` | [README](checkpoints/yanwai-v2/README.md) |
-| **`yanwai-v1`** | `fv=2` · `109.2M` | 有符号上下文交互池化 `8h+1`、表情符号特化 token、零正则耦合头 | `56eb190ac10f4f2fe9fa8bc57f846d00eeecd4721ea4141184b175cebbd658b8` | [README](checkpoints/yanwai-v1/README.md) |
-
----
-
-## `yanwai-v7` 与 `yanwai-v7-lite` 评测快照（对比 `yanwai-v6`）
-
-- **外部零样本网暴基准 `STAIR-BUPT/SCCD`（COLING 2025，`38,999` 条真实微博评论 / `677` 串讨论，0% 泄漏）**：
-  - `yanwai-v7`（24L）：`social_thread` 全网暴 AUC **`0.8673`**（`AP 0.7055`, `Best F1 0.6652`）、显性 `0.8794`（`surf 0.8637`）、隐性网暴 **`0.7786`**（`Best F1 0.2242`）、平衡档 F1 **`58.3%`**（`+4.5pt` vs `v6`）、个人/群体攻击平衡召回 **`43.6% / 55.2%`**（`+4.0 / +9.1pt`）、整串讨论判别 **`0.9725` AUC / `0.9246` F1**；单句 `standalone` AUC **`0.8601`**（`AP 0.7001`, `FPR 4.2%`）。
-  - `yanwai-v7-macbert-large`（24L）：隐性网暴单模型历史最高 **`0.7839`**（`+2.32pt`），单句最低误报 **`3.49%`**。
-- **外部对抗绕过基准 `ToxiCloakCN`（EMNLP 2024，严格梯度未见切片 `N=1,149`）**：
-  - `yanwai-v7`：`base_clean` **`0.9268`**（`Best F1 89.4%`）、`homo_keyword` `0.8639`（`BalF1 57.0%`, `ASR 36.2%`）、`homo_full` **`0.8220`**（`select+cal 0.8333`）。
-  - `yanwai-v7-lite`（12L 轻量）：`base_clean` 平衡 F1 **`76.6%`（+3.6pt）**、`homo_keyword` 平衡 F1 **`59.6%`（+4.1pt）**、`homo_full` **`0.8221` AUC / `55.1%` F1（+4.5pt）**。
-- **7 个自然留出测试集 & 盲测套件（0 重叠）**：
-  - `yanwai-v7`：验证综合分 **`0.7232`**、`CCAC 0.7116`、`Comment1000 0.6839`（+3.87pt）、`CIRON 0.8673`（+2.84pt）、`CMMA Sarc 0.6641`（Acc `64.8%`）、`Suite G1 AUC=1.000`、`Suite J 14/14`、62 例盲测 `surf 9/13 | cov 34/34 | non-surf FP 0/49`、小天才 IM 5 场景流全场最佳。
-  - `yanwai-v7-lite`：`Suite A 70/70 (100%, 0 FP)`、全 18 条安慰 **`0/18`**、`Suite H 22/22`、`Suite I 24/26 (92.3%)`、62 例盲测 **`cov 34/34 | ben_fp 0/15 (0%) | non-surf FP 0/49`**。
+| **`yanwai-v8`** ⭐ | `fv=9` · `344.9M` (`RoBERTa-L` KD) | **24 层云端主旗舰**：双流拼音 + Born-Again 双教师蒸馏；`SCCD social` **`0.8691`**（`AP 0.7111`, `Implicit 0.7835`, `ρ=0.8007` 首次破 0.80）、`ToxiCloakCN homo_kw` **`0.8744`**、`replies-v7 69/74` | `c165f898c7200478d2b74645ed982b9bb2712280d4e550ba0e11283490f8cc23` | [README](checkpoints/yanwai-v8/README.md) |
+| **`yanwai-v8-macbert-large`** | `fv=9` · `344.9M` (`MacBERT-L`) | **24 层语用/零误报专家**：`replies-v7` **`70/74 (94.6%)`**、`Suite H 22/22 (AUC=1.000, 0 FP)`、`Suite I 22/26`、`IM 8/8 (0 FP)`、`SCCD Session top5 0.9751`、`CIRON 0.8877`、`NLPCC 0.5184` | `a193b5a06ee1fd55b9bcdb6c3e31bfc0b8667ca55b3123f7bede4702d3063385` | [README](checkpoints/yanwai-v8-macbert-large/README.md) |
+| **`yanwai-v8-lite`** ⭐ | `fv=9` · `117.6M` (`MacBERT-B` KD) | **12 层网站/云端默认主力**：12L 追平/反超 24L；`SCCD social 0.8671`、`ToxiCloakCN` 全栏目刷榜（`0.9330 / 0.8710 / 0.8292 / 0.9114 / 0.8693`）、短明骂 `14/15`、`IM 8/8 (0 FP)`、`INT8 114 MB / 16 ms` | `cfb37ded48636ba748ad5ff792322e999056113b9a3ab398235477aef693903a` | [README](checkpoints/yanwai-v8-lite/README.md) |
+| **`yanwai-v8-mini`** | `fv=9` · `55.8M` (`RBT4` KD) | **4 层手机/极速 CPU**：全家族最高 `ToxiCloakCN homo_full` **`0.8372`**、`Suite H 22/22 (1.000, 0 FP)`、`IM 8/8 (0 FP)`、`SCCD Session 0.9686`、`INT8 54.7 MB / 7.6 ms` | `7e7810ae002d081c43edb38441eb60c729dcb9a4faf555adc2b407ee43e351f2` | [README](checkpoints/yanwai-v8-mini/README.md) |
+| **`yanwai-v8-tiny`** ⭐ | `fv=9` · **`14.0M`** (`MiniRBT` KD) | **4 层儿童手表纯端侧**：**`INT8 14.69 MB / 1.2–5.6 ms`**（100% 本地零隐私外泄），`1/8` 体积全面反超 `v5`；短明骂 `14/15`、`IM 8/8 (0 FP)`、`Suite H 0.994`、`Suite I 24/26`、`SCCD Session 0.9595` | `7944aa59b18be3cc6edec5cf0a5956f51af24c8a6988fd52318ceaeb49ca60cb` | [README](checkpoints/yanwai-v8-tiny/README.md) |
+| **`yanwai-v7`** | `fv=8` · `343.7M` (`RoBERTa-L`) | 上代 24 层旗舰：Reply-Pure 明骂头 + 原生拼音残差 + EMA `0.998`；`SCCD social 0.8673`、`C1000 0.6839`、`comp 0.7232` | `e27d75dad25d8a59aa6bc4af0ed4a808a68c2f4face9c996d4b01a4263384940` | [README](checkpoints/yanwai-v7/README.md) |
+| **`yanwai-v7-lite`** | `fv=8` · `116.4M` (`MacBERT-B`) | 上代 12 层轻量主力：`Suite A 70/70`、18 安慰 `0/18`、62 盲测 `0/15` 误报 | `5c890a87ac206b49da014ffacafdb3b6a781eb65a4551174094b9014e9e18e22` | [README](checkpoints/yanwai-v7-lite/README.md) |
+| **`yanwai-v7-macbert-large`** | `fv=8` · `343.7M` (`MacBERT-L`) | 上代 24 层隐性/零误报专精：`SCCD Implicit 0.7839`、`Suite H 1.000` | `316e100847bfb42a8e337053a615a370b2e8bac5ccc934b4d24722aff0eeabc0` | [README](checkpoints/yanwai-v7-macbert-large/README.md) |
+| **`yanwai-v6`** | `fv=5` · `118.5M` (`MacBERT-B`) | 经典 12 层稳定版：`max_len=224` + `r_attn/c_cross` + 上游 `att_proj` + 3 领域敌意头 + Noisy-OR | `86ed72ceacadb8625f1a7ba2482f1066769d88fff8eea6016febce14f966cc14` | [README](checkpoints/yanwai-v6/README.md) |
+| **`yanwai-v6-exp`** / **`v6-pre`** | `fv=5 / 4` | 实验预览版 / 根治 `social_thread` 上下文传染误报与 CLDR Emoji 线性化 | `ed1b0a76...` / `926a449d...` | [v6-exp](checkpoints/yanwai-v6-exp/README.md) · [v6-pre](checkpoints/yanwai-v6-pre/README.md) |
+| **`yanwai-v5`** / **`v5-pre`** | `fv=4` · `111.9M` | 全谱系正交 `surface_hostile`；Suite I 首次 `26/26 (100%)` | `0dcc2e3f...` / `d767cbdc...` | [v5](checkpoints/yanwai-v5/README.md) · [v5-pre](checkpoints/yanwai-v5-pre/README.md) |
+| **`yanwai-v1` ~ `v4`** | `fv=2 / 3` · `109.2M` | 奠基版本：有符号交互池化 `8h+1`、叙事 `event` 模式、统一从头训练 | 见各自文档 | [v4](checkpoints/yanwai-v4/README.md) · [v3](checkpoints/yanwai-v3/README.md) · [v2](checkpoints/yanwai-v2/README.md) · [v1](checkpoints/yanwai-v1/README.md) |
 
 ---
 
 ## 项目结构与复现
 
-- [zhtone/gemini_model.py](zhtone/gemini_model.py)：`GeminiToneNet` 网络结构（`feature_version=1..8`）、Reply-Pure 明骂头、原生拼音残差、CLDR Emoji 线性化与 `GeminiPredictor` 推理接口
-- [zhtone/phonetic.py](zhtone/phonetic.py)：MIT `data/pinyin.txt` 声母/韵母/声调词表映射器（内嵌为模型 buffer，零运行时依赖）
-- [zhtone/gemini_train.py](zhtone/gemini_train.py)：多任务训练、12/24 层动态 LLRD、权重 EMA、半轮验证、Noisy-OR 联合损失、Platt 校准与单调阈值搜索
-- [zhtone/stream_engine.py](zhtone/stream_engine.py) & [scripts/demo_im_stream.py](scripts/demo_im_stream.py)：实时 IM 四层多尺度流式保护引擎与 5 场景演示（[架构文档](docs/IM-STREAM-ARCHITECTURE.md)）
-- [zhtone/yanwai_v7_synth.py](zhtone/yanwai_v7_synth.py) / [zhtone/yanwai_v6_synth.py](zhtone/yanwai_v6_synth.py) / [zhtone/yanwai_v5_synth.py](zhtone/yanwai_v5_synth.py) / [zhtone/event_synth.py](zhtone/event_synth.py)：零泄漏对比语料与叙事 `event` 合成模块
-- [scripts/train_gemini_v1.py](scripts/train_gemini_v1.py) / [scripts/audit_v6_leakage.py](scripts/audit_v6_leakage.py)：训练启动与零泄漏审计脚本
-- [scripts/eval_external_benchmarks.py](scripts/eval_external_benchmarks.py) / [scripts/eval_gemini_v1.py](scripts/eval_gemini_v1.py) / [scripts/eval_suite_h_events.py](scripts/eval_suite_h_events.py) / [scripts/eval_suite_i_covert.py](scripts/eval_suite_i_covert.py) / [scripts/eval_v5_extended.py](scripts/eval_v5_extended.py)：外部零样本与全量内部盲测评估套件
+- [zhtone/gemini_model.py](zhtone/gemini_model.py)：`GeminiToneNet`（`feature_version=1..9`）、`PhoneticSequenceEncoder` 双流拼音序列编码器、Reply-Pure 明骂头、MPS `L<=8` 安全修复、ONNX 位运算安全选择与 `GeminiPredictor`
+- [zhtone/gemini_train.py](zhtone/gemini_train.py)：多任务训练、多教师软标签知识蒸馏（Multi-Teacher KD）、动态 LLRD、EMA、Event Noisy-OR 与 Platt 校准
+- [zhtone/yanwai_v8_synth.py](zhtone/yanwai_v8_synth.py) / [zhtone/yanwai_v7_synth.py](zhtone/yanwai_v7_synth.py) / [zhtone/yanwai_v6_synth.py](zhtone/yanwai_v6_synth.py) / [zhtone/yanwai_v5_synth.py](zhtone/yanwai_v5_synth.py) / [zhtone/event_synth.py](zhtone/event_synth.py)：零泄漏对比语料模块
+- [zhtone/stream_engine.py](zhtone/stream_engine.py) & [scripts/eval_im_stream.py](scripts/eval_im_stream.py)：实时 IM 四层多尺度流式保护引擎与 8 场景定量评测（[架构文档](docs/IM-STREAM-ARCHITECTURE.md)）
+- [hf/configuration_yanwai.py](hf/configuration_yanwai.py) / [hf/modeling_yanwai.py](hf/modeling_yanwai.py) / [hf/app.py](hf/app.py) / [scripts/export_hf_bundle.py](scripts/export_hf_bundle.py) / [scripts/generate_hf_cards.py](scripts/generate_hf_cards.py)：原生 HuggingFace `AutoModel` 导出、双语模型卡生成与 Gradio Spaces 演示站
+- [scripts/export_onnx_int8.py](scripts/export_onnx_int8.py)：FP32 & 动态 INT8 ONNX 导出与 1T/4T CPU 延迟测速脚本
 
-### 复现 `yanwai-v7` / `yanwai-v7-lite` 训练
-
-准备好 `data/raw/`、`data/pinyin.txt` 及预训练底座（`data/roberta-large` 或 `data/macbert-base`），先通过零泄漏审计，再执行训练：
+### 复现 `yanwai-v8` 家族（含零泄漏审计与双教师蒸馏）
 
 ```bash
-# 0. 零泄漏审计（全部自然测试集 / SCCD / ToxiCloakCN / 盲测套件均为 0 重叠）
-python3 scripts/audit_v6_leakage.py --synth-v7
+# 0. 零泄漏审计（全部自然测试集 / SCCD / ToxiCloakCN / 全部盲测集均为 0 重叠）
+python3 scripts/audit_v6_leakage.py --synth-v8
 
-# 1. 复现 24 层旗舰主力 yanwai-v7 (RoBERTa-Large, feature_version=8)
+# 1. 训练两位 24L 教师（RoBERTa-Large & MacBERT-Large, feature_version=9）
 python3 scripts/train_gemini_v1.py \
-  --base data/roberta-large \
-  --out artifacts/yanwai-v7 \
-  --feature-version 8 --ema 0.998 --eval-half-epoch \
-  --head-dim 384 --dropout 0.24 --weight-decay 0.035 --head-lr-mult 4.5 \
-  --max-len 224 --synth-v7 --social-boost --with-event --cldr-emoji \
-  --ctx-invariance --homophone-aug --llrd 0.93 \
-  --contrastive-repeats 10 --event-repeats 16 --bce-smooth 0.02 \
-  --epochs 3 --batch-size 64 --lr 1.8e-5 --seed 42
+  --base data/roberta-large --out artifacts/yanwai-v8-roberta-large \
+  --feature-version 9 --synth-v8 --py-aux-weight 0.25 \
+  --social-boost --with-event --cldr-emoji --ctx-invariance --homophone-aug \
+  --max-len 224 --head-dim 384 --dropout 0.24 --weight-decay 0.035 --llrd 0.93 \
+  --lr 1.8e-5 --head-lr-mult 4.5 --bce-smooth 0.02 --ema 0.998 --eval-half-epoch \
+  --epochs 3 --batch-size 64 --seed 42
 
-# 2. 复现 12 层端侧轻量主力 yanwai-v7-lite (MacBERT-Base, feature_version=8)
+# 2. 双教师蒸馏 12L 网站主力 yanwai-v8-lite / 4L 手表端侧 yanwai-v8-tiny
 python3 scripts/train_gemini_v1.py \
-  --base data/macbert-base \
-  --out artifacts/yanwai-v7-lite \
-  --feature-version 8 --ema 0.998 --eval-half-epoch \
-  --head-dim 384 --dropout 0.20 --weight-decay 0.02 --head-lr-mult 5.0 \
-  --max-len 224 --synth-v7 --social-boost --with-event --cldr-emoji \
-  --ctx-invariance --homophone-aug --llrd 0.92 \
-  --contrastive-repeats 10 --event-repeats 16 --bce-smooth 0.02 \
-  --epochs 3 --batch-size 64 --lr 3e-5 --seed 42
+  --base data/minirbt-h256 --out artifacts/yanwai-v8-tiny \
+  --feature-version 9 --synth-v8 --py-aux-weight 0.30 \
+  --teachers artifacts/yanwai-v8-roberta-large artifacts/yanwai-v8-macbert-large \
+  --kd-alpha 0.45 --kd-temp 2.5 --kd-unlabeled-weight 0.25 \
+  --social-boost --with-event --cldr-emoji --ctx-invariance --homophone-aug \
+  --max-len 224 --head-dim 192 --dropout 0.15 --weight-decay 0.015 --llrd 0.92 \
+  --lr 8e-5 --head-lr-mult 4.0 --bce-smooth 0.02 --ema 0.998 --eval-half-epoch \
+  --epochs 5 --batch-size 64 --seed 42
+
+# 3. 导出端侧动态 INT8 ONNX 并实测 CPU 延迟
+python3 scripts/export_onnx_int8.py --model checkpoints/yanwai-v8-tiny --out onnx_v8/yanwai-v8-tiny
 ```
 
-完整迭代历程、消融复盘与后续小天才手表端侧蒸馏规划见 [ROADMAP.md](ROADMAP.md)，历史基准实现保留在 [README-zhtone.md](README-zhtone.md)。
+完整迭代历程、消融复盘、后续 **大模型准确率/成本对照实验** 与儿童手表合作路线图见 [ROADMAP.md](ROADMAP.md)，历史基准实现保留在 [README-zhtone.md](README-zhtone.md)。
