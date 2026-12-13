@@ -24,14 +24,20 @@
 
 言外（Yanwai）延续了 [ZHTone](README-zhtone.md) 对中文情绪、反讽与隐含敌意的研究。从 `yanwai-v1` 到 `yanwai-v10`，言外系列采用端到端全神经网络多任务路线：
 
-- **预训练底座（全部 Apache-2.0 HFL 开源底座）**：哈工大讯飞联合实验室（HFL）发布的 [Chinese RoBERTa-WWM-Ext-Large](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large)（`yanwai-v10`）、[Chinese MacBERT Large / Base](https://huggingface.co/hfl/chinese-macbert-base)（`yanwai-v10-macbert-large` / `yanwai-v10-lite`）、[RBT4](https://huggingface.co/hfl/rbt4)（`yanwai-v10-mini`）与 [MiniRBT-h256](https://huggingface.co/hfl/minirbt-h256)（`yanwai-v10-tiny`），词表统一扩展 11 个表情与 `[MODE_EVENT]` 特化 token（`21,139` 词表），并原生支持开源 Unicode CLDR 中文 Emoji 语义线性化（`zhtone/cldr_emoji_zh.json`）。
+- **预训练底座（全部 Apache-2.0 HFL 开源底座）**：哈工大讯飞联合实验室（HFL）发布的 [Chinese RoBERTa-WWM-Ext-Large](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large)（`yanwai-v10`）、[Chinese MacBERT-Large](https://huggingface.co/hfl/chinese-macbert-large)（`yanwai-v10-macbert-large`）、[Chinese MacBERT-Base](https://huggingface.co/hfl/chinese-macbert-base)（`yanwai-v10-lite`）、[RBT4](https://huggingface.co/hfl/rbt4)（`yanwai-v10-mini`）与 [MiniRBT-h256](https://huggingface.co/hfl/minirbt-h256)（`yanwai-v10-tiny`），词表统一扩展 11 个表情与 `[MODE_EVENT]` 特化 token（`21,139` 词表），并原生融合开源 [Unicode CLDR 中文 Emoji 语义表](https://github.com/unicode-org/cldr)（Unicode-3.0，`zhtone/cldr_emoji_zh.json`）与 [mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data)（MIT，静态内置于权重，零 `pypinyin` 运行依赖）。
 - **`feature_version=11` 核心架构突破（100% 向后兼容 `v1–v9`）**：
   1. **Context-Gated FiLM Modulation（语境条件调制门，`ctx_film_trunk/gamma/beta`，`zhtone/gemini_model.py` + `hf/modeling_yanwai.py`）**：基于 `[c_mean, c_cross]` 输出零初始化有界残差乘性门控 `gamma = 1 + 0.5*tanh(...) * hc`、`beta = 0.5*tanh(...) * hc`，在进入态度/反讽/隐蔽敌意/情绪头前对回复表征做乘性条件调制（`r_ctx = r_attn * gamma + beta`），从结构上消除 12L/端侧模型在善意语境下的词面先验误报（如真诚「我是为你好」/ 过来人自我暴露 / 笑着自嘲），同时保持 `surf_proj` 严格 reply-pure（零长贴连坐污染），全算子 100% 兼容 ONNX / WASM / Apple MPS。
   2. **4 头多视角回复池化 & 4 头回复引导语境跨注意力**：并行 4 语义视角同时聚焦礼貌铺垫、让步转折（如 `"我理解你的感受，但是..."`）、反讽标记与目标上文证据跨度。
   3. **双流拼音音节序列编码器 + Clean-to-Cloaked 跨视角蒸馏（Cross-View KD）**：词表级 `(声母, 韵母, 声调)` 嵌入残差 + 并行多尺度 `1..4` 音节 CNN/自注意力（45% 声调丢弃 + 扩展普通话模糊音不变性 `z↔zh / c↔ch / s↔sh / n↔l / f↔h / r→l / u↔v`）；蒸馏期教师在未扰动原文上生成无噪软标签，学生在 `7,591` 条 3 档梯度同音伪装输入上对齐教师干净分布；所有拼音表内置于 `model.safetensors`，**推理零 `pypinyin` 依赖**。
   4. **3-Teacher Super-TAKD（教师助教多级蒸馏）**：先由 Born-Again 24L `yanwai-v10` + 24L `yanwai-v10-macbert-large`（`0.65 / 0.35`）蒸馏 12L 旗舰 `yanwai-v10-lite`，再将 `v10-lite` 纳入三教师助教集成（`0.55 / 0.15 / 0.30`）桥接 25× 容量鸿沟蒸馏 4L `v10-mini` 与 6L `15.33 MB` `v10-tiny`。
 
-训练共使用 7 个公开中文语料（NLPCC 2013–2014、CMMA、CCAC 2024、ToSarcasm、CIRON、Comment1000、ToxiCN）及经严格零泄漏审计（[`scripts/audit_v6_leakage.py`](scripts/audit_v6_leakage.py)）的多语境对照课程（含 `v10` Modules W1–W5：轻蔑式预设失败反问 vs 协同复核、过来人自我暴露式真诚关心 & 笑着自嘲 vs 道德绑架、儿童手表亲昵爱称 vs 恶意辱骂、开放域反偏见中性讨论 vs 隐性刻板印象与社交网暴、创意拆字/谐音/Emoji 对照）。所有 3 个外部基准（`STAIR-BUPT/SCCD`、`Social-AI-Studio/ToxiCloakCN`、清华人工标注 `COLD test`）均严格零样本评测、永不进入训练集。合规与开源溯源审计见 [`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)。
+### 数据来源、致谢与协议合规声明
+
+- **7 个公开学术训练语料（仅用于本地训练，仓库与权重中不分发任何第三方原文）**：
+  - [ToxiCN](https://github.com/DUT-lujunyu/ToxiCN)（Lu et al., ACL 2023，CC BY-NC-ND 4.0）、[CMMA](https://github.com/annoymity2022/Chinese-Dataset)（Zhang et al., NeurIPS 2023，CC BY-NC 4.0）、[Comment1000](https://github.com/LIUZIPEI-RYUSHIHAI/comment1000)（CC BY-NC 4.0）、[ToSarcasm](https://github.com/HITSZ-HLT/ToSarcasm)（Liang et al., CCL 2022）、[CIRON](https://github.com/Christainx/Dataset_Chinese_Ciron)（Xiang et al., LREC 2020）、[CCAC 2024](https://github.com/yanjiachu/SarcasmDetection)（SarcasmDetection）、[NLPCC 2013–2014](https://github.com/DinghaoXi/chinese-sentiment-datasets)（微博情绪任务）。
+- **原创零泄漏多语境对照课程（Apache-2.0）**：经 [`scripts/audit_v6_leakage.py`](scripts/audit_v6_leakage.py) 严格审计对全部自然测试集与外部基准均为 `0/0` 重叠（未调用任何闭源大模型生成训练数据）。
+- **3 个严格零样本外部盲测基准（永不进入训练）**：[STAIR-BUPT/SCCD](https://github.com/STAIR-BUPT/SCCD)（COLING 2025）、[Social-AI-Studio/ToxiCloakCN](https://github.com/Social-AI-Studio/ToxiCloakCN)（EMNLP 2024）、清华 [COLD test](https://github.com/thu-coai/COLDataset)（EMNLP 2022，Apache-2.0）。
+- **开源许可与商用说明**：本项目代码、架构、端侧 SDK 与自研对照课程均以 **Apache-2.0** 开源，5 个 HFL 预训练基座均为 **Apache-2.0**；公开下载的 `yanwai-v10*` 权重因微调阶段使用了含非商用条款的学术语料（`ToxiCN` / `CMMA` / `Comment1000`），适用于**学术研究、公益项目与离线技术评估**；企业如需大规模商业化部署，可直接用自有合规数据基于本仓库 Apache-2.0 训练脚本与 HFL 底座一键重训，或与上游数据集作者确认授权。完整清单与合规审计见 [`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)。
 
 ---
 

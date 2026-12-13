@@ -32,7 +32,8 @@ It jointly predicts **4 decoupled pragmatic dimensions** across `standalone`, `s
 4. **Surface Hostility (`surface_hostile`)** — overt profanity, ASCII/pinyin profanity abbreviations (`cnm`/`nmsl`/`sb`), direct personal insults (cleanly separated from affectionate diminutives like `小笨蛋`/`小迷糊`), threats, and homophone/emoji/glyph-split abuse via a reply-pure head + **Dual-Stream Mandarin Phonetic Sequence Encoder** (`z↔zh, c↔ch, s↔sh, n↔l, f↔h, r→l, u↔v`) trained with **Clean-to-Cloaked Cross-View KD**.
 
 - **Model Tier**: `24-Layer Cloud GPU Flagship Super-Teacher (Born-Again Dual-Teacher + Clean-View KD 0.45/0.55)`
-- **Parameters**: `347.7M (24L, h=1024)` (`base_model`: `hfl/chinese-roberta-wwm-ext-large`)
+- **Parameters**: `347.7M (24L, h=1024)`
+- **Base Pretrained Model**: [`hfl/chinese-roberta-wwm-ext-large`](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large) (HFL, **Apache-2.0**)
 - **Edge / ONNX**: Recommended for GPU / cloud moderation & teacher distillation; for CPU/edge see `yanwai-v10-lite`, `yanwai-v10-mini`, or `yanwai-v10-tiny`.
 - **GitHub Repository**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai)
 
@@ -119,8 +120,28 @@ Apples-to-apples evaluation on identical zero-leakage slices (`ToxiCloakCN N=200
 
 ---
 
-## Intended Use, Limitations & Ethics
+## Base Model, Training Data & Attribution
+
+- **Pretrained Backbone**: [`hfl/chinese-roberta-wwm-ext-large`](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large) by Harbin Institute of Technology & iFLYTEK Research (HFL), released under **Apache-2.0**.
+- **Auxiliary Open-Source Resources**:
+  - Mandarin phonology lookup buffers: [mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data) (**MIT License**, embedded deterministically inside `model.safetensors`, zero runtime `pypinyin` dependency).
+  - Chinese Emoji semantic linearization: [Unicode CLDR (`zh`)](https://github.com/unicode-org/cldr) (**Unicode-3.0 License**).
+  - Original zero-leakage contrastive curricula (`zhtone/event_synth.py`, `zhtone/yanwai_v*_synth.py`): authored for Yanwai (**Apache-2.0**; zero closed-source LLM APIs were used to generate training data).
+- **7 Public Academic Training Corpora** *(local training only — zero raw third-party text is redistributed)*:
+  1. **[ToxiCN](https://github.com/DUT-lujunyu/ToxiCN)** (Lu et al., ACL 2023) — *CC BY-NC-ND 4.0* (explicit & implicit Chinese toxicity, train split only).
+  2. **[CMMA](https://github.com/annoymity2022/Chinese-Dataset)** (Zhang et al., NeurIPS 2023) — *CC BY-NC 4.0* (multi-turn dialogue emotion & sarcasm, train/dev only).
+  3. **[Comment1000](https://github.com/LIUZIPEI-RYUSHIHAI/comment1000)** (SinoSarcasmClassifier) — *CC BY-NC 4.0* (standalone sarcasm, test split excluded).
+  4. **[ToSarcasm](https://github.com/HITSZ-HLT/ToSarcasm)** (Liang et al., CCL 2022) — academic research corpus (topic-reply sarcasm, train/dev only).
+  5. **[CIRON](https://github.com/Christainx/Dataset_Chinese_Ciron)** (Xiang et al., LREC 2020) — academic research corpus (Weibo irony, train/dev only).
+  6. **[CCAC 2024 SarcasmDetection](https://github.com/yanjiachu/SarcasmDetection)** — academic research corpus (social topic-reply sarcasm, topic-disjoint split).
+  7. **[NLPCC 2013–2014 Weibo Emotion](https://github.com/DinghaoXi/chinese-sentiment-datasets)** — academic research benchmark (7-class emotion).
+- **3 Strictly Held-Out External Zero-Shot Benchmarks** *(evaluation only — never used in training, distillation, or threshold fitting; `0/0` overlap audited)*:
+  - **[STAIR-BUPT/SCCD](https://github.com/STAIR-BUPT/SCCD)** (Yang et al., COLING 2025) · **[Social-AI-Studio/ToxiCloakCN](https://github.com/Social-AI-Studio/ToxiCloakCN)** (Xiao et al., EMNLP 2024) · **[Tsinghua COLD test](https://github.com/thu-coai/COLDataset)** (Deng et al., EMNLP 2022, Apache-2.0).
+
+---
+
+## Intended Use, Limitations & Compliance
 
 - **Probabilistic Signal, Not Ground-Truth Intent**: Output probabilities estimate pragmatic tone tendencies given the provided context and must **not** be treated as definitive proof of speaker intent or used for automated punitive actions without human/contextual review.
-- **Language Scope**: Simplified Chinese (`zh`) plus common Chinese internet ASCII/pinyin abbreviations.
-- **Open-Source Provenance & Compliance**: Code and model weights are released under **Apache-2.0**. Base pretrained encoders are HFL Apache-2.0 Chinese BERT/MacBERT/RoBERTa/RBT/MiniRBT models; Mandarin phonology lookup uses MIT-licensed `pinyin-data`; emoji linearization uses Unicode-3.0 CLDR `zh`. No raw third-party training datasets are redistributed. See [`docs/OPENSOURCE-COMPLIANCE.md`](https://github.com/zha-chicken/yanwai/blob/main/docs/OPENSOURCE-COMPLIANCE.md).
+- **Language Scope & Known Limitations**: Simplified Chinese (`zh`) plus common Chinese internet ASCII/pinyin abbreviations. Visual glyph-similar substitutions with unrelated pronunciation (e.g., component-sharing swaps with different pinyin), isolated 2-character uncontextualized cloaked slurs on ultra-compact tiers, and image-only memes remain active `v11` research targets.
+- **Open-Source Provenance & Licensing Notice**: Yanwai's code, architecture, inference SDKs, and original contrastive curricula are released under **Apache-2.0**, and all 5 HFL pretrained backbones are **Apache-2.0**. Because the published `yanwai-v10*` weights are fine-tuned with academic corpora that include non-commercial terms (`ToxiCN` CC BY-NC-ND 4.0, `CMMA` CC BY-NC 4.0, `Comment1000` CC BY-NC 4.0), these pre-trained weights are provided for **academic research, public-interest youth-safety initiatives, and offline technical evaluation** (zero raw corpus text is redistributed). For large-scale commercial deployment, organizations should either obtain upstream dataset permissions or retrain cleanly from the HFL **Apache-2.0** base encoders using their own compliant data via our Apache-2.0 training pipeline. Full audit: [`docs/OPENSOURCE-COMPLIANCE.md`](https://github.com/zha-chicken/yanwai/blob/main/docs/OPENSOURCE-COMPLIANCE.md).

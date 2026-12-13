@@ -218,7 +218,7 @@ window.YANWAI_CONFIG = {
     },
   ],
 
-  /* ---------- 儿童手表群聊模拟 · 经真实 yanwai-v9-tiny 逐条验证的对话 ---------- */
+  /* ---------- 儿童手表群聊模拟 · 经真实 yanwai-v10-tiny 逐条验证的对话 ---------- */
   guardian: {
     groupName: "五年二班 · 足球小队",
     contextWindow: 3,
