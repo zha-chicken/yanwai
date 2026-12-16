@@ -32,7 +32,7 @@ def stage_static_space_v11(static_dir: Path):
 
 
 def publish_v11_collection(api: HfApi, owner: str, space_name: str) -> str:
-    title = "言外 Yanwai v11 — Commercial-Clean Chinese Pragmatics & Hostility Family"
+    title = "言外 Yanwai v11 — Apache-2.0 Chinese Pragmatics Family"
     desc = (
         "Yanwai v11 (fv=12 IDS Glyph + Phonetic + FiLM, 100% Apache-2.0, ZERO CC BY-NC data) 5-tier neural "
         "Chinese pragmatics & hostility family. Start with ⭐ yanwai-v11-lite."
