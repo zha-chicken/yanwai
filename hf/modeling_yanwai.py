@@ -47,6 +47,8 @@ FINAL_TO_ID = {s: i for i, s in enumerate(FINALS)}
 NUM_INITIALS = len(INITIALS)
 NUM_FINALS = len(FINALS)
 NUM_TONES = 6
+NUM_GLYPH_COMPS = 1024
+NUM_GLYPH_STRUCTS = 14
 
 MODE_EVENT_TOKEN = "[MODE_EVENT]"
 EMOJI_SPECS = [
@@ -211,9 +213,25 @@ class PhoneticSequenceEncoder(nn.Module):
         )
         self.pool_attn = nn.Sequential(nn.Linear(d_model, 128), nn.Tanh(), nn.Linear(128, 1))
 
-    def forward(self, pi, pf, pt, py_init_emb, py_final_emb, py_tone_emb, r_mask, hanzi_mask, full_mask):
-        py_r_mask = r_mask & hanzi_mask
+    def forward(
+        self,
+        pi,
+        pf,
+        pt,
+        py_init_emb,
+        py_final_emb,
+        py_tone_emb,
+        r_mask,
+        hanzi_mask,
+        full_mask,
+        gl_cat=None,
+        glyph_mask=None,
+    ):
+        active_hanzi = hanzi_mask if glyph_mask is None else (hanzi_mask | glyph_mask)
+        py_r_mask = r_mask & active_hanzi
         py_cat = torch.cat([py_init_emb(pi), py_final_emb(pf), py_tone_emb(pt)], dim=-1)
+        if gl_cat is not None:
+            py_cat = torch.cat([py_cat, gl_cat.to(py_cat.dtype)], dim=-1)
         m_f = py_r_mask.unsqueeze(-1).to(py_cat.dtype)
         x = self.in_proj(py_cat) * m_f
 
@@ -274,6 +292,7 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.has_dual_phonetic = self.feature_version >= 9
         self.has_multi_aspect_pool = self.feature_version >= 10
         self.has_ctx_film = self.feature_version >= 11
+        self.has_glyph = self.feature_version >= 12
 
         if self.has_phonetic:
             self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
@@ -287,9 +306,21 @@ class YanwaiForPragmatics(PreTrainedModel):
             )
             self.py_gate = nn.Parameter(torch.tensor(0.05))
 
+        if self.has_glyph:
+            self.register_buffer("vocab_glyph_c1", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_glyph_c2", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_glyph_c3", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_glyph_struct", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS, 48, padding_idx=0)
+            self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+            self.glyph_proj = nn.Sequential(
+                nn.LayerNorm(64), nn.Linear(64, 128), nn.GELU(), nn.Linear(128, h)
+            )
+            self.glyph_gate = nn.Parameter(torch.tensor(0.05))
+
         if self.has_dual_phonetic:
             self.py_seq_encoder = PhoneticSequenceEncoder(
-                d_in=144, d_model=256, n_heads=4, dropout=dropout,
+                d_in=208 if self.has_glyph else 144, d_model=256, n_heads=4, dropout=dropout,
                 extra_fuzzy=self.feature_version >= 10,
                 extra_fuzzy_v11=self.feature_version >= 11,
             )
@@ -387,6 +418,8 @@ class YanwaiForPragmatics(PreTrainedModel):
         types = token_type_ids
         mask = attention_mask
 
+        gl_cat = None
+        glyph_mask = None
         if self.has_phonetic:
             w_emb = self.bert.embeddings.word_embeddings(ids)
             pi = self.vocab_init_ids[ids]
@@ -396,7 +429,28 @@ class YanwaiForPragmatics(PreTrainedModel):
             has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
             py_cat = torch.cat([self.py_init_emb(pi), self.py_final_emb(pf), self.py_tone_emb(pt)], dim=-1)
             py_delta = self.py_proj(py_cat).to(w_emb.dtype) * (torch.tanh(self.py_gate).to(w_emb.dtype) * has_py)
-            out = self.bert(inputs_embeds=w_emb + py_delta, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
+            emb_in = w_emb + py_delta
+            if self.has_glyph:
+                gc1 = self.vocab_glyph_c1[ids]
+                gc2 = self.vocab_glyph_c2[ids]
+                gc3 = self.vocab_glyph_c3[ids]
+                gst = self.vocab_glyph_struct[ids]
+                glyph_mask = (gc1 > 0) | (gc2 > 0) | (gc3 > 0)
+                m1 = (gc1 > 0).unsqueeze(-1).to(w_emb.dtype)
+                m2 = (gc2 > 0).unsqueeze(-1).to(w_emb.dtype)
+                m3 = (gc3 > 0).unsqueeze(-1).to(w_emb.dtype)
+                cnt = (m1 + m2 + m3).clamp(min=1.0)
+                comp_mean = (
+                    self.glyph_comp_emb(gc1).to(w_emb.dtype) * m1
+                    + self.glyph_comp_emb(gc2).to(w_emb.dtype) * m2
+                    + self.glyph_comp_emb(gc3).to(w_emb.dtype) * m3
+                ) / cnt
+                gl_cat = torch.cat([comp_mean, self.glyph_struct_emb(gst).to(w_emb.dtype)], dim=-1)
+                gl_delta = self.glyph_proj(gl_cat).to(w_emb.dtype) * (
+                    torch.tanh(self.glyph_gate).to(w_emb.dtype) * glyph_mask.unsqueeze(-1).to(w_emb.dtype)
+                )
+                emb_in = emb_in + gl_delta
+            out = self.bert(inputs_embeds=emb_in, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
         else:
             out = self.bert(input_ids=ids, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
 
@@ -473,7 +527,8 @@ class YanwaiForPragmatics(PreTrainedModel):
 
         if self.has_dual_phonetic:
             py_pooled, has_py_reply = self.py_seq_encoder(
-                pi, pf, pt, self.py_init_emb, self.py_final_emb, self.py_tone_emb, r_mask, hanzi_mask, mask
+                pi, pf, pt, self.py_init_emb, self.py_final_emb, self.py_tone_emb, r_mask, hanzi_mask, mask,
+                gl_cat=gl_cat, glyph_mask=glyph_mask,
             )
             py_pooled = py_pooled.to(h.dtype)
             has_py_reply = has_py_reply.to(h.dtype)

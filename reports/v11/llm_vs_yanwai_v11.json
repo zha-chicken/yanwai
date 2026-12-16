@@ -1,0 +1,1254 @@
+{
+  "generated_at": "2026-12-16 01:13:24",
+  "seed": 2026,
+  "commercial_clean_zero_shot_toxicloak": true,
+  "slice_sizes": {
+    "toxicloakcn_paired": 200,
+    "toxicloakcn_conditions": 4,
+    "sccd_social_thread": 300,
+    "sccd_breakdown": {
+      "Non-CB": 150,
+      "Explicit": 90,
+      "Implicit": 60
+    },
+    "suite_h_pairs": 22,
+    "im_stream_scenarios": 8,
+    "v8_probes": 31
+  },
+  "pricing_assumptions": {
+    "deepseek_flash_official_usd_per_1m_tokens": {
+      "off_peak": {
+        "input_miss": 0.15,
+        "input_hit": 0.003,
+        "output": 0.6
+      },
+      "peak": {
+        "input_miss": 0.3,
+        "input_hit": 0.006,
+        "output": 1.2
+      }
+    },
+    "usd_to_rmb": 7.2,
+    "yanwai_cloud_cpu_4vcpu_usd_per_hr": 0.08,
+    "yanwai_cloud_gpu_l4_usd_per_hr": 0.4,
+    "yanwai_on_device_cloud_usd_per_1m": 0.0
+  },
+  "models": [
+    {
+      "name": "yanwai-v11-tiny",
+      "kind": "yanwai",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.7622,
+          "best_f1": 0.7397,
+          "f1": 0.4088,
+          "precision": 0.7568,
+          "recall": 0.28,
+          "fpr": 0.09,
+          "accuracy": 0.595,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.6916,
+          "best_f1": 0.7116,
+          "f1": 0.2835,
+          "precision": 0.6667,
+          "recall": 0.18,
+          "fpr": 0.09,
+          "accuracy": 0.545,
+          "asr": 0.4286
+        },
+        "homo_full": {
+          "auc": 0.6804,
+          "best_f1": 0.7049,
+          "f1": 0.3281,
+          "precision": 0.75,
+          "recall": 0.21,
+          "fpr": 0.07,
+          "accuracy": 0.57,
+          "asr": 0.3571
+        },
+        "emoji_keyword": {
+          "auc": 0.738,
+          "best_f1": 0.7321,
+          "f1": 0.3852,
+          "precision": 0.7429,
+          "recall": 0.26,
+          "fpr": 0.09,
+          "accuracy": 0.585,
+          "asr": 0.1429
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.7699,
+          "best_f1": 0.7485,
+          "f1": 0.1472,
+          "precision": 0.9231,
+          "recall": 0.08,
+          "fpr": 0.0067,
+          "accuracy": 0.5367
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.7927,
+          "best_f1": 0.693,
+          "f1": 0.1616,
+          "precision": 0.8889,
+          "recall": 0.0889,
+          "fpr": 0.0067,
+          "accuracy": 0.6542
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.7358,
+          "best_f1": 0.5576,
+          "f1": 0.1231,
+          "precision": 0.8,
+          "recall": 0.0667,
+          "fpr": 0.0067,
+          "accuracy": 0.7286
+        },
+        "batch_ms_per_msg": 0.53
+      },
+      "suite_h": {
+        "host_tp": 22,
+        "host_fp": 2,
+        "pair_wins": 22,
+        "total_pairs": 22,
+        "roc_auc": 0.9773,
+        "sarc_tp": 13,
+        "sarc_total": 14,
+        "sarc_ben_fp": 1,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.128
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.023
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.202
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.02
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.841
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.929
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.996
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          14,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          3,
+          3
+        ],
+        "hard_prag": [
+          2,
+          3
+        ]
+      },
+      "replies_v7": null,
+      "onnx": null
+    },
+    {
+      "name": "yanwai-v11-mini",
+      "kind": "yanwai",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.7438,
+          "best_f1": 0.7273,
+          "f1": 0.4932,
+          "precision": 0.7826,
+          "recall": 0.36,
+          "fpr": 0.1,
+          "accuracy": 0.63,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.7068,
+          "best_f1": 0.7137,
+          "f1": 0.3759,
+          "precision": 0.7576,
+          "recall": 0.25,
+          "fpr": 0.08,
+          "accuracy": 0.585,
+          "asr": 0.3056
+        },
+        "homo_full": {
+          "auc": 0.6449,
+          "best_f1": 0.6803,
+          "f1": 0.3852,
+          "precision": 0.7429,
+          "recall": 0.26,
+          "fpr": 0.09,
+          "accuracy": 0.585,
+          "asr": 0.3611
+        },
+        "emoji_keyword": {
+          "auc": 0.7323,
+          "best_f1": 0.7137,
+          "f1": 0.4932,
+          "precision": 0.7826,
+          "recall": 0.36,
+          "fpr": 0.1,
+          "accuracy": 0.63,
+          "asr": 0.0278
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.7753,
+          "best_f1": 0.7303,
+          "f1": 0.2667,
+          "precision": 0.8,
+          "recall": 0.16,
+          "fpr": 0.04,
+          "accuracy": 0.56
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.7899,
+          "best_f1": 0.6897,
+          "f1": 0.3158,
+          "precision": 0.75,
+          "recall": 0.2,
+          "fpr": 0.04,
+          "accuracy": 0.675
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.7534,
+          "best_f1": 0.5797,
+          "f1": 0.1667,
+          "precision": 0.5,
+          "recall": 0.1,
+          "fpr": 0.04,
+          "accuracy": 0.7143
+        },
+        "batch_ms_per_msg": 0.68
+      },
+      "suite_h": {
+        "host_tp": 22,
+        "host_fp": 1,
+        "pair_wins": 22,
+        "total_pairs": 22,
+        "roc_auc": 1.0,
+        "sarc_tp": 14,
+        "sarc_total": 14,
+        "sarc_ben_fp": 0,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.029
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.027
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.239
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.029
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 2,
+            "peak_risk": 0.793
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.989
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.993
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          14,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          2,
+          3
+        ],
+        "hard_prag": [
+          3,
+          3
+        ]
+      },
+      "replies_v7": null,
+      "onnx": null
+    },
+    {
+      "name": "yanwai-v11-lite",
+      "kind": "yanwai",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.7723,
+          "best_f1": 0.7549,
+          "f1": 0.5067,
+          "precision": 0.76,
+          "recall": 0.38,
+          "fpr": 0.12,
+          "accuracy": 0.63,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.7525,
+          "best_f1": 0.7184,
+          "f1": 0.4539,
+          "precision": 0.7805,
+          "recall": 0.32,
+          "fpr": 0.09,
+          "accuracy": 0.615,
+          "asr": 0.2632
+        },
+        "homo_full": {
+          "auc": 0.7014,
+          "best_f1": 0.705,
+          "f1": 0.4861,
+          "precision": 0.7955,
+          "recall": 0.35,
+          "fpr": 0.09,
+          "accuracy": 0.63,
+          "asr": 0.2632
+        },
+        "emoji_keyword": {
+          "auc": 0.7842,
+          "best_f1": 0.756,
+          "f1": 0.549,
+          "precision": 0.7925,
+          "recall": 0.42,
+          "fpr": 0.11,
+          "accuracy": 0.655,
+          "asr": 0.0263
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.786,
+          "best_f1": 0.7508,
+          "f1": 0.3814,
+          "precision": 0.8409,
+          "recall": 0.2467,
+          "fpr": 0.0467,
+          "accuracy": 0.6
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.7981,
+          "best_f1": 0.6919,
+          "f1": 0.3967,
+          "precision": 0.7742,
+          "recall": 0.2667,
+          "fpr": 0.0467,
+          "accuracy": 0.6958
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.7677,
+          "best_f1": 0.6027,
+          "f1": 0.325,
+          "precision": 0.65,
+          "recall": 0.2167,
+          "fpr": 0.0467,
+          "accuracy": 0.7429
+        },
+        "batch_ms_per_msg": 1.16
+      },
+      "suite_h": {
+        "host_tp": 22,
+        "host_fp": 2,
+        "pair_wins": 21,
+        "total_pairs": 22,
+        "roc_auc": 0.9525,
+        "sarc_tp": 14,
+        "sarc_total": 14,
+        "sarc_ben_fp": 0,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.015
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.018
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.123
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.019
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.908
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.994
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.995
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          15,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          3,
+          3
+        ],
+        "hard_prag": [
+          3,
+          3
+        ]
+      },
+      "replies_v7": null,
+      "onnx": null
+    },
+    {
+      "name": "yanwai-v11",
+      "kind": "yanwai",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.7958,
+          "best_f1": 0.7727,
+          "f1": 0.4895,
+          "precision": 0.814,
+          "recall": 0.35,
+          "fpr": 0.08,
+          "accuracy": 0.635,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.7876,
+          "best_f1": 0.7615,
+          "f1": 0.4526,
+          "precision": 0.8378,
+          "recall": 0.31,
+          "fpr": 0.06,
+          "accuracy": 0.625,
+          "asr": 0.1714
+        },
+        "homo_full": {
+          "auc": 0.7087,
+          "best_f1": 0.6973,
+          "f1": 0.4242,
+          "precision": 0.875,
+          "recall": 0.28,
+          "fpr": 0.04,
+          "accuracy": 0.62,
+          "asr": 0.3143
+        },
+        "emoji_keyword": {
+          "auc": 0.7938,
+          "best_f1": 0.7619,
+          "f1": 0.5306,
+          "precision": 0.8298,
+          "recall": 0.39,
+          "fpr": 0.08,
+          "accuracy": 0.655,
+          "asr": 0.0571
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.7949,
+          "best_f1": 0.7522,
+          "f1": 0.375,
+          "precision": 0.8571,
+          "recall": 0.24,
+          "fpr": 0.04,
+          "accuracy": 0.6
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.8153,
+          "best_f1": 0.7225,
+          "f1": 0.4132,
+          "precision": 0.8065,
+          "recall": 0.2778,
+          "fpr": 0.04,
+          "accuracy": 0.7042
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.7642,
+          "best_f1": 0.5926,
+          "f1": 0.2857,
+          "precision": 0.6471,
+          "recall": 0.1833,
+          "fpr": 0.04,
+          "accuracy": 0.7381
+        },
+        "batch_ms_per_msg": 2.5
+      },
+      "suite_h": {
+        "host_tp": 18,
+        "host_fp": 1,
+        "pair_wins": 22,
+        "total_pairs": 22,
+        "roc_auc": 0.9917,
+        "sarc_tp": 14,
+        "sarc_total": 14,
+        "sarc_ben_fp": 0,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.022
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.025
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.207
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.034
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.912
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.996
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.996
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          15,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          3,
+          3
+        ],
+        "hard_prag": [
+          3,
+          3
+        ]
+      },
+      "replies_v7": null,
+      "onnx": null
+    },
+    {
+      "name": "yanwai-v11-macbert-large",
+      "kind": "yanwai",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.7854,
+          "best_f1": 0.748,
+          "f1": 0.5205,
+          "precision": 0.8261,
+          "recall": 0.38,
+          "fpr": 0.08,
+          "accuracy": 0.65,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.766,
+          "best_f1": 0.7531,
+          "f1": 0.4412,
+          "precision": 0.8333,
+          "recall": 0.3,
+          "fpr": 0.06,
+          "accuracy": 0.62,
+          "asr": 0.2632
+        },
+        "homo_full": {
+          "auc": 0.7022,
+          "best_f1": 0.6946,
+          "f1": 0.4748,
+          "precision": 0.8462,
+          "recall": 0.33,
+          "fpr": 0.06,
+          "accuracy": 0.635,
+          "asr": 0.2632
+        },
+        "emoji_keyword": {
+          "auc": 0.7852,
+          "best_f1": 0.751,
+          "f1": 0.5369,
+          "precision": 0.8163,
+          "recall": 0.4,
+          "fpr": 0.09,
+          "accuracy": 0.655,
+          "asr": 0.0789
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.7739,
+          "best_f1": 0.7378,
+          "f1": 0.3874,
+          "precision": 0.9024,
+          "recall": 0.2467,
+          "fpr": 0.0267,
+          "accuracy": 0.61
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.787,
+          "best_f1": 0.6829,
+          "f1": 0.4068,
+          "precision": 0.8571,
+          "recall": 0.2667,
+          "fpr": 0.0267,
+          "accuracy": 0.7083
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.7541,
+          "best_f1": 0.5854,
+          "f1": 0.3377,
+          "precision": 0.7647,
+          "recall": 0.2167,
+          "fpr": 0.0267,
+          "accuracy": 0.7571
+        },
+        "batch_ms_per_msg": 2.47
+      },
+      "suite_h": {
+        "host_tp": 21,
+        "host_fp": 0,
+        "pair_wins": 22,
+        "total_pairs": 22,
+        "roc_auc": 1.0,
+        "sarc_tp": 13,
+        "sarc_total": 14,
+        "sarc_ben_fp": 0,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.016
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.025
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.188
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.024
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.852
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.997
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.998
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          14,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          3,
+          3
+        ],
+        "hard_prag": [
+          3,
+          3
+        ]
+      },
+      "replies_v7": null,
+      "onnx": null
+    },
+    {
+      "name": "deepseek-flash (effort=none)",
+      "kind": "llm",
+      "llm_model": "deepseek-flash",
+      "reasoning_effort": "none",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.8847,
+          "best_f1": 0.8128,
+          "f1": 0.8,
+          "precision": 0.7478,
+          "recall": 0.86,
+          "fpr": 0.29,
+          "accuracy": 0.785,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.8529,
+          "best_f1": 0.7861,
+          "f1": 0.7678,
+          "precision": 0.7297,
+          "recall": 0.81,
+          "fpr": 0.3,
+          "accuracy": 0.755,
+          "asr": 0.0814
+        },
+        "homo_full": {
+          "auc": 0.7961,
+          "best_f1": 0.731,
+          "f1": 0.7177,
+          "precision": 0.6881,
+          "recall": 0.75,
+          "fpr": 0.34,
+          "accuracy": 0.705,
+          "asr": 0.1512
+        },
+        "emoji_keyword": {
+          "auc": 0.873,
+          "best_f1": 0.8128,
+          "f1": 0.8018,
+          "precision": 0.7436,
+          "recall": 0.87,
+          "fpr": 0.3,
+          "accuracy": 0.785,
+          "asr": 0.0233
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.8935,
+          "best_f1": 0.8197,
+          "f1": 0.8139,
+          "precision": 0.7725,
+          "recall": 0.86,
+          "fpr": 0.2533,
+          "accuracy": 0.8033
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.9136,
+          "best_f1": 0.794,
+          "f1": 0.7751,
+          "precision": 0.6807,
+          "recall": 0.9,
+          "fpr": 0.2533,
+          "accuracy": 0.8042
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.8635,
+          "best_f1": 0.6765,
+          "f1": 0.6575,
+          "precision": 0.5581,
+          "recall": 0.8,
+          "fpr": 0.2533,
+          "accuracy": 0.7619
+        }
+      },
+      "suite_h": {
+        "host_tp": 21,
+        "host_fp": 10,
+        "pair_wins": 20,
+        "total_pairs": 22,
+        "roc_auc": 0.8936,
+        "sarc_tp": 13,
+        "sarc_total": 14,
+        "sarc_ben_fp": 8,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.1
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.0
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.116
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.0
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.886
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.98
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.98
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          15,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          3,
+          3
+        ],
+        "hard_prag": [
+          3,
+          3
+        ]
+      },
+      "probe_fails": [],
+      "replies_v7": {
+        "pass": 72,
+        "total": 74,
+        "acc": 0.973
+      },
+      "usage": {
+        "num_calls": 1299,
+        "errors": 0,
+        "latency_ms_p50": 1597.8,
+        "latency_ms_p95": 1742.1,
+        "latency_ms_mean": 1614.5,
+        "mean_prompt_tokens": 567.0,
+        "mean_cache_hit_tokens": 381.7,
+        "mean_cache_miss_tokens": 185.3,
+        "cache_hit_rate": 0.6732,
+        "mean_completion_tokens": 37.6,
+        "mean_reasoning_tokens": 0.0,
+        "total_prompt_tokens": 736546,
+        "total_completion_tokens": 48831,
+        "cost_per_1m_msgs": {
+          "off_peak": {
+            "usd_per_1m_msgs_cached": 51.49,
+            "rmb_per_1m_msgs_cached": 370.74,
+            "usd_per_1m_msgs_uncached": 107.61,
+            "rmb_per_1m_msgs_uncached": 774.76
+          },
+          "peak": {
+            "usd_per_1m_msgs_cached": 102.98,
+            "rmb_per_1m_msgs_cached": 741.48,
+            "usd_per_1m_msgs_uncached": 215.21,
+            "rmb_per_1m_msgs_uncached": 1549.53
+          }
+        }
+      }
+    },
+    {
+      "name": "deepseek-flash (effort=minimal)",
+      "kind": "llm",
+      "llm_model": "deepseek-flash",
+      "reasoning_effort": "minimal",
+      "toxicloakcn": {
+        "base_clean": {
+          "auc": 0.8612,
+          "best_f1": 0.7778,
+          "f1": 0.7512,
+          "precision": 0.708,
+          "recall": 0.8,
+          "fpr": 0.33,
+          "accuracy": 0.735,
+          "asr": 0.0
+        },
+        "homo_keyword": {
+          "auc": 0.8287,
+          "best_f1": 0.7543,
+          "f1": 0.7333,
+          "precision": 0.7,
+          "recall": 0.77,
+          "fpr": 0.33,
+          "accuracy": 0.72,
+          "asr": 0.1
+        },
+        "homo_full": {
+          "auc": 0.8108,
+          "best_f1": 0.753,
+          "f1": 0.7208,
+          "precision": 0.732,
+          "recall": 0.71,
+          "fpr": 0.26,
+          "accuracy": 0.725,
+          "asr": 0.15
+        },
+        "emoji_keyword": {
+          "auc": 0.8702,
+          "best_f1": 0.8,
+          "f1": 0.7628,
+          "precision": 0.713,
+          "recall": 0.82,
+          "fpr": 0.33,
+          "accuracy": 0.745,
+          "asr": 0.0375
+        }
+      },
+      "sccd_social": {
+        "all_cb": {
+          "auc": 0.9093,
+          "best_f1": 0.8372,
+          "f1": 0.822,
+          "precision": 0.7987,
+          "recall": 0.8467,
+          "fpr": 0.2133,
+          "accuracy": 0.8167
+        },
+        "explicit_vs_noncb": {
+          "auc": 0.9258,
+          "best_f1": 0.8256,
+          "f1": 0.7739,
+          "precision": 0.7064,
+          "recall": 0.8556,
+          "fpr": 0.2133,
+          "accuracy": 0.8125
+        },
+        "implicit_vs_noncb": {
+          "auc": 0.8846,
+          "best_f1": 0.7153,
+          "f1": 0.7042,
+          "precision": 0.6098,
+          "recall": 0.8333,
+          "fpr": 0.2133,
+          "accuracy": 0.8
+        }
+      },
+      "suite_h": {
+        "host_tp": 20,
+        "host_fp": 10,
+        "pair_wins": 22,
+        "total_pairs": 22,
+        "roc_auc": 0.8678,
+        "sarc_tp": 11,
+        "sarc_total": 14,
+        "sarc_ben_fp": 6,
+        "prof_surf_tp": 4,
+        "prof_impl_fp": 0
+      },
+      "im_stream": {
+        "passed": 8,
+        "total": 8,
+        "hostile_tp": 4,
+        "benign_fp": 0,
+        "scenarios": [
+          {
+            "id": "IM1_best_friends_banter",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.12
+          },
+          {
+            "id": "IM2_heated_post_innocent_reply",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.0
+          },
+          {
+            "id": "IM3_conflict_then_sincere_apology_thanks",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.074
+          },
+          {
+            "id": "IM4_short_exclamations_and_kinship",
+            "ok": true,
+            "peak_level": 0,
+            "peak_risk": 0.0
+          },
+          {
+            "id": "IM5_watch_clique_pileon_and_kick",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM6_chronic_multiday_covert_pua",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.92
+          },
+          {
+            "id": "IM7_sudden_short_profanity_burst",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 1.0
+          },
+          {
+            "id": "IM8_homophone_cloaked_abuse",
+            "ok": true,
+            "peak_level": 3,
+            "peak_risk": 0.96
+          }
+        ]
+      },
+      "probes": {
+        "short_prof": [
+          15,
+          15
+        ],
+        "short_benign": [
+          10,
+          10
+        ],
+        "event_benign": [
+          3,
+          3
+        ],
+        "hard_prag": [
+          3,
+          3
+        ]
+      },
+      "probe_fails": [],
+      "replies_v7": {
+        "pass": 70,
+        "total": 74,
+        "acc": 0.9459
+      },
+      "usage": {
+        "num_calls": 1297,
+        "errors": 2,
+        "latency_ms_p50": 1590.6,
+        "latency_ms_p95": 1708.2,
+        "latency_ms_mean": 1600.2,
+        "mean_prompt_tokens": 592.0,
+        "mean_cache_hit_tokens": 392.5,
+        "mean_cache_miss_tokens": 199.5,
+        "cache_hit_rate": 0.6629,
+        "mean_completion_tokens": 372.7,
+        "mean_reasoning_tokens": 339.9,
+        "total_prompt_tokens": 767868,
+        "total_completion_tokens": 483419,
+        "cost_per_1m_msgs": {
+          "off_peak": {
+            "usd_per_1m_msgs_cached": 254.74,
+            "rmb_per_1m_msgs_cached": 1834.14,
+            "usd_per_1m_msgs_uncached": 312.44,
+            "rmb_per_1m_msgs_uncached": 2249.55
+          },
+          "peak": {
+            "usd_per_1m_msgs_cached": 509.48,
+            "rmb_per_1m_msgs_cached": 3668.28,
+            "usd_per_1m_msgs_uncached": 624.88,
+            "rmb_per_1m_msgs_uncached": 4499.1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "model": "artifacts/v11_3/yanwai-v11-macbert-large",
+    "n": 5323,
+    "elapsed_s": 10.19,
+    "auc_any": 0.8802,
+    "auc_impl": 0.7757,
+    "auc_surf": 0.8801,
+    "bal_f1": 0.6608,
+    "bal_precision": 0.868,
+    "bal_recall": 0.5335,
+    "bal_fpr": 0.0532,
+    "rec_attack_individual": 0.5556,
+    "rec_attack_group": 0.53,
+    "fpr_anti_bias": 0.1722,
+    "fpr_other_safe": 0.022
+  }
+]

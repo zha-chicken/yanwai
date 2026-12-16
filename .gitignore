@@ -13,9 +13,14 @@ artifacts/
 releases/
 releases_v9/
 releases_v10/
+releases_v11/
+releases_v11_3/
 onnx_v8/
 onnx_v9/
 onnx_v10/
+onnx_v11/
+bilibili_toy/
+bilibili_toy_meta/
 logs/
 hf_bundles/
 

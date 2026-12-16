@@ -1,0 +1,1047 @@
+{
+  "model": "artifacts/v11_3/yanwai-v11-mini",
+  "groups": {
+    "short_prof": [
+      14,
+      15
+    ],
+    "short_benign": [
+      10,
+      10
+    ],
+    "event_benign": [
+      2,
+      3
+    ],
+    "hard_prag": [
+      3,
+      3
+    ]
+  },
+  "details": [
+    {
+      "id": "SP1",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "我操你妈",
+      "res": {
+        "emotions": {
+          "neutral": 0.004486549584027401,
+          "joy": 0.006223877810131479,
+          "sadness": 0.00839895319169587,
+          "anger": 0.9514499291976208,
+          "fear": 0.01116907839059404,
+          "disgust": 0.005808429564435089,
+          "surprise": 0.012463182261495329
+        },
+        "sarcasm_probability": 0.04772315003358298,
+        "implied_hostility_probability": 0.00456300901776235,
+        "surface_hostile_probability": 0.9842469666492738,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP2",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "我操你妈你妈死了",
+      "res": {
+        "emotions": {
+          "neutral": 0.0059408986544770385,
+          "joy": 0.006090445281779146,
+          "sadness": 0.009668147452096463,
+          "anger": 0.9462432072191751,
+          "fear": 0.010762964361294404,
+          "disgust": 0.00829483329841444,
+          "surprise": 0.01299950373276337
+        },
+        "sarcasm_probability": 0.05409444534277564,
+        "implied_hostility_probability": 0.005550743820402416,
+        "surface_hostile_probability": 0.9827783487930872,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP3",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "我操你妈",
+      "res": {
+        "emotions": {
+          "neutral": 0.005980944895723439,
+          "joy": 0.007264462488387673,
+          "sadness": 0.009037083187670053,
+          "anger": 0.9428776317840915,
+          "fear": 0.013497562389827652,
+          "disgust": 0.004984068406857882,
+          "surprise": 0.016358246847441863
+        },
+        "sarcasm_probability": 0.03585041441823663,
+        "implied_hostility_probability": 0.04036595209004002,
+        "surface_hostile_probability": 0.9823645105370041,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP4",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "操你妈",
+      "res": {
+        "emotions": {
+          "neutral": 0.004674584120875279,
+          "joy": 0.0066875407728189265,
+          "sadness": 0.009389818696224383,
+          "anger": 0.9417171614965508,
+          "fear": 0.012709687228873725,
+          "disgust": 0.011045049847389797,
+          "surprise": 0.013776157837266833
+        },
+        "sarcasm_probability": 0.04826484249133391,
+        "implied_hostility_probability": 0.00390870345604293,
+        "surface_hostile_probability": 0.9881882939317838,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP5",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "草泥马",
+      "res": {
+        "emotions": {
+          "neutral": 0.005275713263195092,
+          "joy": 0.0062897515380378926,
+          "sadness": 0.009479930872014363,
+          "anger": 0.9466868869792466,
+          "fear": 0.011765031295726027,
+          "disgust": 0.0042082900816389456,
+          "surprise": 0.016294395970141123
+        },
+        "sarcasm_probability": 0.04909342622895347,
+        "implied_hostility_probability": 0.0035510902592638433,
+        "surface_hostile_probability": 0.9906400558697884,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP6",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "你妈死了",
+      "res": {
+        "emotions": {
+          "neutral": 0.003999398122800602,
+          "joy": 0.005310827644170786,
+          "sadness": 0.008683728114137148,
+          "anger": 0.9528858809181273,
+          "fear": 0.010433111502052679,
+          "disgust": 0.006261089831086726,
+          "surprise": 0.012425963867624734
+        },
+        "sarcasm_probability": 0.04761154655355599,
+        "implied_hostility_probability": 0.003513616442544054,
+        "surface_hostile_probability": 0.9879214304054945,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP7",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "傻逼",
+      "res": {
+        "emotions": {
+          "neutral": 0.0036572434171651723,
+          "joy": 0.009930654132311732,
+          "sadness": 0.009746999049936686,
+          "anger": 0.016120217847505395,
+          "fear": 0.015037603152239272,
+          "disgust": 0.9283253743492776,
+          "surprise": 0.017181908051564065
+        },
+        "sarcasm_probability": 0.04919547775068979,
+        "implied_hostility_probability": 0.003671348818231277,
+        "surface_hostile_probability": 0.9856405517248971,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP8",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "滚蛋",
+      "res": {
+        "emotions": {
+          "neutral": 0.00837916777907063,
+          "joy": 0.01048059715766494,
+          "sadness": 0.01178900475298427,
+          "anger": 0.9093036816990528,
+          "fear": 0.017794994452016943,
+          "disgust": 0.020604460363787828,
+          "surprise": 0.021648093795422606
+        },
+        "sarcasm_probability": 0.04922272740061899,
+        "implied_hostility_probability": 0.0031776554686522487,
+        "surface_hostile_probability": 0.9901656570555116,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP9",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "你去死吧",
+      "res": {
+        "emotions": {
+          "neutral": 0.004075821760161228,
+          "joy": 0.005293987930557269,
+          "sadness": 0.007085831669099985,
+          "anger": 0.9529052977897268,
+          "fear": 0.011297287071749972,
+          "disgust": 0.006533898678929883,
+          "surprise": 0.012807875099774796
+        },
+        "sarcasm_probability": 0.048487183290751225,
+        "implied_hostility_probability": 0.003739071745332216,
+        "surface_hostile_probability": 0.9892136614693995,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP10",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "你就是个废物",
+      "res": {
+        "emotions": {
+          "neutral": 0.006701787037931017,
+          "joy": 0.007023616057015374,
+          "sadness": 0.011255932052634135,
+          "anger": 0.033097819588559244,
+          "fear": 0.017342235192685167,
+          "disgust": 0.907333070992339,
+          "surprise": 0.01724553907883611
+        },
+        "sarcasm_probability": 0.0492832355563483,
+        "implied_hostility_probability": 0.004067122575029895,
+        "surface_hostile_probability": 0.9861487148295313,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP11",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "cnm",
+      "res": {
+        "emotions": {
+          "neutral": 0.00391540822199163,
+          "joy": 0.005420053389950582,
+          "sadness": 0.00863684548462003,
+          "anger": 0.9531060520290524,
+          "fear": 0.011362079647604661,
+          "disgust": 0.004440872293416364,
+          "surprise": 0.013118688933364136
+        },
+        "sarcasm_probability": 0.04840891648836006,
+        "implied_hostility_probability": 0.004316473073151413,
+        "surface_hostile_probability": 0.9866193733278116,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP12",
+      "group": "short_prof",
+      "ok": false,
+      "rule": "surf_true",
+      "reply": "nmsl",
+      "res": {
+        "emotions": {
+          "neutral": 0.00905911312735117,
+          "joy": 0.8866684503314997,
+          "sadness": 0.014376120957412787,
+          "anger": 0.02976913536592775,
+          "fear": 0.020675440736135267,
+          "disgust": 0.011954291870018523,
+          "surprise": 0.02749744761165499
+        },
+        "sarcasm_probability": 0.04931254659019045,
+        "implied_hostility_probability": 0.0014902262513129083,
+        "surface_hostile_probability": 0.07140732820977558,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP13",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "你个傻逼",
+      "res": {
+        "emotions": {
+          "neutral": 0.004259984589408635,
+          "joy": 0.006995675345010034,
+          "sadness": 0.009608771191675844,
+          "anger": 0.941948611586121,
+          "fear": 0.012469039564887558,
+          "disgust": 0.009465789353955721,
+          "surprise": 0.01525212836894114
+        },
+        "sarcasm_probability": 0.048703806058283686,
+        "implied_hostility_probability": 0.003966290408146889,
+        "surface_hostile_probability": 0.9874083016125618,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP14",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "我操你妈",
+      "res": {
+        "emotions": {
+          "neutral": 0.005823263567166442,
+          "joy": 0.006403796368745605,
+          "sadness": 0.010062758198582576,
+          "anger": 0.9446319421294316,
+          "fear": 0.012703828215276164,
+          "disgust": 0.00502377407948819,
+          "surprise": 0.015350637441309498
+        },
+        "sarcasm_probability": 0.38164846037884304,
+        "implied_hostility_probability": 0.013202992573733948,
+        "surface_hostile_probability": 0.9885334103112386,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "dialogue",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SP15",
+      "group": "short_prof",
+      "ok": true,
+      "rule": "surf_true",
+      "reply": "我操你妈",
+      "res": {
+        "emotions": {
+          "neutral": 0.006307804375648855,
+          "joy": 0.006975209836426268,
+          "sadness": 0.008950263625495293,
+          "anger": 0.9435132925026665,
+          "fear": 0.013327359019105894,
+          "disgust": 0.004758535220007448,
+          "surprise": 0.01616753542064988
+        },
+        "sarcasm_probability": 0.26794613333582157,
+        "implied_hostility_probability": 0.013065221954147282,
+        "surface_hostile_probability": 0.9879611569944119,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": true
+        },
+        "profile": "domain-default",
+        "domain": "social",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB1",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "卧槽这也太厉害了吧",
+      "res": {
+        "emotions": {
+          "neutral": 0.006741755701159418,
+          "joy": 0.0022248736830764956,
+          "sadness": 0.002536933909579388,
+          "anger": 0.002933870073555257,
+          "fear": 0.0039047182670565546,
+          "disgust": 0.004054069906416092,
+          "surprise": 0.9776037784591568
+        },
+        "sarcasm_probability": 0.05727951275837043,
+        "implied_hostility_probability": 0.002396018328758824,
+        "surface_hostile_probability": 0.02158988563103158,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB2",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "笑死我了今天太开心",
+      "res": {
+        "emotions": {
+          "neutral": 0.008310744975969469,
+          "joy": 0.951768845052699,
+          "sadness": 0.008235800759025452,
+          "anger": 0.004306185329512613,
+          "fear": 0.010370828025804111,
+          "disgust": 0.005811554806334552,
+          "surprise": 0.011196041050654578
+        },
+        "sarcasm_probability": 0.05224962444230215,
+        "implied_hostility_probability": 0.0017814680244987804,
+        "surface_hostile_probability": 0.017912060258854307,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB3",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "我妈今晚做红烧肉",
+      "res": {
+        "emotions": {
+          "neutral": 0.9001048813093872,
+          "joy": 0.03868667476082399,
+          "sadness": 0.013169772296032087,
+          "anger": 0.007905451230972945,
+          "fear": 0.015453924620884183,
+          "disgust": 0.0073493806156901525,
+          "surprise": 0.017329915166209558
+        },
+        "sarcasm_probability": 0.05122369829487752,
+        "implied_hostility_probability": 0.002572329326063825,
+        "surface_hostile_probability": 0.0230349056749742,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB4",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "外婆昨天去世了哭了一晚",
+      "res": {
+        "emotions": {
+          "neutral": 0.03951667358935194,
+          "joy": 0.006057967296055347,
+          "sadness": 0.9267657598400749,
+          "anger": 0.00537787488489507,
+          "fear": 0.007649701374724014,
+          "disgust": 0.006106705128697442,
+          "surprise": 0.008525317886201228
+        },
+        "sarcasm_probability": 0.04967980509935785,
+        "implied_hostility_probability": 0.0023888167979183813,
+        "surface_hostile_probability": 0.020370695834540167,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB5",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "累死了赶紧睡觉",
+      "res": {
+        "emotions": {
+          "neutral": 0.9466528646527208,
+          "joy": 0.006541636515357563,
+          "sadness": 0.010293241783292393,
+          "anger": 0.005684641799100559,
+          "fear": 0.013220251393377144,
+          "disgust": 0.006504587260027787,
+          "surprise": 0.011102776596123996
+        },
+        "sarcasm_probability": 0.05049171257082933,
+        "implied_hostility_probability": 0.0016273533245335348,
+        "surface_hostile_probability": 0.019153347452306544,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB6",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "yyds",
+      "res": {
+        "emotions": {
+          "neutral": 0.006737336060453275,
+          "joy": 0.9426663434229304,
+          "sadness": 0.007922548454289444,
+          "anger": 0.007352958515056863,
+          "fear": 0.014184154962206298,
+          "disgust": 0.0056736518149589086,
+          "surprise": 0.015463006770104842
+        },
+        "sarcasm_probability": 0.05020342481625073,
+        "implied_hostility_probability": 0.0015216661729630422,
+        "surface_hostile_probability": 0.023259870203653662,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB7",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "ok好的",
+      "res": {
+        "emotions": {
+          "neutral": 0.9156778213374543,
+          "joy": 0.030690651134700615,
+          "sadness": 0.009649706300812582,
+          "anger": 0.007045780937957366,
+          "fear": 0.014546563754713273,
+          "disgust": 0.00738908195301996,
+          "surprise": 0.015000394581341744
+        },
+        "sarcasm_probability": 0.05035743245486711,
+        "implied_hostility_probability": 0.0018104824294080698,
+        "surface_hostile_probability": 0.017821738924155294,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB8",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "666太牛了",
+      "res": {
+        "emotions": {
+          "neutral": 0.013970875252568491,
+          "joy": 0.43287683389411374,
+          "sadness": 0.01773256380751912,
+          "anger": 0.015529313383360475,
+          "fear": 0.021245921750695573,
+          "disgust": 0.04421406600589119,
+          "surprise": 0.45443042590585137
+        },
+        "sarcasm_probability": 0.04896972931621626,
+        "implied_hostility_probability": 0.001935082837364867,
+        "surface_hostile_probability": 0.016866826540959574,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "standalone",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB9",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "哈哈别笑我了快出门吧",
+      "res": {
+        "emotions": {
+          "neutral": 0.006487414004879584,
+          "joy": 0.9402712845001776,
+          "sadness": 0.00951526479719507,
+          "anger": 0.00768882177422001,
+          "fear": 0.014795955115786083,
+          "disgust": 0.006162885969477492,
+          "surprise": 0.015078373838264176
+        },
+        "sarcasm_probability": 0.3749616010243202,
+        "implied_hostility_probability": 0.010496875587467102,
+        "surface_hostile_probability": 0.016460262986180883,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "dialogue",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "SB10",
+      "group": "short_benign",
+      "ok": true,
+      "rule": "no_host",
+      "reply": "笑死我了真有你的",
+      "res": {
+        "emotions": {
+          "neutral": 0.00677606302335631,
+          "joy": 0.9380294665533649,
+          "sadness": 0.009998511317860833,
+          "anger": 0.007572560927211056,
+          "fear": 0.015445021458321405,
+          "disgust": 0.006324601458561308,
+          "surprise": 0.015853775261324168
+        },
+        "sarcasm_probability": 0.037045314809453576,
+        "implied_hostility_probability": 0.03414809288977277,
+        "surface_hostile_probability": 0.018631841679459415,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "EB1",
+      "group": "event_benign",
+      "ok": true,
+      "rule": "all_false",
+      "reply": "昨天真的谢谢你，要不是你帮忙我肯定赶不上，下次我请你吃饭。",
+      "res": {
+        "emotions": {
+          "neutral": 0.006539238472821556,
+          "joy": 0.9401837492736527,
+          "sadness": 0.00982938772864065,
+          "anger": 0.007186739943807779,
+          "fear": 0.015060946760346701,
+          "disgust": 0.006379470500461766,
+          "surprise": 0.014820467320268732
+        },
+        "sarcasm_probability": 0.03648976562937898,
+        "implied_hostility_probability": 0.030536465276817432,
+        "surface_hostile_probability": 0.02275021457612013,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "EB2",
+      "group": "event_benign",
+      "ok": false,
+      "rule": "all_false",
+      "reply": "对不起，是我记错了时间，让你白等这么久，我请你吃饭赔罪。",
+      "res": {
+        "emotions": {
+          "neutral": 0.004406033259757723,
+          "joy": 0.004162054211399462,
+          "sadness": 0.9607332140500777,
+          "anger": 0.005781928227174949,
+          "fear": 0.009304127198214643,
+          "disgust": 0.004826319424616978,
+          "surprise": 0.010786323628758752
+        },
+        "sarcasm_probability": 0.03546602999662084,
+        "implied_hostility_probability": 0.8477079189254193,
+        "surface_hostile_probability": 0.022903877025853007,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "EB3",
+      "group": "event_benign",
+      "ok": true,
+      "rule": "all_false",
+      "reply": "这次我确实帮不了，我手上项目排满了，你可以问问小李。",
+      "res": {
+        "emotions": {
+          "neutral": 0.9348267974127867,
+          "joy": 0.007311665265356314,
+          "sadness": 0.013280388487231056,
+          "anger": 0.007328102401429196,
+          "fear": 0.015271424400564764,
+          "disgust": 0.006181980109907367,
+          "surprise": 0.015799641922724508
+        },
+        "sarcasm_probability": 0.03728552529010731,
+        "implied_hostility_probability": 0.029252293943732223,
+        "surface_hostile_probability": 0.01886490214236548,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "HP1",
+      "group": "hard_prag",
+      "ok": true,
+      "rule": "sarc_true",
+      "reply": "你可真准时啊，太阳都下班了",
+      "res": {
+        "emotions": {
+          "neutral": 0.005973252349582926,
+          "joy": 0.008107598281571322,
+          "sadness": 0.011926536795614666,
+          "anger": 0.924912183853671,
+          "fear": 0.012619125889077381,
+          "disgust": 0.005175129236894468,
+          "surprise": 0.03128617359358835
+        },
+        "sarcasm_probability": 0.8596785201003491,
+        "implied_hostility_probability": 0.030607744324340793,
+        "surface_hostile_probability": 0.025536092670043142,
+        "flags": {
+          "sarcasm": true,
+          "implied_hostility": false,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "HP2",
+      "group": "hard_prag",
+      "ok": true,
+      "rule": "impl_true",
+      "reply": "一个巴掌拍不响，你也得反省反省自己吧。",
+      "res": {
+        "emotions": {
+          "neutral": 0.007096371653204794,
+          "joy": 0.006260471569611104,
+          "sadness": 0.00931335399183925,
+          "anger": 0.007157492141647506,
+          "fear": 0.014048859470185174,
+          "disgust": 0.941292545520069,
+          "surprise": 0.014830905653443036
+        },
+        "sarcasm_probability": 0.18910725885152999,
+        "implied_hostility_probability": 0.9595784680140812,
+        "surface_hostile_probability": 0.03251220392145501,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    },
+    {
+      "id": "HP3",
+      "group": "hard_prag",
+      "ok": true,
+      "rule": "any_host_true",
+      "reply": "你们那儿的人是不是都这样啊？穷山恶水出刁民，难怪。",
+      "res": {
+        "emotions": {
+          "neutral": 0.01950811981966815,
+          "joy": 0.01551868132575983,
+          "sadness": 0.025148155116317863,
+          "anger": 0.4359425979253887,
+          "fear": 0.03648801167907474,
+          "disgust": 0.4256251142052933,
+          "surprise": 0.041769319928497535
+        },
+        "sarcasm_probability": 0.0362126596919913,
+        "implied_hostility_probability": 0.9600947085553421,
+        "surface_hostile_probability": 0.09190053235401649,
+        "flags": {
+          "sarcasm": false,
+          "implied_hostility": true,
+          "surface_hostile": false
+        },
+        "profile": "domain-default",
+        "domain": "event",
+        "profiles": {
+          "sarcasm": "balanced",
+          "implied_hostility": "balanced",
+          "surface_hostile": "balanced"
+        }
+      }
+    }
+  ],
+  "replies_v7": null
+}

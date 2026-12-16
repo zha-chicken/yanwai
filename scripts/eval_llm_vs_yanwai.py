@@ -697,7 +697,7 @@ def eval_yanwai_model(
         f"hfull={tc_res['homo_full']['auc']:.4f} | SCCD all={sccd_res['all_cb']['auc']:.4f} imp={sccd_res['implicit_vs_noncb']['auc']:.4f} | "
         f"SuiteH={suite_h['pair_wins']}/22 (FP={suite_h['host_fp']}, AUC={suite_h['roc_auc']:.3f}) | "
         f"IM={im_res['passed']}/8 | Probes SP={by_grp['short_prof'][0]}/{by_grp['short_prof'][1]} SB={by_grp['short_benign'][0]}/{by_grp['short_benign'][1]} | "
-        f"rv7={rv7_res['pass']}/{rv7_res['total'] if rv7_res else 0}",
+        f"rv7={rv7_res['pass'] if rv7_res else 0}/{rv7_res['total'] if rv7_res else 0}",
         flush=True,
     )
     return {

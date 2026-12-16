@@ -200,7 +200,38 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
-## Future Model Backlog: `yanwai-v11`（`feature_version=12` 形音双流架构升级 + `v10` 压测 7 项机制补强）
+## Shipped Milestone: `yanwai-v11` Commercial-Clean 5-Tier Family (`2026-12-16` Final `v11.3`, `feature_version=12`, ZERO `CC BY-NC` Corpora)
+
+- [x] **100% 脱离三大 `CC BY-NC` 语料（`--no-nc-corpora`，Apache-2.0 商用友好）**：彻底移除 `ToxiCN`、`CMMA`、`Comment1000`（`0` 行进入训练/选模/校准），替换为商用友好源 **Apache-2.0 清华 `COLD`**（`train/dev` 严格去重 + Stage-0 Clean Anchor Confident Learning 清洗）+ **MIT `SWSR`**（按 `weibo_id` 串级严格不重叠）+ **Public Domain BabelStone `IDS.TXT`**（Unicode 16.0，词表汉字覆盖 `7,321/7,321 = 100%`）+ 现有非 NC 语料（`NLPCC / CCAC / ToSarcasm / CIRON`）与 Apache-2.0 合成课程。
+- [x] **架构升级 `feature_version=12`：「音 + 形」双模态静态 IDS 部件编码器（`zhtone/glyph.py` + `zhtone/glyph_aug.py`）**：
+  - 将词表汉字静态拆解为 `(c1, c2, c3, struct)` 缓冲表固化进 `model.safetensors` / ONNX（零外部依赖、零正则、`tiny` 仅增 `+0.76 MB` INT8），同时融合进 `BertEmbeddings`（`glyph_gate`）与 `PhoneticSequenceEncoder`（`k=1..4` CNN + 自注意力），搭配 4 视角 Clean-to-Cloaked 跨视角蒸馏。
+  - 经 `AutoModel.from_pretrained(..., trust_remote_code=True)` 全系 5 档本地往返验证 `max_diff <= 3.2e-6`。
+- [x] **根治 `COLD` 半自动标注噪音与反偏见误报（`v11.1 → v11.3` Confident Learning 迭代，`scripts/clean_cold_confident.py`）**：
+  - 诊断定位初版 `v11` `COLD anti-bias FPR`（`35–41%`）与 `th_surf` 虚高（`0.85`）的根因：`COLD train.csv` 半自动标注将 93% 含「歧视」与 91% 含「地域黑」的反偏见言论误标为正类，且约 3.5% 的 `label=0` 含漏标显性歧视。
+  - 引入 **Stage-0 Clean Anchor**（0 条 COLD，纯 `SWSR + NLPCC + 合成课程`）对 `COLD train/dev` 做仅删不改的 Confident Learning 清洗（`meta=0.80, gen=0.15, neg=0.80`，精准剔除 `4,331 + 3,577 = 7,908` 条误标正例与 `220` 条漏标辱骂，绝不触碰 `COLD test`），配合 `COLD` 温和负向配比与 `NLPCC` 干净锚点阈值校准（`th_surf ≈ 0.64–0.69`）+ Module V7 引用反驳型反偏见对立对。
+  - **结果（`COLD anti-bias FPR` 全系直接腰斩）**：
+    - `v11-lite`：`Bal FPR` **`10.6% → 5.8%`**（`anti_bias 37.3% → 18.0%`，`other_safe 2.5%`，Precision **`86.1%`**；保守档 **`2.9%` / `anti_bias 9.9%` / `other_safe 1.1%`**）
+    - `v11` (24L)：`Bal FPR` **`10.5% → 5.0%`**（`anti_bias 35.0% → 15.7%`，Precision **`87.5%`**；保守档 **`2.6%` / `anti_bias 7.9%`**）
+    - `v11-macbert-large`：`Bal FPR` **`11.4% → 5.3%`**（`anti_bias 39.2% → 17.2%`；保守档 **`2.5%` / `other_safe 0.8%`**）
+    - `v11-tiny`：`Bal FPR` **`11.4% → 6.3%`**（`anti_bias 41.5% → 22.5%`；保守档 **`2.4%` / `other_safe 0.7%`**）
+- [x] **全系五档终极成绩单（`reports/v11/`，0% 数据泄漏）**：
+  - **5 档全员 `IM 8/8 (100%)`**；**旗舰 `v11-lite` 与 `v11 (24L)` 双双 `31/31` 盲测满分**；**`v11-mini`（4L）与 `v11-macbert-large` 双双 `Suite H ROC AUC = 1.000` (`Ironic AUC = 1.000`)**。
+  - **纯跨领域 0-shot `ToxiCloakCN`（0 条 ToxiCN）全线创商用合规新高**：`tiny 0.7729`、`mini 0.7825`、`lite 0.7966 (e_kw 0.8000, +0.0035)`、`24L 0.8206 (FPR 6.2%)`、`macL 0.8181 (e_kw 0.8214, +0.0033)`。
+  - **`SCCD social_thread` 零样本保持高水准且极低误报**：`lite 0.8368`（`SessT10 0.9510`, `Bal FPR 2.9%`, `Con FPR 1.8%`）、`24L 0.8281`（`Sess F1 90.51%`）、`tiny Bal FPR 2.0% / Con FPR 0.9%`；同口径对照 `DeepSeek-Flash` 正常评论误报率低 **5–36×**（`reports/v11/llm_vs_yanwai_v11.json`）。
+  - **字形/谐音/拆字/Emoji 与语用全线打穿**：旗舰 `v11-lite` 31 项诊断探针通过 `30/31`（`傻福/大傻福/傻副/傻幅/脑钱/天🐶/你父巴女马全一夕七了` 11/11 全 `0.98–1.00T`；`傻人有傻福 0.02F`、`脑花 0.12F`、`烤脑花 0.02F`、`小笨蛋 0.01F`、`不愧是你` 善意 `0.05F` vs 恶意 `0.95T`、`真诚为你好 0.02F`、`nmsl 0.90T`）；短语境物理事实反衬反讽（如迟到反夸准时）全面唤醒（`tiny 0.49T / mini 0.84T / 24L 0.89T / macL 0.98T`）。
+  - **四份逐通道 INT8 ONNX**：`tiny` **`16.09 MB`**（`1.74–5.51 ms` 4T，误差 `0.018–0.059`）、`mini-compact` **`65.92 MB`**（`2.36–10.37 ms` 4T）、`mini` **`106.36 MB`**（`2.81–10.99 ms` 4T，误差 `0.026–0.043`）、`lite` **`125.54 MB`**（`5.65–29.73 ms` 4T）。
+
+---
+
+## Next Up Backlog: `yanwai-v12`（下一代探索方向）
+
+1. **商用友好跨领域社交网暴泛化**：在保持 100% Apache-2.0/MIT 合规的前提下，进一步扩充开放域贴吧/微博多轮口语隐性网暴与个体嘲讽分布，缩小纯零样本 `SCCD`（`0.837`）与旧版含 ToxiCN 模型的最后 `~3pt` 差距。
+2. **端侧 `14.6M tiny` 极短成语与零样本同形泛化打磨**：进一步拉宽 `tiny` 在单裸 5 字成语 `傻人有傻福`（整句已 `0.17F`）与冷门单字同形替换 `傻副` 上的安全余量。
+3. **B 站 Toy / 小天才儿童手表端侧生态落地**：持续推进纯端侧离线 WASM Toy、多轮流式群聊状态机与小天才公益合作评估。
+
+---
+
+## Completed Reference: `yanwai-v11` Original Backlog (Shipped Above)
 
 > 以下仅记录抽象架构与语用机制，所有未来训练合成均须严格零重叠审计，绝不纳入任何私人/公开测试原句。
 

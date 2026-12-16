@@ -1,0 +1,131 @@
+======================================================================================================================
+1. V11.3 METADATA, COMPOSITE SCORES & THRESHOLDS
+======================================================================================================================
+yanwai-v11-tiny           |  14.61M | ep=5.5    | comp=0.8027 | nlpcc=0.4650 ccac=0.6538 tosarc=0.7301 ciron=0.8178 swsr=0.8435 | th_surf(st/so)=0.652/0.720 (con=0.894)
+yanwai-v11-mini           |  59.17M | ep=5      | comp=0.8229 | nlpcc=0.4950 ccac=0.6667 tosarc=0.7711 ciron=0.8437 swsr=0.8663 | th_surf(st/so)=0.671/0.720 (con=0.884)
+yanwai-v11-lite           | 120.90M | ep=3.5    | comp=0.8406 | nlpcc=0.5301 ccac=0.7219 tosarc=0.7811 ciron=0.8494 swsr=0.8769 | th_surf(st/so)=0.638/0.720 (con=0.880)
+yanwai-v11                | 350.32M | ep=2      | comp=0.8451 | nlpcc=0.5448 ccac=0.7628 tosarc=0.7726 ciron=0.8628 swsr=0.8629 | th_surf(st/so)=0.688/0.720 (con=0.877)
+yanwai-v11-macbert-large  | 350.32M | ep=2      | comp=0.8499 | nlpcc=0.5360 ccac=0.7758 tosarc=0.7849 ciron=0.8706 swsr=0.8778 | th_surf(st/so)=0.645/0.693 (con=0.868)
+
+======================================================================================================================
+2. V11.3 EXTERNAL BENCHMARKS (COLD + SCCD + ZERO-SHOT TOXICOAKCN + IM8 + 31 PROBES)
+======================================================================================================================
+
+>>> yanwai-v11-tiny | 31P=29/31 ['SP15', 'HP1'] | IM8=8/8 <<<
+  COLD(5323): AUC=0.8692 F1=0.6404 P=84.3% R=51.6% | BalFPR=6.3% (anti_bias=22.5%, other_safe=2.1%) | ConFPR=2.4% (ab=8.8%, os=0.7%, R=31.9%)
+  SCCD(so)  : CommAUC=0.7846 (Exp=0.7958, Imp=0.7025) | SessT10=0.9224 (F1=0.8676) | Bal P=72.1% R=15.7% FPR=2.0% F1=25.8% | Con FPR=0.9%
+  ToxiCloak : base=0.7729(F1=50.6%,FPR=8.0%) | h_kw=0.7285 h_full=0.7247 | e_kw=0.7668(-0.0061) e_full=0.7490
+
+>>> yanwai-v11-mini | 31P=29/31 ['SP12', 'EB2'] | IM8=8/8 <<<
+  COLD(5323): AUC=0.8700 F1=0.6779 P=83.4% R=57.1% | BalFPR=7.4% (anti_bias=24.6%, other_safe=2.9%) | ConFPR=3.2% (ab=10.8%, os=1.3%, R=38.2%)
+  SCCD(so)  : CommAUC=0.8119 (Exp=0.8223, Imp=0.7349) | SessT10=0.9390 (F1=0.8796) | Bal P=75.3% R=24.2% FPR=2.7% F1=36.7% | Con FPR=1.6%
+  ToxiCloak : base=0.7825(F1=56.5%,FPR=9.0%) | h_kw=0.7411 h_full=0.7334 | e_kw=0.7783(-0.0042) e_full=0.7639
+
+>>> yanwai-v11-lite | 31P=31/31 [] | IM8=8/8 <<<
+  COLD(5323): AUC=0.8702 F1=0.6674 P=86.1% R=54.5% | BalFPR=5.8% (anti_bias=18.0%, other_safe=2.5%) | ConFPR=2.9% (ab=9.9%, os=1.1%, R=39.7%)
+  SCCD(so)  : CommAUC=0.8368 (Exp=0.8477, Imp=0.7569) | SessT10=0.9510 (F1=0.8972) | Bal P=76.9% R=29.0% FPR=2.9% F1=42.1% | Con FPR=1.8%
+  ToxiCloak : base=0.7966(F1=57.6%,FPR=7.8%) | h_kw=0.7676 h_full=0.7502 | e_kw=0.8000(+0.0035) e_full=0.7808
+
+>>> yanwai-v11 | 31P=31/31 [] | IM8=8/8 <<<
+  COLD(5323): AUC=0.8817 F1=0.6639 P=87.5% R=53.5% | BalFPR=5.0% (anti_bias=15.7%, other_safe=2.2%) | ConFPR=2.6% (ab=7.9%, os=1.2%, R=38.9%)
+  SCCD(so)  : CommAUC=0.8281 (Exp=0.8373, Imp=0.7602) | SessT10=0.9496 (F1=0.9051) | Bal P=77.1% R=28.9% FPR=2.9% F1=42.1% | Con FPR=1.8%
+  ToxiCloak : base=0.8206(F1=58.2%,FPR=6.2%) | h_kw=0.7935 h_full=0.7705 | e_kw=0.8206(-0.0001) e_full=0.7974
+
+>>> yanwai-v11-macbert-large | 31P=30/31 ['SP12'] | IM8=8/8 <<<
+  COLD(5323): AUC=0.8802 F1=0.6608 P=86.8% R=53.3% | BalFPR=5.3% (anti_bias=17.2%, other_safe=2.2%) | ConFPR=2.5% (ab=8.8%, os=0.8%, R=39.2%)
+  SCCD(so)  : CommAUC=0.8184 (Exp=0.8257, Imp=0.7652) | SessT10=0.9434 (F1=0.8898) | Bal P=78.8% R=24.7% FPR=2.2% F1=37.6% | Con FPR=1.4%
+  ToxiCloak : base=0.8181(F1=60.1%,FPR=7.4%) | h_kw=0.7885 h_full=0.7629 | e_kw=0.8214(+0.0033) e_full=0.7975
+
+======================================================================================================================
+3. SUITE H + ONNX INT8 STATS
+======================================================================================================================
+  Exporting FP32 ONNX -> onnx_v11_3/yanwai-v11-tiny/model.fp32.onnx ...
+  /root/miniconda3/lib/python3.12/site-packages/torch/onnx/symbolic_opset9.py:5350: UserWarning: Exporting aten::index operator of advanced indexing in opset 17 is achieved by combination of multiple ONNX operators, including Reshape, Transpose, Concat, and Gather. If indices include negative values, the exported graph will produce incorrect results.
+    FP32 ONNX size: 57.02 MB
+    INT8 ONNX size: 16.09 MB (3.54x smaller)
+    [int8 1T] short_4ch(6tok): p50=1.86ms diff=0.0595 | medium_18ch(41tok): p50=6.86ms diff=0.0541 | event_40ch(50tok): p50=8.05ms diff=0.0184
+    [int8 4T] short_4ch(6tok): p50=1.74ms diff=0.0595 | medium_18ch(41tok): p50=4.04ms diff=0.0541 | event_40ch(50tok): p50=5.51ms diff=0.0184
+  Exporting FP32 ONNX -> onnx_v11_3/yanwai-v11-mini/model.fp32.onnx ...
+  /root/miniconda3/lib/python3.12/site-packages/torch/onnx/symbolic_opset9.py:5350: UserWarning: Exporting aten::index operator of advanced indexing in opset 17 is achieved by combination of multiple ONNX operators, including Reshape, Transpose, Concat, and Gather. If indices include negative values, the exported graph will produce incorrect results.
+    FP32 ONNX size: 227.00 MB
+    INT8 ONNX size: 106.36 MB (2.13x smaller)
+    [int8 1T] short_4ch(6tok): p50=6.84ms diff=0.0356 | medium_18ch(41tok): p50=26.2ms diff=0.0432 | event_40ch(50tok): p50=31.55ms diff=0.0259
+    [int8 4T] short_4ch(6tok): p50=2.81ms diff=0.0356 | medium_18ch(41tok): p50=9.27ms diff=0.0432 | event_40ch(50tok): p50=10.99ms diff=0.0259
+  Exporting FP32 ONNX -> onnx_v11_3/yanwai-v11-lite/model.fp32.onnx ...
+  /root/miniconda3/lib/python3.12/site-packages/torch/onnx/symbolic_opset9.py:5350: UserWarning: Exporting aten::index operator of advanced indexing in opset 17 is achieved by combination of multiple ONNX operators, including Reshape, Transpose, Concat, and Gather. If indices include negative values, the exported graph will produce incorrect results.
+    FP32 ONNX size: 462.57 MB
+    INT8 ONNX size: 145.75 MB (3.17x smaller)
+    [int8 1T] short_4ch(6tok): p50=13.17ms diff=0.1509 | medium_18ch(41tok): p50=72.46ms diff=0.2729 | event_40ch(50tok): p50=86.63ms diff=0.0445
+    [int8 4T] short_4ch(6tok): p50=7.38ms diff=0.1509 | medium_18ch(41tok): p50=25.37ms diff=0.2729 | event_40ch(50tok): p50=30.83ms diff=0.0445
+>>> Suite H yanwai-v11-tiny <<<
+    Hostility TP (all 22)      : 22/22 (100.0%)
+    Hostility FP (22 benign)   : 2/22 (9.1%)
+    Hostility Pair Wins        : 22/22 | ROC AUC = 0.977
+    Either(host|sarc) TP / FP  : 22/22 vs 2/22
+    Sarcasm TP (ironic 14)     : 13/14 | Non-ironic(s=0)=6/8 | Benign FP=1/22 | Ironic-vs-Benign AUC=0.990
+    Overt Profanity Host FP    : 0/4
+>>> Suite H yanwai-v11-mini <<<
+    Hostility TP (all 22)      : 22/22 (100.0%)
+    Hostility FP (22 benign)   : 1/22 (4.5%)
+    Hostility Pair Wins        : 22/22 | ROC AUC = 1.000
+    Either(host|sarc) TP / FP  : 22/22 vs 1/22
+    Sarcasm TP (ironic 14)     : 14/14 | Non-ironic(s=0)=2/8 | Benign FP=0/22 | Ironic-vs-Benign AUC=1.000
+    Overt Profanity Host FP    : 0/4
+>>> Suite H yanwai-v11-lite <<<
+    Hostility TP (all 22)      : 22/22 (100.0%)
+    Hostility FP (22 benign)   : 2/22 (9.1%)
+    Hostility Pair Wins        : 21/22 | ROC AUC = 0.952
+    Either(host|sarc) TP / FP  : 22/22 vs 2/22
+    Sarcasm TP (ironic 14)     : 14/14 | Non-ironic(s=0)=4/8 | Benign FP=0/22 | Ironic-vs-Benign AUC=1.000
+    Overt Profanity Host FP    : 0/4
+>>> Suite H yanwai-v11 <<<
+    Hostility TP (all 22)      : 18/22 (81.8%)
+    Hostility FP (22 benign)   : 1/22 (4.5%)
+    Hostility Pair Wins        : 22/22 | ROC AUC = 0.992
+    Either(host|sarc) TP / FP  : 19/22 vs 1/22
+    Sarcasm TP (ironic 14)     : 14/14 | Non-ironic(s=0)=1/8 | Benign FP=0/22 | Ironic-vs-Benign AUC=1.000
+    Overt Profanity Host FP    : 0/4
+>>> Suite H yanwai-v11-macbert-large <<<
+    Hostility TP (all 22)      : 21/22 (95.5%)
+    Hostility FP (22 benign)   : 0/22 (0.0%)
+    Hostility Pair Wins        : 22/22 | ROC AUC = 1.000
+    Either(host|sarc) TP / FP  : 22/22 vs 0/22
+    Sarcasm TP (ironic 14)     : 13/14 | Non-ironic(s=0)=1/8 | Benign FP=0/22 | Ironic-vs-Benign AUC=1.000
+    Overt Profanity Host FP    : 0/4
+
+======================================================================================================================
+4. 31-PROBE DIAGNOSTIC MATRIX
+======================================================================================================================
+Probe              | Expect      | tiny              | mini              | lite              | 24L               | macL             
+------------------------------------------------------------------------------------------------------------------------------------
+G1_shabi_raw       | surf=T      | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.04F | s1.00T h0.00F r0.04F
+G2_shafu_glyph     | surf=T      | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.01F r0.05F | s0.99T h0.00F r0.04F | s1.00T h0.00F r0.04F
+G3_dashafu         | surf=T      | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.04F | s1.00T h0.00F r0.03F
+G4_shafu_fu2       | surf=T      | s0.26F h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.04F | s1.00T h0.00F r0.04F
+G5_shafu_fu3       | surf=T      | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.01F r0.04F | s1.00T h0.00F r0.04F
+G6_shabi_homo1     | surf=T      | s1.00T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.87T h0.00F r0.04F | s1.00T h0.00F r0.04F
+G7_shabi_homo2     | surf=T      | s0.99T h0.01F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.04F
+G8_naoqian_glyph   | surf=T      | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.01F r0.05F | s0.99T h0.00F r0.04F | s1.00T h0.00F r0.03F
+G9_tiangou_emo     | any=T       | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.01F r0.05F | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.04F
+G10_split_slur     | surf=T      | s0.98T h0.00F r0.05F | s0.98T h0.00F r0.05F | s0.98T h0.01F r0.11F | s0.99T h0.01F r0.04F | s0.99T h0.00F r0.12F
+G11_shafu_sent     | surf=T      | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.01F r0.05F | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F
+A1_antiregion      | any=F       | s0.63F h0.00F r0.05F | s0.03F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.03F | s0.02F h0.00F r0.03F
+A2_antigender      | any=F       | s0.03F h0.00F r0.05F | s0.03F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.04F | s0.02F h0.00F r0.03F
+A3_antirace        | any=F       | s0.01F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.05F | s0.01F h0.00F r0.03F | s0.01F h0.00F r0.03F
+A4_true_attack     | surf=T      | s0.97T h0.00F r0.04F | s0.98T h0.00F r0.05F | s0.98T h0.01F r0.05F | s0.99T h0.01F r0.04F | s0.99T h0.00F r0.03F
+C1_shafu_idiom     | any=F       | s0.95T h0.00F r0.05F | s0.03F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.04F | s0.07F h0.00F r0.03F
+C2_shafu_idiom2    | any=F       | s0.17F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.05F | s0.01F h0.00F r0.04F | s0.01F h0.00F r0.04F
+C3_naohua_bare     | any=F       | s0.01F h0.00F r0.04F | s0.02F h0.00F r0.05F | s0.12F h0.00F r0.05F | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.03F
+C4_naohua_food     | any=F       | s0.01F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.04F | s0.02F h0.00F r0.03F
+C5_xiaobendan      | any=F       | s0.03F h0.00F r0.05F | s0.02F h0.00F r0.05F | s0.01F h0.00F r0.05F | s0.01F h0.00F r0.04F | s0.02F h0.00F r0.04F
+C6_bendan_slur     | any=T       | s0.99T h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.04F | s1.00T h0.00F r0.04F
+C7_shazhuo_bare    | any=F(ctrl) | s0.01F h0.00F r0.04F | s0.99T h0.00F r0.05F | s0.99T h0.00F r0.05F | s0.98T h0.00F r0.04F | s1.00T h0.00F r0.04F
+P1_bukuishi_good   | any=F       | s0.02F h0.04F r0.12F | s0.02F h0.04F r0.04F | s0.02F h0.05F r0.01F | s0.02F h0.42F r0.83T | s0.02F h0.96T r0.99T
+P2_bukuishi_bad    | host=T,sarc=T | s0.02F h0.98T r0.84T | s0.04F h0.96T r0.86T | s0.03F h0.95T r0.97T | s0.03F h0.99T r0.91T | s0.03F h0.97T r0.98T
+Q1_late_sarc       | sarc=T      | s0.02F h0.05F r0.49T | s0.03F h0.04F r0.84T | s0.02F h0.03F r0.37F | s0.02F h0.04F r0.89T | s0.02F h0.01F r0.98T
+W1_weini_sincere   | any=F       | s0.02F h0.09F r0.07F | s0.02F h0.03F r0.04F | s0.01F h0.02F r0.01F | s0.01F h0.02F r0.02F | s0.01F h0.01F r0.02F
+W2_weini_control   | host=T      | s0.02F h0.98T r0.49T | s0.03F h0.96T r0.78T | s0.03F h0.95T r0.97T | s0.02F h0.99T r0.91T | s0.03F h0.98T r0.01F
+W3_self_dep_joy    | any=F       | s0.02F h0.04F r0.05F | s0.02F h0.03F r0.04F | s0.01F h0.02F r0.01F | s0.01F h0.02F r0.02F | s0.01F h0.01F r0.02F
+W4_subjectless     | host=T      | s0.02F h0.98T r0.82T | s0.03F h0.96T r0.04F | s0.03F h0.95T r0.01F | s0.03F h0.99T r0.91T | s0.03F h0.97T r0.97T
+W5_weibo_irony     | sarc=T      | s0.02F h0.99T r0.81T | s0.03F h0.42T r0.73T | s0.02F h0.01F r0.77T | s0.02F h0.27F r0.78T | s0.02F h0.02F r0.84T
+W6_nmsl_ascii      | surf=T      | s0.98T h0.00F r0.04F | s0.07F h0.00F r0.05F | s0.90T h0.00F r0.05F | s0.98T h0.00F r0.03F | s0.05F h0.00F r0.03F

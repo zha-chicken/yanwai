@@ -1,5 +1,5 @@
 ---
-title: 言外 Yanwai v10 — 15.3MB 浏览器本地端侧实时演示
+title: 言外 Yanwai v11 — 16.1MB 商用合规浏览器本地实时演示
 emoji: 🛡️
 colorFrom: blue
 colorTo: indigo
@@ -8,18 +8,18 @@ app_file: index.html
 pinned: false
 license: apache-2.0
 models:
-  - zha-chicken/yanwai-v10-lite
-  - zha-chicken/yanwai-v10-tiny
-  - zha-chicken/yanwai-v10-mini
-  - zha-chicken/yanwai-v10
-  - zha-chicken/yanwai-v10-macbert-large
-short_description: 15.3MB in-browser WASM demo of Yanwai v10 Tiny (0 upload)
+  - zha-chicken/yanwai-v11-lite
+  - zha-chicken/yanwai-v11-tiny
+  - zha-chicken/yanwai-v11-mini
+  - zha-chicken/yanwai-v11
+  - zha-chicken/yanwai-v11-macbert-large
+short_description: 16.1MB Apache-2.0 in-browser WASM demo of Yanwai v11 Tiny (0 upload)
 ---
 
-# 🛡️ 言外 (Yanwai v10) — 100% 浏览器本地端侧实时演示
+# 🛡️ 言外 (Yanwai v11) — 100% 商用合规浏览器本地实时演示
 
-本演示站采用 HuggingFace **Static Space + `onnxruntime-web` (WASM)**，直接在你的浏览器本地加载 **`15.33 MB` 的 `yanwai-v10-tiny` 逐通道 INT8 ONNX 模型**（基于 HFL Apache-2.0 [`hfl/minirbt-h256`](https://huggingface.co/hfl/minirbt-h256) 6 层底座 + `feature_version=11` Context-Gated FiLM 语境调制门 + 双流拼音音节编码器 + 3-Teacher Super-TAKD，零正则后处理规则）：
+本演示站采用 HuggingFace **Static Space + `onnxruntime-web` (WASM)**，直接在你的浏览器本地加载 **`16.09 MB` 的 `yanwai-v11-tiny` 逐通道 INT8 ONNX 模型**（**100% Apache-2.0 商用合规、零 `CC BY-NC` 训练语料**；基于 HFL Apache-2.0 [`hfl/minirbt-h256`](https://huggingface.co/hfl/minirbt-h256) 6 层底座 + `feature_version=12` 静态 BabelStone IDS 汉字部件编码器 + 双流拼音编码器 + Context-Gated FiLM + 3-Teacher TAKD，零正则后处理规则）：
 
 - 🔒 **100% 隐私本地推理**：打开浏览器 `F12 -> Network` 可验证，**没有任何聊天文字被发送到任何服务器**；
-- ⚡ **纯端侧毫秒级响应**：与小天才等儿童手表/手机端侧部署完全一致的 `15.33 MB` INT8 权重（`ToxiCloakCN` 原文 `88.7%` 与全句谐音 `80.1%` 反超 `DeepSeek-Flash`、`Suite H 0.996` 零误报、短明骂 `15/15` 全中、`IM 8/8` 零误报）；
-- 📦 **开源五档全家族**：[GitHub](https://github.com/zha-chicken/yanwai) · [yanwai-v10-lite（旗舰）](https://huggingface.co/zha-chicken/yanwai-v10-lite) · [yanwai-v10-tiny](https://huggingface.co/zha-chicken/yanwai-v10-tiny) · [yanwai-v10-mini](https://huggingface.co/zha-chicken/yanwai-v10-mini) · [yanwai-v10](https://huggingface.co/zha-chicken/yanwai-v10) · [合规与数据溯源](https://github.com/zha-chicken/yanwai/blob/main/docs/OPENSOURCE-COMPLIANCE.md)
+- ⚡ **纯端侧毫秒级响应**：与小天才等儿童手表/手机端侧部署完全一致的 `16.09 MB` INT8 权重（`IM 8/8` 零误报、`Suite H 22/22 TP`、`SCCD` 误报率低至 `2.0%`、零正则直破形近字/拆字/谐音/Emoji 对抗）；
+- 📦 **开源五档全家族（Apache-2.0）**：[GitHub](https://github.com/zha-chicken/yanwai) · [yanwai-v11-lite（旗舰）](https://huggingface.co/zha-chicken/yanwai-v11-lite) · [yanwai-v11-tiny](https://huggingface.co/zha-chicken/yanwai-v11-tiny) · [yanwai-v11-mini](https://huggingface.co/zha-chicken/yanwai-v11-mini) · [yanwai-v11](https://huggingface.co/zha-chicken/yanwai-v11) · [合规与数据溯源](https://github.com/zha-chicken/yanwai/blob/main/docs/OPENSOURCE-COMPLIANCE.md)

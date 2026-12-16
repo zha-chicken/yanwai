@@ -64,8 +64,15 @@ def _load_common_chars(raw_root: Path, max_chars: int = 2800) -> set:
 class MandarinHomophoneAugmenter:
     """Stochastic general homophone character substitutor using standard Mandarin pinyin."""
 
-    def __init__(self, pinyin_file: Path, raw_root: Path, *, max_common_chars: int = 2800):
-        common = _load_common_chars(raw_root, max_chars=max_common_chars)
+    def __init__(
+        self,
+        pinyin_file: Path,
+        raw_root: Path,
+        *,
+        max_common_chars: int = 2800,
+        common_chars: Optional[set] = None,
+    ):
+        common = common_chars if common_chars is not None else _load_common_chars(raw_root, max_chars=max_common_chars)
         self.char_to_toned: Dict[str, str] = {}
         self.char_to_plain: Dict[str, str] = {}
         self.toned_groups: Dict[str, List[str]] = defaultdict(list)

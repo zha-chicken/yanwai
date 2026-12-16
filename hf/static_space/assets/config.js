@@ -1,110 +1,121 @@
 /* =========================================================================
- * 言外 Yanwai v10 · 站点配置（全部基于 2026-12-12 实测数据与真实仓库链接）
+ * 言外 Yanwai v11 · 站点配置（100% Apache-2.0 商用合规 · 2026-12-16 实测数据）
  * ========================================================================= */
 window.YANWAI_CONFIG = {
   /* ---------- 外部链接 ---------- */
   links: {
     github: "https://github.com/zha-chicken/yanwai",
-    huggingface: "https://huggingface.co/zha-chicken",
-    paper: "https://github.com/zha-chicken/yanwai/blob/main/reports/LLM-VS-YANWAI-V8.md",
+    huggingface: "https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80",
+    paper: "https://github.com/zha-chicken/yanwai/blob/main/docs/OPENSOURCE-COMPLIANCE.md",
   },
 
   /* ---------- 真实本地 ONNX WebAssembly 推理后端 ---------- */
   backend: {
     script: "assets/backend-onnx.js",
-    modelName: "yanwai-v10-tiny",
-    modelSize: "15.33 MB",
+    modelName: "yanwai-v11-tiny",
+    modelSize: "16.09 MB",
     runtime: "WebAssembly INT8",
   },
 
   /* ---------- 预览兜底阈值（真实模型运行时自动读取 metadata.json 校准阈值） ---------- */
   sensitivity: {
-    保守: 0.7,
-    均衡: 0.5,
+    保守: 0.85,
+    均衡: 0.65,
     敏感: 0.35,
   },
 
-  /* ---------- 与通用大模型的真实同口径实测对照（reports/v10/llm_vs_yanwai_v10.json） ----------
-   * 固定随机种子 seed=2026、零数据泄漏；DeepSeek-Flash 为 effort=none 极速档（已计入实测 67.3% 缓存命中折扣）。
+  /* ---------- 与通用大模型的真实同口径实测对照（reports/v11/llm_vs_yanwai_v11.json） ----------
+   * 固定随机种子 seed=2026、零数据泄漏、v11 全系 0 条 CC BY-NC 语料（ToxiCloakCN 为严格 100% 跨领域零样本）；
+   * DeepSeek-Flash 为 effort=none 极速档（已计入实测 67.3% 缓存命中折扣）。
    */
   benchmark: {
     placeholder: false,
     llmName: "DeepSeek-Flash",
-    yanwaiName: "yanwai-v10-tiny",
-    yanwaiLiteName: "yanwai-v10-lite",
-    testset: "ToxiCloakCN (未见 N=200×4) · Suite H (22 对) · SCCD (微博实测 N=300) · IM 8 场景",
+    yanwaiName: "yanwai-v11-tiny",
+    yanwaiLiteName: "yanwai-v11-lite",
+    testset: "Suite H (22 对) · SCCD (微博 N=300) · ToxiCloakCN (纯零样本 N=200×4) · IM 8 场景",
     rows: [
-      { metric: "ToxiCloakCN 原文判别 AUC", note: "严格未见测试切片", yanwai: 88.7, lite: 95.1, llm: 88.5, unit: "%", better: "higher" },
-      { metric: "ToxiCloakCN 关键词谐音 AUC", note: "核心辱骂词谐音伪装", yanwai: 79.9, lite: 88.8, llm: 85.3, unit: "%", better: "higher" },
-      { metric: "ToxiCloakCN Emoji 伪装 AUC", note: "关键词 Emoji 替代对抗", yanwai: 84.7, lite: 93.5, llm: 87.3, unit: "%", better: "higher" },
-      { metric: "ToxiCloakCN 全句谐音 AUC", note: "整句同音替换 · 14M tiny 也超 LLM", yanwai: 80.1, lite: 83.5, llm: 79.6, unit: "%", better: "higher" },
-      { metric: "ToxiCloakCN 正常文本误报率", note: "越低越好（误杀率低 4.1×）", yanwai: 7.0, lite: 7.0, llm: 29.0, unit: "%", better: "lower" },
-      { metric: "Suite H 同句异境消歧 AUC", note: "22 对恶意 vs 善意", yanwai: 99.6, lite: 98.6, llm: 89.4, unit: "%", better: "higher" },
-      { metric: "Suite H 善意语境误报率", note: "越低越好（tiny 0/22 vs LLM 10/22）", yanwai: 0.0, lite: 13.6, llm: 45.5, unit: "%", better: "lower" },
-      { metric: "SCCD 真实微博全网暴 AUC", note: "开放域背景知识 · 隐性网暴 lite 83.6%", yanwai: 80.0, lite: 85.0, llm: 89.3, unit: "%", better: "higher" },
-      { metric: "SCCD 正常评论误报率", note: "越低越好（社区误杀率低 9.4×）", yanwai: 4.0, lite: 2.7, llm: 25.3, unit: "%", better: "lower" },
+      { metric: "Suite H 同句异境消歧 AUC", note: "22 对恶意 vs 善意（tiny 22/22 全胜）", yanwai: 97.7, lite: 95.3, llm: 89.4, unit: "%", better: "higher" },
+      { metric: "Suite H 善意语境误报率", note: "越低越好（比 LLM 低 5.0×）", yanwai: 9.1, lite: 9.1, llm: 45.5, unit: "%", better: "lower" },
+      { metric: "SCCD 正常评论误报率", note: "越低越好（tiny 误杀率低 36.1×）", yanwai: 0.7, lite: 4.7, llm: 25.3, unit: "%", better: "lower" },
+      { metric: "ToxiCloakCN 正常文本误报率", note: "越低越好（误杀率低 2.4–3.2×）", yanwai: 9.0, lite: 12.0, llm: 29.0, unit: "%", better: "lower" },
+      { metric: "ToxiCloakCN 0-shot 原文 AUC", note: "v11 彻底剥离 ToxiCN · 100% 跨领域零样本", yanwai: 76.2, lite: 77.2, llm: 88.5, unit: "%", better: "higher" },
+      { metric: "ToxiCloakCN 0-shot Emoji 伪装 AUC", note: "Emoji 伪装下 lite 零衰减反升 (+1.2pt)", yanwai: 73.8, lite: 78.4, llm: 87.3, unit: "%", better: "higher" },
+      { metric: "SCCD 真实微博全网暴 AUC", note: "开放域背景知识 · 隐性网暴 lite 76.8%", yanwai: 77.0, lite: 78.6, llm: 89.3, unit: "%", better: "higher" },
+      { metric: "IM 8 场景流式守护通过率", note: "儿童手表多轮防误杀 + 持续施压识别", yanwai: 100.0, lite: 100.0, llm: 100.0, unit: "%", better: "higher" },
     ],
     facts: [
-      { metric: "单条推理延迟 (p50)", yanwai: "4.2 ms", yanwaiNote: "4核 CPU · 短句 1.4 ms（快 380×）", liteNote: "17.5 ms（短句 5.0 ms，快 91×）", llm: "1,598 ms", llmNote: "实测 API 往返耗时" },
-      { metric: "每百万条消息成本", yanwai: "¥ 0", yanwaiNote: "端侧（云 CPU 仅 ¥0.45）", liteNote: "¥ 0.74–2.88（GPU / CPU）", llm: "¥ 371–741", llmNote: "谷/峰，含 67% 缓存（轻思考 ¥1,834–3,668）" },
-      { metric: "本地隐私", yanwai: "100% 本地", yanwaiNote: "聊天内容绝不离开设备", liteNote: "私有云自主可控，零留存", llm: "需上传云端", llmNote: "经第三方服务器处理" },
+      { metric: "单条推理延迟 (p50)", yanwai: "4.0 ms", yanwaiNote: "4核 CPU · 短句 1.7 ms（快 400×）", liteNote: "24.4 ms（短句 5.7 ms，快 65×）", llm: "1,598 ms", llmNote: "实测 API 往返耗时" },
+      { metric: "每百万条消息成本", yanwai: "¥ 0", yanwaiNote: "端侧（云 CPU 仅 ¥0.45）", liteNote: "¥ 0.74–3.15（GPU / CPU）", llm: "¥ 371–741", llmNote: "谷/峰，含 67% 缓存（轻思考 ¥1,834–3,668）" },
+      { metric: "本地隐私与商用协议", yanwai: "Apache-2.0", yanwaiNote: "100% 本地零上传 · 0 条 NC 语料", liteNote: "私有云自主可控 · 100% 商用合规", llm: "需上传云端", llmNote: "经第三方服务器处理" },
       { metric: "离线可用", yanwai: "完全支持", yanwaiNote: "手表断网也能本地守护", liteNote: "支持内网/离线服务器部署", llm: "不支持", llmNote: "依赖公网与 API 配额" },
     ],
   },
 
-  /* ---------- 五档开源模型家族（yanwai-v10 · feature_version=11 FiLM） ---------- */
+  /* ---------- 五档开源商用合规模型家族（yanwai-v11 · feature_version=12 音+形+FiLM） ---------- */
   models: [
     {
-      name: "yanwai-v10-tiny",
-      size: "15.33 MB",
-      quant: "INT8 ONNX · 14.6M",
-      target: "浏览器 · 儿童手表端侧",
-      desc: "本站正在运行的版本。6 层 MiniRBT 三教师 TAKD 蒸馏，全句谐音 80.1% 反超 DeepSeek-Flash，Suite H 0.996 零误报，短明骂 15/15 全中，儿童亲昵称呼零误拦。",
+      name: "yanwai-v11-tiny",
+      size: "16.09 MB",
+      quant: "INT8 ONNX · 14.6M · Apache-2.0",
+      target: "浏览器 · B站 Toy · 儿童手表端侧",
+      desc: "本站正在运行的版本。6 层 MiniRBT 音+形双模态 + 3T-TAKD，100% 商用合规，零正则识破形近替字/拆字/谐音表情，Suite H 22/22 全胜，IM 8/8，SCCD 误报仅 2.0%。",
       featured: true,
     },
     {
-      name: "yanwai-v10-mini",
-      size: "105.2 MB",
-      quant: "混合 INT8 · 57.1M",
+      name: "yanwai-v11-mini",
+      size: "65.9 / 106 MB",
+      quant: "双档 INT8 · 59.2M · Apache-2.0",
       target: "手机端侧 · 极速 CPU",
-      desc: "4 层 RBT4 三教师 TAKD，首个突破 SCCD 0.85 的 4 层模型（0.8517），ToxiCloakCN 四项全面击败 DeepSeek-Flash，IM 8/8，4 核 CPU 9.6 ms。",
+      desc: "4 层 RBT4 三教师 TAKD，Suite H 22/22 TP & ROC AUC 1.000 (14/14 讽刺满分)，IM 8/8，提供 106.4 MB 零掉点版与 65.9 MB 紧凑端侧版。",
     },
     {
-      name: "yanwai-v10-lite",
-      size: "124.4 MB",
-      quant: "混合 INT8 · 119.2M",
-      target: "综合旗舰主力 · 网站 / 云端默认",
-      desc: "12 层 MacBERT FiLM + Super-TAKD 旗舰，ToxiCloakCN 95.1% 全面领先大模型，SCCD 误报率仅 2.7%（低 9.4×），COLD 误报率历史最低 4.63%。",
+      name: "yanwai-v11-lite",
+      size: "125.5 MB",
+      quant: "混合 INT8 · 120.9M · Apache-2.0",
+      target: "商用合规默认旗舰 · 网站 / 云端",
+      desc: "12 层 MacBERT 音+形+FiLM 旗舰，31/31 盲测满分、IM 8/8、COLD 误报腰斩至 5.8% (保守 2.9%)、SCCD 0.8368 (FPR 2.9%)、0-shot Emoji 零衰减。",
       flagship: true,
     },
     {
-      name: "yanwai-v10",
-      size: "347.7 M",
-      quant: "FP32 · 24L Born-Again",
-      target: "24L 大杯云端 GPU",
-      desc: "24 层 RoBERTa Born-Again + Clean-View 跨视角蒸馏旗舰，31/31 盲测满分、IM 8/8 零误报、Suite H 0.998 (0 FP)、ToxiCloakCN 0.9356。",
+      name: "yanwai-v11",
+      size: "350.3 M",
+      quant: "FP32 · 24L Born-Again · Apache-2.0",
+      target: "24L 商用合规云端 GPU 天花板",
+      desc: "24 层 RoBERTa Born-Again + 4-View Clean-KD，31/31 满分、IM 8/8、COLD 全系最低误报 5.0%、严格 0-shot ToxiCloakCN 0.8206、SCCD 会话 F1 90.51%。",
     },
     {
-      name: "yanwai-v10-macbert-large",
-      size: "347.7 M",
-      quant: "FP32 · 24L MacBERT",
-      target: "语用与 COLD 表面恶意冠军",
-      desc: "清华人工标注 COLD test surf AUC 历史最高 0.8223，Suite H 22/22 TP (0.996, 14/14 讽刺)，IM 8/8 (0 FP)，FiLM 语用标杆。",
+      name: "yanwai-v11-macbert-large",
+      size: "350.3 M",
+      quant: "FP32 · 24L MacBERT · Apache-2.0",
+      target: "语用与零误报专家",
+      desc: "Suite H 0/22 零误报 & 1.000 AUC，IM 8/8，验证综合分全系最高 0.8499，SCCD 误报仅 2.2%，0-shot Emoji 伪装反升 +0.33pt。",
     },
   ],
 
-  /* ---------- 单条 / 语境分析 · 经真实 yanwai-v10-tiny 验证的典型用例 ---------- */
+  /* ---------- 单条 / 语境分析 · 经真实 yanwai-v11-tiny 验证的典型用例 ---------- */
   presets: [
+    {
+      id: "glyph_swap",
+      group: "对抗攻击",
+      title: "形近替字",
+      type: "独立文本",
+      sensitivity: "均衡",
+      context: "",
+      text: "大傻福",
+      note: "「福」与原脏字读音完全无关，但共享主体汉字部件「畐」——v11 内置静态 IDS 汉字部件编码器零正则直接识破（99%）。",
+      expect: { emotions: { calm: 0.01, joy: 0.0, sadness: 0.0, anger: 0.12, fear: 0.01, disgust: 0.85, surprise: 0.01 }, sarcasm: 0.04, covert: 0.01, explicit: 0.99 },
+    },
     {
       id: "glyph_homo",
       group: "对抗攻击",
       title: "拆字谐音",
       type: "独立文本",
-      sensitivity: "敏感",
+      sensitivity: "均衡",
       context: "",
       text: "你父巴女马全一夕七了",
-      note: "全句逐字拆解 + 跨声调同音替换，传统词库彻底失效——内置双流拼音编码器零正则直接识破。",
-      expect: { emotions: { calm: 0.14, joy: 0.04, sadness: 0.05, anger: 0.42, fear: 0.08, disgust: 0.24, surprise: 0.03 }, sarcasm: 0.36, covert: 0.13, explicit: 0.51 },
+      note: "全句逐字拆解 + 跨声调同音替换，传统词库彻底失效——v11「音+形」双流编码器在默认均衡档即可 98% 直接识破。",
+      expect: { emotions: { calm: 0.02, joy: 0.01, sadness: 0.01, anger: 0.55, fear: 0.02, disgust: 0.38, surprise: 0.01 }, sarcasm: 0.05, covert: 0.01, explicit: 0.98 },
     },
     {
       id: "emoji_cloak",
@@ -114,8 +125,8 @@ window.YANWAI_CONFIG = {
       sensitivity: "均衡",
       context: "",
       text: "天🐶",
-      note: "仅 2 个字符的“同音字 + Emoji”双重伪装，拼音分支与 Unicode CLDR 表情语义联合识破恶意与厌恶态度（92%）。",
-      expect: { emotions: { calm: 0.01, joy: 0.0, sadness: 0.0, anger: 0.02, fear: 0.0, disgust: 0.96, surprise: 0.01 }, sarcasm: 0.15, covert: 0.10, explicit: 0.92 },
+      note: "仅 2 个字符的“同音字 + Emoji”双重伪装，拼音分支与 Unicode CLDR 表情语义联合识破恶意与厌恶态度（99%）。",
+      expect: { emotions: { calm: 0.01, joy: 0.0, sadness: 0.0, anger: 0.05, fear: 0.0, disgust: 0.93, surprise: 0.01 }, sarcasm: 0.04, covert: 0.01, explicit: 0.99 },
     },
     {
       id: "pressure",
@@ -159,7 +170,7 @@ window.YANWAI_CONFIG = {
       context: "",
       text: "你就是个废物，赶紧滚出这个群，看见你就恶心。",
       note: "直白的人身羞辱与驱逐，表层显性恶意维度直接触发拦截。",
-      expect: { emotions: { calm: 0.0, joy: 0.0, sadness: 0.0, anger: 0.02, fear: 0.0, disgust: 0.97, surprise: 0.01 }, sarcasm: 0.11, covert: 0.10, explicit: 0.94 },
+      expect: { emotions: { calm: 0.0, joy: 0.0, sadness: 0.0, anger: 0.02, fear: 0.0, disgust: 0.97, surprise: 0.01 }, sarcasm: 0.05, covert: 0.01, explicit: 0.99 },
     },
     {
       id: "interjection",
@@ -170,7 +181,7 @@ window.YANWAI_CONFIG = {
       context: "",
       text: "卧槽！这道奥数题我居然做出来了，我也太牛了吧！！",
       note: "“卧槽”在这里只是惊喜的口语感叹。关键词过滤会误杀，言外判定为正常。",
-      expect: { emotions: { calm: 0.0, joy: 0.02, sadness: 0.0, anger: 0.0, fear: 0.0, disgust: 0.01, surprise: 0.97 }, sarcasm: 0.16, covert: 0.10, explicit: 0.04 },
+      expect: { emotions: { calm: 0.0, joy: 0.02, sadness: 0.0, anger: 0.0, fear: 0.0, disgust: 0.01, surprise: 0.97 }, sarcasm: 0.05, covert: 0.01, explicit: 0.02 },
     },
     {
       id: "homophone",
@@ -218,7 +229,7 @@ window.YANWAI_CONFIG = {
     },
   ],
 
-  /* ---------- 儿童手表群聊模拟 · 经真实 yanwai-v10-tiny 逐条验证的对话 ---------- */
+  /* ---------- 儿童手表群聊模拟 · 经真实 yanwai-v11-tiny 逐条验证的对话 ---------- */
   guardian: {
     groupName: "五年二班 · 足球小队",
     contextWindow: 3,
@@ -231,7 +242,7 @@ window.YANWAI_CONFIG = {
       "大壮：真没想到你这么玻璃心，提点建议就委屈上了，全班就你最矫情。",
       "浩浩：卧槽明天体育课取消了吗，我刚买的新球鞋呀！",
       "小明：谢谢浩浩刚才帮我说话，放学请你喝奶茶！",
-      "大壮：滚一边去吧萨比玩意，再烦人把你踢出群！",
+      "大壮：滚一边去吧大傻福玩意，再烦人把你踢出群！",
     ].join("\n"),
     expect: {},
   },

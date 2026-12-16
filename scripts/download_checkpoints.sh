@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TARGET="${1:-yanwai-v10-lite}"
+TARGET="${1:-yanwai-v11-lite}"
 GH_BIN="${GH_BIN:-$(command -v gh || echo "$HOME/bin/gh")}"
 
 if [[ ! -x "$GH_BIN" ]]; then
@@ -22,12 +22,13 @@ tag_for() {
     yanwai-v8|yanwai-v8-macbert-large|yanwai-v8-lite|yanwai-v8-mini|yanwai-v8-tiny|yanwai-v8-onnx-int8) echo "yanwai-v8" ;;
     yanwai-v9|yanwai-v9-macbert-large|yanwai-v9-lite|yanwai-v9-mini|yanwai-v9-tiny|yanwai-v9-onnx-int8) echo "yanwai-v9" ;;
     yanwai-v10|yanwai-v10-macbert-large|yanwai-v10-lite|yanwai-v10-mini|yanwai-v10-tiny|yanwai-v10-onnx-int8) echo "yanwai-v10" ;;
+    yanwai-v11|yanwai-v11-macbert-large|yanwai-v11-lite|yanwai-v11-mini|yanwai-v11-tiny|yanwai-v11-onnx-int8) echo "yanwai-v11" ;;
     *) return 1 ;;
   esac
 }
 
 case "$TARGET" in
-  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp|yanwai-v6|yanwai-v7|yanwai-v7-lite|yanwai-v7-macbert-large|yanwai-v8|yanwai-v8-macbert-large|yanwai-v8-lite|yanwai-v8-mini|yanwai-v8-tiny|yanwai-v8-onnx-int8|yanwai-v9|yanwai-v9-macbert-large|yanwai-v9-lite|yanwai-v9-mini|yanwai-v9-tiny|yanwai-v9-onnx-int8|yanwai-v10|yanwai-v10-macbert-large|yanwai-v10-lite|yanwai-v10-mini|yanwai-v10-tiny|yanwai-v10-onnx-int8)
+  yanwai-v1|yanwai-v2|yanwai-v3|yanwai-v4|yanwai-v5-pre|yanwai-v5|yanwai-v6-pre|yanwai-v6-exp|yanwai-v6|yanwai-v7|yanwai-v7-lite|yanwai-v7-macbert-large|yanwai-v8|yanwai-v8-macbert-large|yanwai-v8-lite|yanwai-v8-mini|yanwai-v8-tiny|yanwai-v8-onnx-int8|yanwai-v9|yanwai-v9-macbert-large|yanwai-v9-lite|yanwai-v9-mini|yanwai-v9-tiny|yanwai-v9-onnx-int8|yanwai-v10|yanwai-v10-macbert-large|yanwai-v10-lite|yanwai-v10-mini|yanwai-v10-tiny|yanwai-v10-onnx-int8|yanwai-v11|yanwai-v11-macbert-large|yanwai-v11-lite|yanwai-v11-mini|yanwai-v11-tiny|yanwai-v11-onnx-int8)
     TARGETS=("$TARGET")
     ;;
   v8)
@@ -39,11 +40,14 @@ case "$TARGET" in
   v10)
     TARGETS=(yanwai-v10-lite yanwai-v10-tiny yanwai-v10-mini yanwai-v10 yanwai-v10-macbert-large yanwai-v10-onnx-int8)
     ;;
+  v11)
+    TARGETS=(yanwai-v11-lite yanwai-v11-tiny yanwai-v11-mini yanwai-v11 yanwai-v11-macbert-large yanwai-v11-onnx-int8)
+    ;;
   all)
-    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5 yanwai-v6-pre yanwai-v6-exp yanwai-v6 yanwai-v7 yanwai-v7-lite yanwai-v7-macbert-large yanwai-v8 yanwai-v8-macbert-large yanwai-v8-lite yanwai-v8-mini yanwai-v8-tiny yanwai-v8-onnx-int8 yanwai-v9-lite yanwai-v9-tiny yanwai-v9-mini yanwai-v9 yanwai-v9-macbert-large yanwai-v9-onnx-int8 yanwai-v10-lite yanwai-v10-tiny yanwai-v10-mini yanwai-v10 yanwai-v10-macbert-large yanwai-v10-onnx-int8)
+    TARGETS=(yanwai-v1 yanwai-v2 yanwai-v3 yanwai-v4 yanwai-v5-pre yanwai-v5 yanwai-v6-pre yanwai-v6-exp yanwai-v6 yanwai-v7 yanwai-v7-lite yanwai-v7-macbert-large yanwai-v8 yanwai-v8-macbert-large yanwai-v8-lite yanwai-v8-mini yanwai-v8-tiny yanwai-v8-onnx-int8 yanwai-v9-lite yanwai-v9-tiny yanwai-v9-mini yanwai-v9 yanwai-v9-macbert-large yanwai-v9-onnx-int8 yanwai-v10-lite yanwai-v10-tiny yanwai-v10-mini yanwai-v10 yanwai-v10-macbert-large yanwai-v10-onnx-int8 yanwai-v11-lite yanwai-v11-tiny yanwai-v11-mini yanwai-v11 yanwai-v11-macbert-large yanwai-v11-onnx-int8)
     ;;
   *)
-    echo "Usage: $0 [yanwai-v10-lite|yanwai-v10-tiny|yanwai-v10-mini|yanwai-v10|yanwai-v10-macbert-large|yanwai-v10-onnx-int8|v10|v9|v8|yanwai-v1..v9|all]" >&2
+    echo "Usage: $0 [yanwai-v11-lite|yanwai-v11-tiny|yanwai-v11-mini|yanwai-v11|yanwai-v11-macbert-large|yanwai-v11-onnx-int8|v11|v10|v9|v8|yanwai-v1..v10|all]" >&2
     exit 1
     ;;
 esac
@@ -79,7 +83,12 @@ for name in "${TARGETS[@]}"; do
     mkdir -p "${ROOT}/onnx_v10"
     tar -xzf "${TMPDIR}/${archive}" -C "${ROOT}/onnx_v10" --strip-components=1
     echo "Ready: ${ROOT}/onnx_v10"
-  elif [[ "$name" == yanwai-v8* || "$name" == yanwai-v9* || "$name" == yanwai-v10* ]]; then
+  elif [[ "$name" == "yanwai-v11-onnx-int8" ]]; then
+    echo "Extracting ${archive} into ${ROOT}/onnx_v11..."
+    mkdir -p "${ROOT}/onnx_v11"
+    tar -xzf "${TMPDIR}/${archive}" -C "${ROOT}/onnx_v11"
+    echo "Ready: ${ROOT}/onnx_v11"
+  elif [[ "$name" == yanwai-v8* || "$name" == yanwai-v9* || "$name" == yanwai-v10* || "$name" == yanwai-v11* ]]; then
     echo "Extracting ${archive} into ${ROOT}/checkpoints..."
     mkdir -p "${ROOT}/checkpoints"
     tar -xzf "${TMPDIR}/${archive}" -C "${ROOT}/checkpoints"

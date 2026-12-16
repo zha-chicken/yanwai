@@ -1,4 +1,4 @@
-"""Publish the entire yanwai-v10 5-tier model family + Static WASM Space + Official Collection to HuggingFace Hub."""
+"""Publish the entire yanwai-v11 100% Commercial-Clean 5-tier model family + Static WASM Space + Official Collection to HuggingFace Hub."""
 
 import argparse
 import shutil
@@ -10,42 +10,40 @@ from huggingface_hub import HfApi
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = ROOT / "hf_bundles"
 
-MODEL_ORDER_V10 = [
-    "yanwai-v10-tiny",
-    "yanwai-v10-mini",
-    "yanwai-v10-lite",
-    "yanwai-v10",
-    "yanwai-v10-macbert-large",
+MODEL_ORDER_V11 = [
+    "yanwai-v11-tiny",
+    "yanwai-v11-mini",
+    "yanwai-v11-lite",
+    "yanwai-v11",
+    "yanwai-v11-macbert-large",
 ]
 
-EXISTING_COLLECTION_SLUG = "zha-chicken/yanwai-v9-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80"
 
-
-def stage_static_space_v10(static_dir: Path):
+def stage_static_space_v11(static_dir: Path):
     if static_dir.exists():
         shutil.rmtree(static_dir)
     shutil.copytree(ROOT / "hf" / "static_space", static_dir)
-    shutil.copy2(ROOT / "onnx_v10" / "yanwai-v10-tiny" / "model.int8.onnx", static_dir / "model.int8.onnx")
-    shutil.copy2(ROOT / "checkpoints" / "yanwai-v10-tiny" / "metadata.json", static_dir / "metadata.json")
-    shutil.copy2(ROOT / "checkpoints" / "yanwai-v10-tiny" / "vocab.txt", static_dir / "vocab.txt")
+    shutil.copy2(ROOT / "onnx_v11" / "yanwai-v11-tiny" / "model.int8.onnx", static_dir / "model.int8.onnx")
+    shutil.copy2(ROOT / "checkpoints" / "yanwai-v11-tiny" / "metadata.json", static_dir / "metadata.json")
+    shutil.copy2(ROOT / "checkpoints" / "yanwai-v11-tiny" / "vocab.txt", static_dir / "vocab.txt")
     shutil.copy2(ROOT / "zhtone" / "cldr_emoji_zh.json", static_dir / "cldr_emoji_zh.json")
     mb = (static_dir / "model.int8.onnx").stat().st_size / (1024 * 1024)
     print(f"Staged Static Space -> {static_dir} (model.int8.onnx = {mb:.2f} MB)", flush=True)
 
 
-def publish_v10_collection(api: HfApi, owner: str, space_name: str) -> str:
-    title = "言外 Yanwai v10 — Chinese Pragmatics & Hostility Family"
+def publish_v11_collection(api: HfApi, owner: str, space_name: str) -> str:
+    title = "言外 Yanwai v11 — Commercial-Clean Chinese Pragmatics & Hostility Family"
     desc = (
-        "Yanwai v10 (fv=11 Context-Gated FiLM + 3-Teacher TAKD) 5-tier pure neural Chinese pragmatics & hostility "
-        "family (zero regex, Apache-2.0). Start with ⭐ yanwai-v10-lite."
+        "Yanwai v11 (fv=12 IDS Glyph + Phonetic + FiLM, 100% Apache-2.0, ZERO CC BY-NC data) 5-tier neural "
+        "Chinese pragmatics & hostility family. Start with ⭐ yanwai-v11-lite."
     )[:150]
     items = [
-        (f"{owner}/yanwai-v10-lite", "model", "⭐ FLAGSHIP DEFAULT (12L Super-TAKD, 119M) — Beats DeepSeek-Flash on all 4 ToxiCloakCN (95.1/88.8/83.5/93.5%), SCCD 9.4× lower FPR (2.7%), COLD lowest FPR 4.63%, IM 8/8, ShortProf 15/15, 124MB INT8 ONNX."),
-        (f"{owner}/{space_name}", "space", "🌐 LIVE 100% LOCAL BROWSER DEMO — Runs 15.33 MB yanwai-v10-tiny INT8 ONNX in WebAssembly (0 bytes uploaded) + Children's Smartwatch Guardian & DeepSeek-Flash Leaderboard."),
-        (f"{owner}/yanwai-v10-tiny", "model", "⌚ ON-DEVICE SMARTWATCH EDGE (6L 3-Teacher TAKD, 14.6M) — 15.33 MB INT8 ONNX (1.4–4.9 ms), beats DeepSeek-Flash on ToxiCloakCN clean & full-homo (80.1%), Suite H 0.996 (0 FP), ShortProf 15/15, IM 8/8."),
-        (f"{owner}/yanwai-v10-mini", "model", "📱 MOBILE & FAST CPU EDGE (4L 3-Teacher TAKD, 57.1M) — First 4L breaking SCCD 0.85 (0.8517, impl 0.7549), beats DeepSeek-Flash on all 4 ToxiCloakCN, IM 8/8, 105MB zero-drop INT8."),
-        (f"{owner}/yanwai-v10", "model", "☁️ 24L CLOUD GPU FLAGSHIP (Born-Again Clean-View KD, 348M) — 31/31 (100%) blind probes, IM 8/8 (0 FP), Suite H 0.998 (0 FP), ToxiCloakCN 0.9356/0.8823/0.8381, COLD FPR 4.94%."),
-        (f"{owner}/yanwai-v10-macbert-large", "model", "🎯 24L PRAGMATICS & COLD CHAMPION (MacBERT-Large FiLM, 348M) — All-time highest COLD test surf AUC 0.8223, Suite H 22/22 TP (0.996, 14/14 Sarc), IM 8/8 (0 FP), replies-v7 93.2%."),
+        (f"{owner}/yanwai-v11-lite", "model", "⭐ FLAGSHIP DEFAULT (12L Apache-2.0, 121M) — 100% commercial-clean, 31/31 probes, IM 8/8, COLD FPR 5.8% (Con 2.9%), SCCD 0.8368 (FPR 2.9%), 0-shot ToxiCloakCN 0.797 (Emoji +0.35pt), 125.5MB INT8."),
+        (f"{owner}/{space_name}", "space", "🌐 LIVE 100% LOCAL BROWSER DEMO — Runs 16.09 MB yanwai-v11-tiny INT8 ONNX in WebAssembly (Apache-2.0, 0 bytes uploaded) + IDS Glyph/Split/Emoji Anti-Cloaking & Smartwatch Guardian."),
+        (f"{owner}/yanwai-v11-tiny", "model", "⌚ ON-DEVICE SMARTWATCH EDGE (6L 3T-TAKD, 14.6M) — 16.09 MB INT8 ONNX (1.74–5.51 ms), IM 8/8, Suite H 22/22 TP (Ironic 0.990), SCCD FPR 2.0% (36× lower than LLM), COLD Con FPR 2.4%."),
+        (f"{owner}/yanwai-v11-mini", "model", "📱 MOBILE & FAST CPU EDGE (4L 3T-TAKD, 59.2M) — Suite H 22/22 TP & ROC AUC 1.000 (14/14 Sarc), IM 8/8, SCCD 0.8119, dual INT8 ONNX (106.4MB zero-drop + 65.9MB compact)."),
+        (f"{owner}/yanwai-v11", "model", "☁️ 24L CLOUD GPU FLAGSHIP (Born-Again 4-View Clean-KD, 350M) — 31/31 probes, IM 8/8, lowest COLD FPR 5.0% (Con 2.6%), #1 strict 0-shot ToxiCloakCN 0.8206, SCCD Sess F1 90.51%."),
+        (f"{owner}/yanwai-v11-macbert-large", "model", "🎯 24L PRAGMATICS & ZERO-FP SPECIALIST (MacBERT-Large fv=12, 350M) — Suite H 0/22 FP & 1.000 AUC, IM 8/8, SCCD FPR 2.2%, COLD Con FPR 2.5% (os 0.8%), 0-shot Emoji +0.33pt."),
     ]
     try:
         col = api.create_collection(
@@ -58,7 +56,6 @@ def publish_v10_collection(api: HfApi, owner: str, space_name: str) -> str:
         slug = col.slug
     except Exception as exc:
         print(f"  [info] create_collection hit limit ({exc}); upgrading existing official collection...", flush=True)
-        # Upgrade existing official collection in-place cleanly
         existing = None
         for c in api.list_collections(owner=owner):
             if "yanwai" in c.slug.lower():
@@ -73,7 +70,7 @@ def publish_v10_collection(api: HfApi, owner: str, space_name: str) -> str:
             if it.item_id not in {x[0] for x in items}:
                 api.delete_collection_item(collection_slug=slug, item_object_id=it.item_object_id)
 
-    for idx, (item_id, item_type, note) in enumerate(items):
+    for item_id, item_type, note in items:
         try:
             api.add_collection_item(
                 collection_slug=slug,
@@ -84,7 +81,6 @@ def publish_v10_collection(api: HfApi, owner: str, space_name: str) -> str:
             )
         except Exception as exc:
             print(f"  [warn] add_collection_item {item_id}: {exc}", flush=True)
-    # Enforce exact display order (yanwai-v10-lite #1 Flagship, Space #2, tiny #3, mini #4, v10 #5, macbert-large #6)
     col = api.get_collection(slug)
     id_to_obj = {it.item_id: it.item_object_id for it in col.items}
     for pos, (item_id, _, note) in enumerate(items):
@@ -115,8 +111,8 @@ def main():
     print(f"Authenticated on HuggingFace Hub as: {owner}", flush=True)
 
     if args.only_static_space:
-        static_dir = BUNDLES / "yanwai-static-space-v10"
-        stage_static_space_v10(static_dir)
+        static_dir = BUNDLES / "yanwai-static-space-v11"
+        stage_static_space_v11(static_dir)
         space_id = f"{owner}/{args.space_name}"
         t0 = time.time()
         print(f"\n=== Publishing FREE Static WASM Space: https://huggingface.co/spaces/{space_id} ===", flush=True)
@@ -125,14 +121,13 @@ def main():
             repo_id=space_id,
             repo_type="space",
             folder_path=str(static_dir),
-            commit_message="Upgrade Static Space to yanwai-v10-tiny (15.33 MB per-channel INT8 WASM, fv=11 FiLM + 3T-TAKD) & v10 Leaderboard",
+            commit_message="Upgrade Static Space to yanwai-v11-tiny (16.09 MB Apache-2.0 commercial-clean INT8 WASM, fv=12 IDS Glyph + Phonetic + FiLM)",
         )
         print(f"  [OK] Uploaded Static Space {space_id} in {time.time()-t0:.1f}s", flush=True)
         return
 
-    # 1. Upload all 5 yanwai-v10 model repos
     if not args.skip_models:
-        for name in MODEL_ORDER_V10:
+        for name in MODEL_ORDER_V11:
             local_dir = BUNDLES / name
             if not local_dir.exists():
                 print(f"[SKIP] Missing bundle: {local_dir}", flush=True)
@@ -145,14 +140,13 @@ def main():
                 repo_id=repo_id,
                 repo_type="model",
                 folder_path=str(local_dir),
-                commit_message=f"Publish {name} (feature_version=11, Context-Gated FiLM + Clean-to-Cloaked Cross-View KD + 3-Teacher Super-TAKD)",
+                commit_message=f"Publish {name} (100% commercial-clean Apache-2.0, feature_version=12 IDS Glyph + Phonetic + FiLM + Confident COLD)",
             )
             print(f"  [OK] Uploaded {repo_id} in {time.time()-t0:.1f}s", flush=True)
 
-    # 2. Upgrade live Static WASM Space to yanwai-v10-tiny
     if not args.skip_space:
-        static_dir = BUNDLES / "yanwai-static-space-v10"
-        stage_static_space_v10(static_dir)
+        static_dir = BUNDLES / "yanwai-static-space-v11"
+        stage_static_space_v11(static_dir)
         space_id = f"{owner}/{args.space_name}"
         t0 = time.time()
         print(f"\n=== Updating Static WASM Space: https://huggingface.co/spaces/{space_id} ===", flush=True)
@@ -161,15 +155,14 @@ def main():
             repo_id=space_id,
             repo_type="space",
             folder_path=str(static_dir),
-            commit_message="Upgrade Static Space to yanwai-v10-tiny (15.33 MB per-channel INT8 WASM, fv=11 FiLM + 3T-TAKD) & v10 Leaderboard",
+            commit_message="Upgrade Static Space to yanwai-v11-tiny (16.09 MB Apache-2.0 commercial-clean INT8 WASM, fv=12 IDS Glyph + Phonetic + FiLM)",
         )
         print(f"  [OK] Uploaded Static Space {space_id} in {time.time()-t0:.1f}s", flush=True)
 
-    # 3. Create / upgrade Official Yanwai v10 Collection
     if not args.skip_collection:
-        publish_v10_collection(api, owner, args.space_name)
+        publish_v11_collection(api, owner, args.space_name)
 
-    print("\n=== ALL YANWAI V10 HUGGINGFACE REPOS, SPACE & COLLECTION PUBLISHED ===", flush=True)
+    print("\n=== ALL YANWAI V11 HUGGINGFACE REPOS, SPACE & COLLECTION PUBLISHED ===", flush=True)
 
 
 if __name__ == "__main__":

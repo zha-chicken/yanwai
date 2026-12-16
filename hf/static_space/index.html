@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Yanwai · 言外 — 听见话里没说出口的部分</title>
-  <meta name="description" content="言外（Yanwai v10）：开源、纯端到端神经网络驱动的中文语用与潜台词识别模型。15.33 MB 端侧模型在浏览器本地运行，零数据上传。" />
+  <meta name="description" content="言外（Yanwai v11）：100% Apache-2.0 商用合规、纯端到端神经网络驱动的中文语用与潜台词识别模型。16.09 MB 端侧模型在浏览器本地运行，零数据上传。" />
   <meta property="og:title" content="Yanwai · 言外" />
-  <meta property="og:description" content="中文潜台词识别（v10）。15.33 MB，浏览器本地运行，零上传。" />
+  <meta property="og:description" content="中文潜台词识别（v11 商用合规）。16.09 MB，浏览器本地运行，零上传。" />
   <meta name="theme-color" content="#FAFAF8" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fff' font-family='Georgia,serif' font-style='italic'%3EY%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -66,7 +66,7 @@
           <div class="ev-result" id="evResult" hidden></div>
         </div>
 
-        <p class="fineprint" id="fineprint">15.33 MB 模型在你的浏览器本地运行 &nbsp;·&nbsp; 输入内容不会离开这台设备</p>
+        <p class="fineprint" id="fineprint">16.09 MB 模型在你的浏览器本地运行 &nbsp;·&nbsp; Apache-2.0 商用合规 &nbsp;·&nbsp; 输入内容不会离开这台设备</p>
       </div>
 
       <button class="explore" id="exploreBtn" type="button">
@@ -177,7 +177,7 @@
           <div style="--c: var(--emo)"><span class="n">01</span><h3>真实底层情绪</h3><p>平静、喜悦、悲伤、愤怒、恐惧、厌恶、惊讶。读出真实态度，而非反讽时的字面情绪。</p></div>
           <div style="--c: var(--sar)"><span class="n">02</span><h3>讽刺 / 阴阳怪气</h3><p>结合语境识别反话与含沙射影。</p></div>
           <div style="--c: var(--cov)"><span class="n">03</span><h3>隐蔽敌意 / 人际操控</h3><p>被动攻击、阴阳夸赞、煤气灯、道德绑架、冷暴力与孤立排挤；同一句话在不同语境下正反消歧。</p></div>
-          <div style="--c: var(--exp)"><span class="n">04</span><h3>表层显性恶意</h3><p>脏话、羞辱、威胁，以及谐音字与 Emoji 伪装——由内置的汉字 / 拼音双流编码识破。</p></div>
+          <div style="--c: var(--exp)"><span class="n">04</span><h3>表层显性恶意</h3><p>脏话、羞辱、威胁，以及形近替字、拆字、谐音与 Emoji 伪装——由内置「静态 IDS 字形 + 拼音」双模态编码零正则识破。</p></div>
         </div>
       </section>
 
@@ -192,8 +192,8 @@
         <div class="board">
           <div class="board-row board-th">
             <span>指标</span>
-            <span><b data-bind="yanwaiName"></b><small>15.33 MB · 端侧本地</small></span>
-            <span><b data-bind="yanwaiLiteName"></b><small>124.4 MB · 12L 综合旗舰</small></span>
+            <span><b data-bind="yanwaiName"></b><small>16.09 MB · 端侧本地</small></span>
+            <span><b data-bind="yanwaiLiteName"></b><small>125.5 MB · 12L 商用旗舰</small></span>
             <span><b data-bind="llmName"></b><small>云端 API</small></span>
           </div>
           <div id="boardRows"></div>
