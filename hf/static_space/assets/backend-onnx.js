@@ -119,12 +119,9 @@
     constructor(vocabText, cldrMap, meta) {
       this.vocab = new Map();
       const lines = vocabText.replace(/\r\n/g, "\n").split("\n");
-      let idx = 0;
-      for (const line of lines) {
-        if (line.length > 0 || idx === 0) {
-          this.vocab.set(line, idx);
-          idx++;
-        }
+      if (lines.length && lines[lines.length - 1] === "") lines.pop();
+      for (let i = 0; i < lines.length; i++) {
+        this.vocab.set(lines[i], i);
       }
       SPECIAL_TOKENS.forEach((tok, i) => this.vocab.set(tok, 21128 + i));
       this.clsId = this.vocab.get("[CLS]") ?? 101;
