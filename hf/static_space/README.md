@@ -13,7 +13,7 @@ models:
   - zha-chicken/yanwai-v11-mini
   - zha-chicken/yanwai-v11
   - zha-chicken/yanwai-v11-macbert-large
-short_description: 16.1MB Apache-2.0 in-browser WASM demo of Yanwai v11 Tiny (0 upload)
+short_description: 16.1MB Apache-2.0 in-browser WASM demo of Yanwai v11 Tiny
 ---
 
 # 🛡️ 言外 (Yanwai v11) — 100% 商用合规浏览器本地实时演示
