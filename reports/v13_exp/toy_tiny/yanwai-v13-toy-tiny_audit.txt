@@ -1,0 +1,40 @@
+====================================================================================================================
+YANWAI V13 FRONTIER AUDIT: yanwai-v13-toy-tiny | arch=gemini | params=17.03M | baseline=yanwai-v12-tiny-h288 (6L)
+====================================================================================================================
+Thresholds: th_surf(st/so/con)=0.801/0.748/0.940 | th_host(st/so/ev)=0.740/0.778/0.350
+
+--- FRONTIER DELTA SUMMARY (vs yanwai-v12-tiny-h288 (6L)) ---
+Metric                             |        v13 |  v12 Champ |      Delta
+--------------------------------------------------------------------------
+COLD AUC                           |     0.8702 |     0.8585 |    +0.0117
+COLD Bal F1                        |     0.5877 |     0.5980 |    -0.0103
+COLD Bal FPR (lower)               |       4.9% |       5.2% |     -0.3pp
+COLD anti_bias FPR (lower)         |      14.8% |      15.3% |     -0.5pp
+COLD Con FPR (lower)               |       1.1% |       1.4% |     -0.3pp
+SCCD(so) CommAUC                   |     0.8388 |     0.7984 |    +0.0404
+SCCD(so) Exp AUC                   |     0.8515 |     0.8102 |    +0.0413
+SCCD(so) Imp AUC                   |     0.7455 |     0.7118 |    +0.0337
+SCCD(so) Bal Recall                |      22.0% |      16.9% |     +5.1pp
+SCCD(so) Bal F1                    |      34.1% |      27.4% |     +6.7pp
+SCCD(so) TPR@5%FPR                 |      34.9% |      28.4% |     +6.5pp
+SCCD(so) SessT10 AUC               |     0.9517 |     0.9299 |    +0.0218
+SCCD(so) SessT10 F1                |     0.8976 |     0.8789 |    +0.0187
+ToxiCloak(full) base AUC           |     0.8152 |     0.7474 |    +0.0678
+ToxiCloak(full) h_kw AUC           |     0.7748 |     0.7074 |    +0.0674
+ToxiCloak(full) e_kw AUC           |     0.8053 |     0.7468 |    +0.0585
+ToxiCloak(unseen) base AUC         |     0.8016 |     0.7553 |    +0.0463
+ToxiCloak(unseen) h_kw AUC         |     0.7542 |     0.6982 |    +0.0560
+Suite H Hostility TP               |      16/22 |      20/22 |         -4
+Suite H Hostility FP (lower)       |       2/22 |       3/22 |         -1
+Suite H ROC AUC                    |      0.921 |      0.938 |     -0.016
+Suite H Sarcasm TP                 |       8/14 |      10/14 |         -2
+IM 8 Scenarios                     |        8/8 |        8/8 |         +0
+31P Blind Probes                   |      30/31 |      30/31 |         +0
+31-Probe Diagnostic Matrix         |      28/31 |          - |          -
+  Diag31 Fails: ['G6_shabi_homo1', 'G8_naoqian_glyph', 'W3_self_dep_joy']
+
+COLD Detail: AUC=0.8702 (surf=0.8649, impl=0.7162) | F1=0.5877 P=85.6% R=44.8% FPR=4.9% (ab=14.8% [g=24.9/r=16.9/rg=9.5], os=2.4%)
+SCCD Detail: CommAUC=0.8388 (Exp=0.8515, Imp=0.7455, impl_h=0.7219) | Bal P=75.3% R=22.0% FPR=2.4% TPR@5%=34.9% ConFPR=0.8%
+ToxiCloak Detail: full base=0.8152 h_kw=0.7748(-0.0404) h_full=0.7670 e_kw=0.8053 | unseen base=0.8016 h_kw=0.7542(-0.0473)
+Suite H Detail: Host=16/22 FP=2/22 Wins=20/22 AUC=0.921 | Sarc=8/14 BenFP=2/22 ProfFP=0/4 | Fails=['H8', 'H9', 'H13', 'H15', 'H16', 'H20', 'H21']
+Total eval elapsed: 45.3s

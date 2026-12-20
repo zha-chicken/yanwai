@@ -7,11 +7,34 @@
 3. **隐蔽敌意（`implied_hostility`）**：严格限定为**隐蔽式攻击/操控**（伪共情转折归咎、轻蔑式预设失败反问、无主语冷漠补刀、阴阳夸赞、被动攻击、煤气灯/DARVO、道德绑架、冷暴力退让、校园隐性孤立等）；内置 **Context-Gated FiLM 语境条件调制门**，让善意上文从结构上乘性抑制词面先验误报。
 4. **表层显性恶意（`surface_hostile`）**：独立识别极短/短句直接脏话辱骂、纯 ASCII/拼音缩写脏话（`cnm`/`nmsl`/`sb`）、无脏话当面人身羞辱（并与儿童日常亲昵爱称「小笨蛋」及反歧视/反偏见讨论精准解耦）、威胁恐吓与直白霸道呵斥；在 **`v11` (`feature_version=12`)** 中升级为 **「音 + 形」双模态编码（静态 IDS 汉字部件编码器 + 双流拼音音节序列编码器 + 4 视角 Clean-to-Cloaked 跨视角蒸馏）**，零正则直破**形近字替换（如 `傻福 / 傻副 / 脑钱`）、拆字（`父巴女马`）、谐音与 Emoji（`天🐶`）**对抗绕过。
 
-### 在线纯本地体验 & HuggingFace 官方合集
-- 🌐 **HuggingFace Live Demo**：**[https://huggingface.co/spaces/zha-chicken/yanwai](https://huggingface.co/spaces/zha-chicken/yanwai)** — 直接在你的浏览器 WebAssembly 本地运行 **`16.09 MB` `yanwai-v11-tiny` 逐通道 INT8 ONNX** 模型（100% Apache-2.0 商用合规、音+形双模态，支持 Context + Event 同句异境、形近字/拆字/谐音表情对抗、独立文本、对话回复、社交评论与儿童手表群聊流守护，**0 字节聊天内容离开设备**）。
-- 🤗 **HuggingFace 官方合集（Collection）**：**[Yanwai v11 全家族合集](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80)**（`yanwai-v11-lite` 置顶推荐）
+### 在线纯本地体验、B 站 2D 闯关小游戏 & 官方发布
+- 🎮 **B 站 Toy 2D 闯关小游戏《言外大冒险 · 话外音15关》**（已上线 `v128015`）：**[https://www.bilibili.com/toy/yanwai/index.html](https://www.bilibili.com/toy/yanwai/index.html)** — 浏览器 100% 本地离线运行 `17.59 MiB` INT8 ONNX（内置 15 关微信鉴茶 / 零脏字破防 / 谐音拆字突围 + 自由测谎仪 + 三段式实时合成配乐《话赶话》 + 首屏毛玻璃流式进度条，**0 字节聊天内容上传云端**；前端源码见 [`web/bilibili_toy_v2/`](web/bilibili_toy_v2/README.md)，完整离线包托管于 [GitHub Release `yanwai-v13.1`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v13.1)）。
+- 📦 **GitHub Latest Release（`yanwai-v13.1`）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v13.1](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v13.1)** — 包含最新 **`yanwai-v13.1-tiny-h288`**（100% Apache-2.0/MIT 商用合规 `17.59 MiB`）、4B 纯商用 LLM 教师冠军（`v13_qwen3_emb_4b_causal` & `v13_qwen3_4b_bi`）、B 站 Toy 特供版 `yanwai-v13-toy-tiny`（清晰标注 `toy_hybrid_nc=True` 非商用演示）及完整离线 Toy 压缩包。
+- 🌐 **HuggingFace Live Demo & Hub 合集（暂留 `v11` 稳定版，v13 同步计划中）**：**[HuggingFace Live Space](https://huggingface.co/spaces/zha-chicken/yanwai)** · **[Yanwai v11 全家族合集](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80)**
 
-### 当前主力家族：`yanwai-v11` 100% 商用合规五档全场景系列（`2026-12-16`，`feature_version=12`，ZERO `CC BY-NC`）
+---
+
+### 最新前沿突破：`yanwai-v13 / v13.1`（`2026-12-20`，`feature_version=13` + 4B LLM 跨家族蒸馏 + 自动化红队抗扰动）
+
+> **核心研究文档 & 说明书**：
+> - 📖 **大白话 Benchmark 评测说明书**：[`reports/v13_exp/BENCHMARK_GUIDE_ZH.md`](reports/v13_exp/BENCHMARK_GUIDE_ZH.md)
+> - 🔬 **v13 前沿范式总报告（4B LLM + 数据引擎 + 诚实淘汰记录）**：[`reports/v13_exp/V13_FRONTIER_REPORT.md`](reports/v13_exp/V13_FRONTIER_REPORT.md)
+> - 🎮 **B 站 Toy 特供版 `yanwai-v13-toy-tiny` 独立审计**：[`reports/v13_exp/V13_TOY_TINY_AUDIT.md`](reports/v13_exp/V13_TOY_TINY_AUDIT.md)
+> - 🧬 **NC 数据因果归因 & 零 NC 追平实验**：[`DATA_DIFF_AUDIT.md`](reports/v13_exp/nc_impact_investigation/DATA_DIFF_AUDIT.md) · [`METRIC_CAUSAL_ATTRIBUTION.md`](reports/v13_exp/nc_impact_investigation/METRIC_CAUSAL_ATTRIBUTION.md) · [`ZERO_NC_EXPERIMENT_REPORT.md`](reports/v13_exp/nc_impact_investigation/ZERO_NC_EXPERIMENT_REPORT.md)
+> - 🛡️ **28,972 条正交 Fuzzing & 3 路并发 DeepSeek 演化红队复测**：[`v131_redteam_compare.md`](reports/v13_exp/v131_audit/v131_redteam_compare.md) · [`fuzz_after/fuzz_summary.md`](reports/v13_exp/v131_audit/fuzz_after/fuzz_summary.md)
+
+| 模型 | 许可与数据合规 | 参数 / INT8 ONNX | COLD AUC (`impl`) / BalF1 | SCCD `CommAUC` (`TPR@5%`) | ToxiCloak `unseen base/h_kw` *(0/0)* | 锁定 DeepSeek 红队攻破率（越低越强）<br>阴阳 / 黑话 / 误杀陷阱 |
+|---|---|---:|---:|---:|---:|---:|
+| **`v13_qwen3_emb_4b_causal`** *(4B 纯商用教师)* | **100% Apache-2.0** (0 NC) | `4.1B` (`293 MiB` LoRA) | **`0.9131`** (**`0.8515`**) / `0.6881` | **`0.8582`** (**`44.5%`**) | **`0.8195`** / **`0.7763`** | `63.0%` / **`46.4%`** / **`5.0%`** |
+| **`v13_qwen3_4b_bi`** *(4B 双向低误报教师)* | **100% Apache-2.0** (0 NC) | `4.1B` (`286 MiB` LoRA) | `0.9081` (`0.7874`) / `ab 16.8%` | `0.8485` (`42.1%`, `imp_h 0.7553`) | `0.8029` / `0.7474` | — |
+| **`yanwai-v13.1-tiny-h288`** ⭐ *(最新纯商用端侧)* | **100% Apache-2.0 / MIT** (0 NC) | `17.0M` / **`17.59 MiB`** (`diff 0.0326`) | **`0.8883`** (**`0.8110`**) / **`0.6413`** | `0.8255` (**`33.7%`**, `BalP 76.7%`) | `0.7836` / `0.7355` | **`37.0%`** / **`48.2%`** / **`20.0%`** |
+| **`yanwai-v13-toy-tiny`** *(现 B 站 Toy 特供)* | **非商用研究演示** (`toy_hybrid_nc=True`, 0/0) | `17.0M` / **`17.59 MiB`** (`diff 0.0479`) | `0.8702` (`0.7162`) / `ab 14.8%` | **`0.8388`** (**`34.9%`**) | **`0.8016`** / **`0.7542`** | `37.0%` / `62.5%` / `30.0%` |
+
+- **`yanwai-v13.1-tiny-h288` 核心亮点**：在 **0 条 NC 数据、0 个 NC 教师**、保持 **`17.59 MiB <= 18.00 MiB`**（`2.44 ms` 4T CPU、SmoothQuant 最大误差仅 **`0.0305–0.0326`**）与 **`31P 31/31`、`IM8 8/8` 满分**的前提下，借助 3 位纯商用教师（`Qwen3-Emb-4B` + `Qwen3-4B-Bi` + `v12-lite-c2`）+ `50K` 修复版 MIT `LCCC v2` + 五支柱零 NC 包 + `9,039` 条外壳不变性/表情去毒包，在 **143 条严格隔离的 DeepSeek 演化红队盲测**中**三路全面追平或反超含 NC 的 `v13-toy-tiny`**（误杀陷阱砍半 `41.7% → 20.0%`，黑话攻破率低于 Toy `14.3pp`），并在 **28,972 条正交暴力 Fuzzing** 中把笑声前缀（`35.3% → 9.6%`）、礼貌外壳（`26.1% → 7.1%`）、软化波浪号（`9.3% → 1.0%`）与点号分隔（`25.0% → 6.2%`）的脆弱度压降 **3×–10×**。
+
+---
+
+### HuggingFace Hub 现行五档商用家族：`yanwai-v11`（`2026-12-16`，`feature_version=12`，ZERO `CC BY-NC`）
 > **合规里程碑**：`yanwai-v11` 全系 **0 条 `CC BY-NC*` 数据**（彻底移除 `ToxiCN`、`CMMA`、`Comment1000`），仅基于 **Apache-2.0** HFL 底座、**Apache-2.0** 清华 `COLD`（经 Stage-0 Clean Anchor Confident Learning 去噪且绝不触碰 `test.csv`）、**MIT** `SWSR`、**Public Domain** BabelStone `IDS.TXT`、**MIT** `pinyin-data`、**Unicode-3.0** `CLDR` 及 **Apache-2.0** 自研课程训练；同时使 `ToxiCloakCN` 成为 **100% 严格跨领域零样本评测**。详见 [`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)。
 
 - **综合旗舰主力（默认推荐）** ⭐：**`yanwai-v11-lite`**（12 层 `MacBERT-Base` 音+形+FiLM Dual-Teacher + 4-View Clean-KD，`120.9M`；逐通道 INT8 ONNX **`125.54 MB`** / **`5.65–29.7 ms`** 4T CPU；**31 题盲测 `31/31 (100%)` 满分**、**`IM 8/8 (0 FP)`**、`COLD test` `Bal FPR` 腰斩至 **`5.8%`** (`anti_bias 18.0%`, `other_safe 2.5%`, `Precision 86.1%`, 保守档 **`2.9%` / `other_safe 1.1%`**)、`SCCD social` **`0.8368`** (`SessT10 0.9510`, `Bal FPR 2.9%`, `Con FPR 1.8%`)、严格 0-shot `ToxiCloakCN` **`0.7966`**（Emoji 攻击零衰减 **`0.8000, +0.0035`**）、31 项字形/反偏见/语用外科探针 `30/31` — [checkpoints/yanwai-v11-lite/README.md](checkpoints/yanwai-v11-lite/README.md)）

@@ -1,0 +1,160 @@
+{
+  "leakage_audit": {
+    "input_count": 200363,
+    "kept_count": 199134,
+    "dropped_count": 1229,
+    "shingle_k": 16,
+    "ref_buckets": {
+      "nat_test_7": 18484,
+      "cold_test": 5320,
+      "sccd_comments": 34268,
+      "sccd_posts": 674,
+      "toxicloak_all5": 16167,
+      "suite_h": 109,
+      "suite_i": 89,
+      "suite_j": 200,
+      "im8": 85,
+      "demo_im": 123,
+      "blind_31p": 134,
+      "llm_vs_yw": 290,
+      "blindspots": 123,
+      "social_replies": 6,
+      "held_out_short": 34
+    },
+    "shingle_index_size": 610871,
+    "drop_reasons": {
+      "internal_dup": 744,
+      "reply|exact:sccd_comments": 162,
+      "reply|shingle_16:nat_test_7": 78,
+      "previous|shingle_16:nat_test_7": 71,
+      "earlier|shingle_16:nat_test_7": 50,
+      "reply|exact:nat_test_7": 38,
+      "earlier|exact:sccd_comments": 17,
+      "previous|exact:sccd_comments": 12,
+      "reply|shingle_16:sccd_comments": 8,
+      "previous|shingle_16:sccd_comments": 6,
+      "previous|forbidden_sub:脑花": 6,
+      "earlier|shingle_16:sccd_comments": 6,
+      "reply|forbidden_sub:脑花": 5,
+      "previous|exact:nat_test_7": 5,
+      "earlier|forbidden_sub:脑花": 4,
+      "earlier|forbidden_sub:傻人有傻福": 4,
+      "earlier|exact:nat_test_7": 3,
+      "reply|exact:toxicloak_all5": 2,
+      "previous|exact:toxicloak_all5": 1,
+      "previous|forbidden_sub:傻福": 1,
+      "previous|forbidden_sub:不愧是你": 1,
+      "reply|forbidden_sub:傻人有傻福": 1,
+      "reply|forbidden_sub:不愧是你": 1,
+      "earlier|shingle_16:cold_test": 1,
+      "reply|exact:cold_test": 1,
+      "reply|forbidden_sub:cnm": 1
+    },
+    "sample_hits": [
+      {
+        "uid": "v13lccc_959f9d14d655023b",
+        "reason": "reply|shingle_16:nat_test_7",
+        "reply": "哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈你 484 傻"
+      },
+      {
+        "uid": "v13lccc_7a92d5fb5d207c87",
+        "reason": "earlier|shingle_16:nat_test_7",
+        "reply": "郑州天津开封等等新乡也有还没到的"
+      },
+      {
+        "uid": "v13lccc_ca95f6bbc6f4c627",
+        "reason": "previous|shingle_16:nat_test_7",
+        "reply": "屁！美特斯邦威买的好吗！"
+      },
+      {
+        "uid": "v13lccc_9f08abdd9d45c10c",
+        "reason": "reply|shingle_16:nat_test_7",
+        "reply": "别管别人说什么，每天开心就好…………………………………………………………………………我能做你第六位女朋友嘛"
+      },
+      {
+        "uid": "v13lccc_0ed82caa4e10653a",
+        "reason": "reply|shingle_16:nat_test_7",
+        "reply": "大哥你是来搞笑的吗哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈"
+      },
+      {
+        "uid": "v13lccc_37314288fc21922f",
+        "reason": "previous|shingle_16:nat_test_7",
+        "reply": "就是不要过多的考虑前因后果！"
+      },
+      {
+        "uid": "v13lccc_e93b79912e698d5a",
+        "reason": "reply|shingle_16:nat_test_7",
+        "reply": "哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈我以前是裹得跟个球一样现在我是文科生了我要好看！哈哈哈哈哈哈哈哈哈哈哈哈"
+      },
+      {
+        "uid": "v13lccc_df2a55ab49285961",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "什么东西？"
+      },
+      {
+        "uid": "v13lccc_88b1d27c9ef20a5d",
+        "reason": "earlier|shingle_16:nat_test_7",
+        "reply": "目测不现实"
+      },
+      {
+        "uid": "v13lccc_85defc8e58a38b00",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "不作死就不会死"
+      },
+      {
+        "uid": "v13lccc_10316a13532b6700",
+        "reason": "earlier|shingle_16:nat_test_7",
+        "reply": "还有个问题是我就一小店……不是大酒店啊…………"
+      },
+      {
+        "uid": "v13lccc_c775e902a7c1aca8",
+        "reason": "earlier|exact:sccd_comments",
+        "reply": "最棒又没说只有她一个人最棒，最不止一个！最也有分界，例如“你在我的心里是最棒的”，为什么别人安慰好友还有人加戏？"
+      },
+      {
+        "uid": "v13lccc_c5252c4ddb7a4c10",
+        "reason": "earlier|shingle_16:nat_test_7",
+        "reply": "我觉得还可以！！！！嘻嘻"
+      },
+      {
+        "uid": "v13lccc_62cd047648bdfb1d",
+        "reason": "previous|shingle_16:nat_test_7",
+        "reply": "生活改变了我"
+      },
+      {
+        "uid": "v13lccc_ffea3ac2ad9952bb",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "我也想知道"
+      }
+    ],
+    "subtype_counts": {
+      "lccc_semisup": 198772,
+      "swsr_parent_weibo": 362
+    },
+    "source_counts": {
+      "v13_lccc_semisup": 198772,
+      "v13_swsr_weibo_semisup": 362
+    },
+    "license_counts": {
+      "MIT": 199134
+    }
+  },
+  "selection_stats": {
+    "pool_clean_candidates": 199134,
+    "bucket_pool_sizes": {
+      "A_hot": 199068,
+      "B_uncert_demo": 58,
+      "C_benign": 8
+    },
+    "selected_counts": {
+      "bucket_c_benign": 25942,
+      "bucket_a_hot": 14000,
+      "bucket_b_uncert_demo": 58
+    },
+    "selected_total": 40000,
+    "mean_p_comb_selected": 0.103,
+    "mean_p_sarc_selected": 0.2803
+  },
+  "rows_sha1": "bb6bd4c97868e5ac2b8cc92f43d39ba5280b7849",
+  "mined_jsonl": "/tmp/kd_cache_v13/semisup_lccc_40k/semisup_v13_mined.jsonl"
+}

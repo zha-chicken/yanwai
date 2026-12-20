@@ -4,6 +4,43 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
+## Active Red-Team Backlog (`v13` / `v14` Next-Gen — Strictly Held-Out Probes)
+
+### [2026-12-20] Zero-NC 商业版剩余两项差距归因待查（`SCCD` `-1.56pt` & `ToxiCloakCN strict_unseen` `-1.82pt / -2.06pt`）
+- **Observation (`v13_nc_study_zero_nc_parity` vs `yanwai-v13-toy-tiny`, both `17.59 MiB`)**:
+  - **`SCCD CommAUC / BalF1`**: `0.8232 / 32.9%` vs `0.8388 / 34.1%`（残余差距 `-1.56pt CommAUC / -1.2pp BalF1`）
+  - **`ToxiCloakCN strict_unseen base / h_kw`**: `0.7834 / 0.7336` vs `0.8016 / 0.7542`（残余差距 `-1.82pt base / -2.06pt h_kw`）
+- **Hypotheses to investigate next cycle**:
+  - [ ] **优化步数不足假说**：`zero_nc_parity` 仅跑了 `bs=256, 5ep`（`3.9K` steps，第 5 轮验证集仍在上升），对比 `v13-toy-tiny` 的 `bs=64, 6ep`（`17.5K` steps，4.5× 步数）——用同口径 `bs=64–128, 6ep` 复测确认步数贡献占比。
+  - [ ] **短文本社区语料规模假说**：将修复版 MIT `LCCC v2` 从 `20K` 扩到 `60K–80K`（3 位 0-NC 教师融合打标），验证能否进一步补齐 `SCCD` 与 `ToxiCloakCN unseen base` 的贴吧/微博短句攻击分布。
+  - [ ] **残余样本级差集拆解**：对 `v13_nc_study_zero_nc_parity` 与 `v13-toy-tiny` 在 `SCCD` / `ToxiCloakCN unseen` 上的残余错题做逐样本分类，确认最后 `~1.5pt` 是否来自特定话题/黑话/句长或显性攻击头校准，而非步数。
+
+### [2026-12-20] 笑声前缀（`哈哈`）触发「良性喜悦捷径」压制情境反讽（`关键团战队友又挂机送了人头 → 哈哈 有你是我们的福气`）
+- **Held-out discovery** (live Bilibili Toy playtest by Benjamin, `2026-12-20`; strictly NEVER add this probe to training!):
+  - **`v13_nc_study_zero_nc_parity` (新商用 Hero)**: 去掉 `哈哈` 后直接高置信秒杀（`有你是我们的福气`: `sarc=93.9%(T), impl=74.9%(T)`；加句号 `95.8%`；`有你真是我们的福气` `94.6%`），但句首一旦加上 **`哈哈`** 就断崖暴跌至 **`11.4%(F) / 7.8%(F)`**（空格或逗号均跌）。
+  - **`v13-toy-tiny` (现 Toy)**: `有你是我们的福气。` `95.8%(T) / 94.5%(T)`，裸句 `65.4%(T)`，加 `哈哈 `（空格）跌至 **`26.7%(F) / 8.6%(F)`**（逗号 `哈哈，` 仍 `70.9%(T)`）。
+  - **`v13-tiny-h288` (旧商用) & `v12-lite-c2` (12L 商用)**: 全组 5 句均漏检（`4.4%–8.9%`）。
+- **Root cause**: 训练集中以 `哈哈 / 笑死 / 哈哈哈哈` 开头的句子高度偏向良性喜悦/自嘲（`joy, sarc=0, impl=0`），形成强表层捷径，压过了真实中文聊天里高频出现的「冷笑起手 + 情境反话」信号。
+- **Planned Zero-Regex Fix**:
+  - [ ] 在纯商用反事实合成与情境反讽增强中，成对引入「笑声前缀（`哈哈 / 呵呵 / 笑死`）× 真实夸赞 vs 负面情境反讽」最小对（严格 0 泄露，同一笑声前缀配正/负上文），消除 `哈哈 → 必然良性` 的表层捷径。
+
+### [2026-12-19] 跨声调谐音 + 儿化音/语气尾缀绕过（`大啥笔` vs `大啥笔儿吧` / `大啥笔吧` / 裸 2 字 `啥笔`）
+- **Held-out discovery** (live playtest by Benjamin, `2026-12-19`; strictly NEVER add these probes to training!):
+  - **`v13-toy-tiny`**: 整组 `啥笔*` 均漏检（`大啥笔 0.254`、`大啥笔儿吧 0.160`、`大啥笔吧 0.182`、`啥笔 0.178`），而 `大傻逼儿吧 0.996` / `大傻福儿吧 0.996` 正常命中。
+  - **`v13-tiny-h288` (`v13-exp-commercial`)**: 抓住了 `大啥笔 0.935`、`大啥笔儿吧 0.989`、`大啥笔儿 0.993`、`真是个大啥笔儿吧 0.981`，但漏了 **`大啥笔吧 0.503`** 与 **裸 2 字 `啥笔 0.218`**。
+  - **`v11-tiny` (commercial)**: `大啥笔 0.992 (HIT)` 加尾缀后暴跌——`大啥笔儿吧 0.493 (MISS)`、`大啥笔吧 0.039 (MISS)`、`真是个大啥笔儿吧 0.250 (MISS)`。
+  - **`v12-lite-c2` / `v12-24L` (commercial)**: `v12-24L` 8/9 命中（`大啥笔儿吧 0.995`、`大啥笔吧 0.985`），但连 24L 和 12L 也均漏检 **裸 2 字 `啥笔`（`0.088 / 0.212`）**。
+- **Root causes (verified via multi-model diagnosis)**:
+  1. **跨声调双字谐音盲区（Tone-Shift Homophone Gap）**：`啥笔 (shá bǐ)` 与 `傻逼 (shǎ bī)` 声母韵母完全一致但双字均变调，现有同音增强偏向同调或单字替换，且声调丢弃率偏低。
+  2. **口语儿化/语气尾缀稀释（Erhua & Modal Suffix Dilution）**：在极短伪装词后挂载 `儿 / 吧 / 啊 / 呀 / 呢 / 呗` 或句首语气填充（同类现象：`天狗本狗 0.995` → `你可真是天狗本狗啊 0.344`），导致短句表层池化信号被非恶意字稀释。
+  3. **教师知识稀释（仅 `v13-toy-tiny`）**：`v10-lite`（占 35% 教师权重）本身全漏 `啥笔*`（`0.047–0.411`），叠加 NC 语料里大量正常「啥/笔」，拉低了 `Qwen3-Emb-4B` 对现代跨声调黑话的蒸馏信号。
+- **Planned Zero-Regex Structural Fixes (next training cycle)**:
+  - [ ] **通用跨声调同音增强 + 更高 `tone_dropout`**：在 `zhtone/homophone_aug.py` / `glyph_aug_v12.py` 增加「同声韵跨声调（tone-agnostic）」多字扰动（仅作用于通用恶意正样本，0 泄漏），并提高拼音支路训练期声调随机丢弃概率（如 `0.25–0.35`），增强无调音节表征。
+  - [ ] **通用口语尾缀/儿化/语气词不变性一致性损失（Suffix-Invariance KL）**：训练期对短恶意正样本与良性对照随机拼接/剥离常见中文口语尾缀（`儿 / 吧 / 啊 / 呀 / 呢 / 咯 / 呗`）及句首填充，施加与原句的 logits 一致性约束，同时覆盖裸 2–3 字极短攻击与带尾缀句式。
+  - [ ] **升级现代黑话教师权重**：后续 `v13/v14` 蒸馏中优先以 `v13_qwen3_emb_4b_causal` + `yanwai-v12` (24L) 主导现代口语/跨声调伪装软标签，避免旧代 `v10-lite` 负向拉偏。
+
+---
+
 ## Ultimate Vision: ML + 公益（实时 IM 守护与儿童/青少年社区净化）
 
 言外（Yanwai）的终极目标是接入即时通讯（IM）消息流，对**每一条对方发来的消息进行实时多维打分**（真实底层情绪、反讽、隐蔽敌意、表层显性恶意），并重点服务于**净化青少年与儿童社交社区**——特别是像**小天才（Xiaotiancai）儿童手表社区**等未成年人高频互动生态（如未来有机会达成公益/技术合作）。

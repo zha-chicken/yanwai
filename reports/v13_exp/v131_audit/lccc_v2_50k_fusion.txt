@@ -1,0 +1,25 @@
+[FUSED KD] Saved -> /tmp/kd_cache_v131_lccc50k/lccc_v2_50k_3t_fused.npz (53.7 MiB)
+{
+  "n_rows": 50000,
+  "mode": "logit_zscore",
+  "teachers": [
+    {
+      "name": "yanwai-v12-lite-c2",
+      "weight": 0.35
+    },
+    {
+      "name": "v13_qwen3_emb_4b_causal",
+      "weight": 0.35
+    },
+    {
+      "name": "v13_qwen3_4b_bi",
+      "weight": 0.3
+    }
+  ],
+  "mean_p_comb": 0.2992,
+  "mean_p_sarc": 0.4067,
+  "mean_agree_w": 0.6307,
+  "frac_high_disagree_ge_0.25": 0.1742,
+  "corr_teacher0_vs_last": 0.5607,
+  "rows_sha1": "5a950dbc90bd78a910c88f466ec287faa72621d3"
+}

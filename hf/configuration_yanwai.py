@@ -15,6 +15,12 @@ class YanwaiConfig(BertConfig):
         feature_version: int = 9,
         max_length: int = 224,
         cldr_emoji: bool = True,
+        use_v13_glyph: bool = True,
+        use_v13_ascii: bool = True,
+        use_v13_dyn_gate: bool = True,
+        use_v13_sym_xattn: bool = True,
+        use_v13_hint: bool = False,
+        py_d_model=None,
         labels=None,
         calibration=None,
         thresholds=None,
@@ -29,6 +35,12 @@ class YanwaiConfig(BertConfig):
         self.feature_version = int(feature_version)
         self.max_length = int(max_length)
         self.cldr_emoji = bool(cldr_emoji)
+        self.use_v13_glyph = bool(use_v13_glyph)
+        self.use_v13_ascii = bool(use_v13_ascii)
+        self.use_v13_dyn_gate = bool(use_v13_dyn_gate)
+        self.use_v13_sym_xattn = bool(use_v13_sym_xattn)
+        self.use_v13_hint = bool(use_v13_hint)
+        self.py_d_model = None if py_d_model is None else int(py_d_model)
         self.labels = list(
             labels or ("neutral", "joy", "sadness", "anger", "fear", "disgust", "surprise")
         )

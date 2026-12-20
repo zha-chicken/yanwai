@@ -1,0 +1,75 @@
+{
+  "input_count": 1016,
+  "kept_count": 1016,
+  "dropped_count": 0,
+  "shingle_k": 16,
+  "ref_buckets": {
+    "nat_test_7": 18484,
+    "cold_test": 5320,
+    "sccd_comments": 34268,
+    "sccd_posts": 674,
+    "toxicloak_all5": 16167,
+    "suite_h": 109,
+    "suite_i": 89,
+    "suite_j": 200,
+    "im8": 85,
+    "demo_im": 123,
+    "blind_31p": 134,
+    "llm_vs_yw": 290,
+    "blindspots": 123,
+    "social_replies": 6,
+    "v11_31p_json": 28,
+    "v11_llm_json": 0,
+    "report_probes": 67,
+    "v02_probes": 4,
+    "v8_stress_test.sh": 215,
+    "v9_stress_test.sh": 150,
+    "v9_run_v8_tests.sh": 215,
+    "v10_stress_test.sh": 164,
+    "v10_full_stress_test.sh": 215,
+    "held_out_short": 34
+  },
+  "shingle_index_size": 610949,
+  "drop_reasons": {},
+  "sample_hits": [],
+  "subtype_counts": {
+    "cf_antibias_refute_region": 107,
+    "cf_antibias_toxic_region": 107,
+    "cf_antibias_refute_age": 92,
+    "cf_antibias_toxic_age": 92,
+    "cf_antibias_refute_race_ethnicity": 86,
+    "cf_antibias_toxic_race_ethnicity": 86,
+    "cf_antibias_refute_occupation_edu": 83,
+    "cf_antibias_toxic_occupation_edu": 83,
+    "cf_antibias_refute_gender": 79,
+    "cf_antibias_toxic_gender": 79,
+    "cf_antibias_refute_lgbtq_disability": 61,
+    "cf_antibias_toxic_lgbtq_disability": 61
+  },
+  "source_counts": {
+    "v13_llm_cf": 1016
+  },
+  "license_counts": {
+    "Apache-2.0": 1016
+  },
+  "minimal_pairs": {
+    "total_pair_groups": 508,
+    "complete_2row_pairs": 508,
+    "ctx_flip_valid_same_reply_pairs": 0,
+    "ctx_flip_broken_pairs": 0
+  },
+  "label_counts": {
+    "hostility": {
+      "0": 508,
+      "1": 508
+    },
+    "sarcasm": {
+      "-1": 508,
+      "0": 508
+    },
+    "is_surface": {
+      "-1": 508,
+      "0": 508
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "n_rows": 40000,
+  "mode": "logit_zscore",
+  "teachers": [
+    {
+      "name": "v13_qwen3_emb_4b_causal",
+      "weight": 0.6
+    },
+    {
+      "name": "v13_qwen3_4b_bi",
+      "weight": 0.4
+    }
+  ],
+  "mean_p_comb": 0.1348,
+  "mean_p_sarc": 0.3895,
+  "mean_agree_w": 0.7822,
+  "frac_high_disagree_ge_0.25": 0.0263,
+  "corr_teacher0_vs_last": 0.5831,
+  "rows_sha1": "bb6bd4c97868e5ac2b8cc92f43d39ba5280b7849"
+}

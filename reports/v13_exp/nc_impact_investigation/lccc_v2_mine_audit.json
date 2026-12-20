@@ -1,0 +1,179 @@
+{
+  "leakage_audit": {
+    "input_count": 300363,
+    "kept_count": 295773,
+    "dropped_count": 4590,
+    "shingle_k": 16,
+    "ref_buckets": {
+      "nat_test_7": 18484,
+      "cold_test": 5320,
+      "sccd_comments": 34268,
+      "sccd_posts": 674,
+      "toxicloak_all5": 16167,
+      "suite_h": 109,
+      "suite_i": 89,
+      "suite_j": 200,
+      "im8": 85,
+      "demo_im": 123,
+      "blind_31p": 134,
+      "llm_vs_yw": 290,
+      "blindspots": 123,
+      "social_replies": 6,
+      "held_out_short": 34
+    },
+    "shingle_index_size": 610871,
+    "drop_reasons": {
+      "reply|exact:nat_test_7": 1935,
+      "internal_dup": 1154,
+      "reply|exact:sccd_comments": 1088,
+      "previous|shingle_16:nat_test_7": 112,
+      "reply|shingle_16:nat_test_7": 107,
+      "earlier|shingle_16:nat_test_7": 66,
+      "previous|exact:sccd_comments": 31,
+      "earlier|exact:sccd_comments": 15,
+      "previous|exact:nat_test_7": 10,
+      "previous|forbidden_sub:脑花": 9,
+      "reply|forbidden_sub:脑花": 8,
+      "reply|exact:toxicloak_all5": 8,
+      "reply|shingle_16:sccd_comments": 6,
+      "previous|shingle_16:sccd_comments": 6,
+      "earlier|shingle_16:sccd_comments": 5,
+      "earlier|exact:nat_test_7": 5,
+      "reply|exact:held_out_short": 5,
+      "reply|exact:im8": 4,
+      "reply|forbidden_sub:不愧是你": 2,
+      "earlier|shingle_16:cold_test": 2,
+      "earlier|forbidden_sub:傻福": 2,
+      "reply|forbidden_sub:傻人有傻福": 2,
+      "earlier|exact:toxicloak_all5": 1,
+      "reply|forbidden_sub:傻福": 1,
+      "earlier|forbidden_sub:脑花": 1,
+      "previous|exact:suite_h": 1,
+      "previous|forbidden_sub:傻人有傻福": 1,
+      "earlier|forbidden_sub:傻人有傻福": 1,
+      "reply|exact:suite_h": 1,
+      "reply|forbidden_sub:cnm": 1
+    },
+    "sample_hits": [
+      {
+        "uid": "v13lccc_5f6a9f509f8be580",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "好吧"
+      },
+      {
+        "uid": "v13lccc_4ae1ca922542730d",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "好吧"
+      },
+      {
+        "uid": "v13lccc_dbc92fb623fff8b9",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "不用"
+      },
+      {
+        "uid": "v13lccc_929cb09809db480c",
+        "reason": "previous|shingle_16:nat_test_7",
+        "reply": "福女士的麻麻不化妆也非常见不得人的昨晚还在群里发了素颜照"
+      },
+      {
+        "uid": "v13lccc_162bf787827d613c",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "我也想知道"
+      },
+      {
+        "uid": "v13lccc_23a61889e7642e68",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "是的是的"
+      },
+      {
+        "uid": "v13lccc_62c29697cc831285",
+        "reason": "previous|exact:sccd_comments",
+        "reply": "趁一切还来得及。"
+      },
+      {
+        "uid": "v13lccc_cff596a8f293084b",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "真的假的"
+      },
+      {
+        "uid": "v13lccc_06f04b2a450c7d91",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "原来如此"
+      },
+      {
+        "uid": "v13lccc_a130ba08d74c2810",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "我也是"
+      },
+      {
+        "uid": "v13lccc_9a7461812e12426d",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "说得好！"
+      },
+      {
+        "uid": "v13lccc_444b66ac15ea86a8",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "好吧"
+      },
+      {
+        "uid": "v13lccc_0d9adfe536d654c9",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "这个可以有"
+      },
+      {
+        "uid": "v13lccc_c06155fae6fc5eb9",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "好吧"
+      },
+      {
+        "uid": "v13lccc_2f5e4b34d33f33a3",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "是的是的"
+      }
+    ],
+    "subtype_counts": {
+      "lccc_semisup": 295411,
+      "swsr_parent_weibo": 362
+    },
+    "source_counts": {
+      "v13_lccc_semisup": 295411,
+      "v13_swsr_weibo_semisup": 362
+    },
+    "license_counts": {
+      "MIT": 295773
+    }
+  },
+  "selection_stats": {
+    "pool_clean_candidates": 295773,
+    "hot_thresh": 0.35,
+    "uncert_low": 0.12,
+    "bucket_pool_sizes": {
+      "A_hot_strict": 12773,
+      "B_demo_hardneg": 16235,
+      "B_uncert": 14399,
+      "C_short_benign": 238652,
+      "C_long_benign": 13714
+    },
+    "selected_counts": {
+      "bucket_a_hot": 8000,
+      "bucket_b_demo_hardneg": 4550,
+      "bucket_b_uncert": 2450,
+      "bucket_c_benign": 5000
+    },
+    "selected_total": 20000,
+    "mean_p_comb_selected": 0.3803,
+    "mean_p_sarc_selected": 0.3428,
+    "frac_p_comb_ge_05": 0.339,
+    "frac_p_comb_ge_035": 0.4,
+    "frac_demo_benign": 0.2275,
+    "p_comb_quantiles_p25_50_75_90": [
+      0.0652,
+      0.1441,
+      0.8073,
+      0.9759
+    ],
+    "reply_len_p50": 11.0
+  },
+  "rows_sha1": "93aac29b2dae2c65e803a09ba214f13009b29312",
+  "mined_jsonl": "/tmp/kd_cache_v13_lccc_v2/semisup_v13_mined.jsonl"
+}

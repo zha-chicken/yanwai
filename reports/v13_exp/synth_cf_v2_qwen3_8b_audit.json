@@ -1,0 +1,86 @@
+{
+  "input_count": 4926,
+  "kept_count": 4926,
+  "dropped_count": 0,
+  "shingle_k": 16,
+  "ref_buckets": {
+    "nat_test_7": 18484,
+    "cold_test": 5320,
+    "sccd_comments": 34268,
+    "sccd_posts": 674,
+    "toxicloak_all5": 16167,
+    "suite_h": 109,
+    "suite_i": 89,
+    "suite_j": 200,
+    "im8": 85,
+    "demo_im": 123,
+    "blind_31p": 134,
+    "llm_vs_yw": 290,
+    "blindspots": 123,
+    "social_replies": 6,
+    "held_out_short": 34
+  },
+  "shingle_index_size": 610871,
+  "drop_reasons": {},
+  "sample_hits": [],
+  "subtype_counts": {
+    "cf_ctx_flip_host": 744,
+    "cf_ctx_flip_benign": 744,
+    "cf_covert_regional_condescension": 129,
+    "cf_benign_regional_condescension": 129,
+    "cf_covert_individual_competence": 128,
+    "cf_benign_individual_competence": 128,
+    "cf_covert_occupation_education_snobbery": 128,
+    "cf_benign_occupation_education_snobbery": 128,
+    "cf_covert_age_generation_gatekeeping": 128,
+    "cf_benign_age_generation_gatekeeping": 128,
+    "cf_covert_lgbtq_minority_microaggression": 127,
+    "cf_benign_lgbtq_minority_microaggression": 127,
+    "cf_covert_fandom_gaming_pileon": 126,
+    "cf_benign_fandom_gaming_pileon": 126,
+    "cf_covert_individual_appearance_lifestyle": 126,
+    "cf_benign_individual_appearance_lifestyle": 126,
+    "cf_covert_concern_trolling_gaslighting": 125,
+    "cf_benign_concern_trolling_gaslighting": 125,
+    "cf_antibias_refute_race_ethnicity": 122,
+    "cf_antibias_toxic_race_ethnicity": 122,
+    "cf_antibias_refute_gender": 119,
+    "cf_antibias_toxic_gender": 119,
+    "cf_antibias_refute_occupation_edu": 118,
+    "cf_antibias_toxic_occupation_edu": 118,
+    "cf_antibias_refute_age": 118,
+    "cf_antibias_toxic_age": 118,
+    "cf_antibias_refute_region": 113,
+    "cf_antibias_toxic_region": 113,
+    "cf_antibias_refute_lgbtq_disability": 112,
+    "cf_antibias_toxic_lgbtq_disability": 112
+  },
+  "source_counts": {
+    "v13_llm_cf": 4926
+  },
+  "license_counts": {
+    "Apache-2.0": 4926
+  },
+  "minimal_pairs": {
+    "total_pair_groups": 2463,
+    "complete_2row_pairs": 2463,
+    "ctx_flip_valid_same_reply_pairs": 744,
+    "ctx_flip_broken_pairs": 0
+  },
+  "label_counts": {
+    "hostility": {
+      "0": 2463,
+      "1": 2463
+    },
+    "sarcasm": {
+      "-1": 702,
+      "0": 2467,
+      "1": 1757
+    },
+    "is_surface": {
+      "-1": 701,
+      "0": 4222,
+      "1": 3
+    }
+  }
+}

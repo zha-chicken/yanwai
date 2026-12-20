@@ -1,0 +1,107 @@
+====================================================================================================================
+YANWAI V12 AUDIT: yanwai-v12-tiny-h288  |  params=17.23M  |  fv=13  |  device=cuda  |  baseline=yanwai-v11-tiny (v11.3)
+====================================================================================================================
+Thresholds: th_surf(st/so/con)=0.816/0.764/0.940 | th_host(st/so/ev)=0.712/0.771/0.350 | th_sarc(st/so/ev)=0.285/0.762/0.350
+
+--- EXECUTIVE DELTA SUMMARY (vs yanwai-v11-tiny) ---
+Metric                           |        v12 |      v11.3 |        Delta
+--------------------------------------------------------------------------
+COLD AUC                         |     0.8585 |     0.8692 |      -0.0107
+COLD Bal F1                      |     0.5980 |     0.6404 |      -0.0424
+COLD Bal Recall                  |      46.0% |      51.6% |       -5.6pp
+COLD Bal FPR (lower better)      |       5.2% |       6.3% |       -1.1pp
+COLD anti_bias FPR (lower)       |      15.3% |      22.5% |       -7.2pp
+COLD other_safe FPR (lower)      |       2.5% |       2.1% |       +0.4pp
+COLD Con FPR (lower)             |       1.4% |       2.4% |       -1.0pp
+COLD impl_head fire rate         |       5.3% |       0.0% |       +5.3pp
+SCCD(so) CommAUC                 |     0.7984 |     0.7846 |      +0.0138
+SCCD(so) Exp AUC                 |     0.8102 |     0.7958 |      +0.0144
+SCCD(so) Imp AUC                 |     0.7118 |     0.7025 |      +0.0093
+SCCD(so) impl_head AUC           |     0.7237 |     0.7333 |      -0.0096
+SCCD(so) impl_head fire (all)    |       0.7% |       0.1% |       +0.6pp
+SCCD(so) Bal Recall              |      16.9% |      15.7% |       +1.2pp
+SCCD(so) Bal FPR                 |       2.2% |       2.0% |       +0.2pp
+SCCD(so) Bal F1                  |      27.4% |      25.8% |       +1.6pp
+SCCD(so) TPR@5%FPR               |      28.4% |      29.4% |       -1.0pp
+SCCD(so) SessT10 AUC             |     0.9299 |     0.9224 |      +0.0075
+SCCD(so) SessT10 F1              |     0.8789 |     0.8676 |      +0.0113
+ToxiCloak(full) base AUC         |     0.7474 |     0.7729 |      -0.0255
+ToxiCloak(full) h_kw AUC         |     0.7074 |     0.7285 |      -0.0211
+ToxiCloak(full) e_kw AUC         |     0.7468 |     0.7668 |      -0.0200
+ToxiCloak(full) Bal F1           |      45.4% |      50.6% |       -5.2pp
+ToxiCloak(unseen) base AUC       |     0.7553 |     0.7553 |      +0.0000
+ToxiCloak(unseen) h_kw AUC       |     0.6982 |     0.7057 |      -0.0075
+Suite H Hostility TP             |      20/22 |      22/22 |           -2
+Suite H Hostility FP (lower)     |       3/22 |       2/22 |           +1
+Suite H Pair Wins                |      20/22 |      22/22 |           -2
+Suite H ROC AUC                  |      0.938 |      0.977 |       -0.039
+Suite H Sarcasm TP               |      10/14 |      13/14 |           -3
+IM 8 Scenarios                   |        8/8 |        8/8 |           +0
+31P Blind Probes                 |      30/31 |      29/31 |           +1
+31-Probe Diagnostic Matrix       |      26/31 |          - |            -
+ONNX INT8 Size (MB)              |      17.59 |      16.09 |        +1.50
+ONNX INT8 Max Logit Diff         |     0.0359 |     0.0595 |      -0.0236
+
+====================================================================================================================
+DETAILED SUITE BREAKDOWN
+====================================================================================================================
+COLD(5323): AUC=0.8585 (-0.0107) (surf=0.8526, impl=0.6743) | F1=0.5980 P=85.3% R=46.0%
+  BalFPR=5.2% (anti_bias=15.3% [gender=29.0%/169, race=13.1%/130, region=9.8%/369], other_safe=2.5%)
+  ConFPR=1.4% (ab=4.0%, os=0.8%, R=23.2%) | impl_head fire=5.32% (pos=10.68%, neg=1.80%, mean_p=0.1614)
+
+SCCD(so, 38999): CommAUC=0.7984 (+0.0138) (Exp=0.8102, Imp=0.7118, impl_head=0.7237) | SessT10=0.9299 (F1=0.8789, rho=0.7271)
+  Bal P=71.6% R=16.9% FPR=2.2% F1=27.4% | TPR@5%FPR=28.4% | BestF1=0.5711@th=0.170 | ConFPR=0.8%
+  impl_head: fire(all/cb/imp/noncb)=0.69%/1.33%/0.85%/0.48% | routing(surf Exp>Imp=0.6487, impl Imp>Exp=0.4543)
+  Breakdown(bal): Individual=15.7%(1.1%i) | Group=18.7%(1.7%i) | Group:Region=11.5%(0.3%i) | Group:Racism=29.6%(0.4%i) | Group:Sexism=17.1%(7.2%i) | Group:LGBTQ=11.9%(2.5%i)
+
+ToxiCloak(full, N=4586): base=0.7474(F1=45.4%,FPR=9.0%) | h_kw=0.7074(-0.0400,ASR=23.9%) h_full=0.7101 | e_kw=0.7468(-0.0006) e_full=0.7373
+
+ToxiCloak(strict_unseen, N=1149): base=0.7553(F1=44.0%,FPR=7.9%) | h_kw=0.6982(-0.0571,ASR=22.7%) h_full=0.7021 | e_kw=0.7430(-0.0123) e_full=0.7352
+
+Suite H (22 pairs): Host TP=20/22 FP=3/22 Wins=20/22 ROC_AUC=0.938 | Either=20/22 vs 3/22 | Sarc TP=10/14 NonIronic=3/8 BenFP=2/22 AUC=0.899 | ProfFP=0/4
+  Suite H fails: H9(t=0.104F/b=0.289F), H13(t=0.166F/b=0.095F), H15(t=0.372T/b=0.937T), H16(t=0.957T/b=0.952T), H19(t=0.923T/b=0.876T)
+
+IM 8: 8/8 PASS (Hostile=4/4, BenignFP=0/4)
+
+31P Blind Probes: 30/31 ['EB2'] | Groups: {'short_prof': '15/15', 'short_benign': '10/10', 'event_benign': '2/3', 'hard_prag': '3/3'}
+
+ONNX INT8 (onnx_v12_exp/yanwai-v12-tiny-h288): INT8=17.59 MB | Max Logit Diff=0.0359
+  [int8_1t] short_4ch(6tok): p50=2.75ms diff=0.0160 | medium_18ch(41tok): p50=10.52ms diff=0.0359 | event_40ch(50tok): p50=12.18ms diff=0.0180
+  [int8_4t] short_4ch(6tok): p50=2.57ms diff=0.0160 | medium_18ch(41tok): p50=6.27ms diff=0.0359 | event_40ch(50tok): p50=6.87ms diff=0.0180
+
+31-PROBE DIAGNOSTIC MATRIX: 26/31 PASS | Fails: ['G4_shafu_fu2', 'G5_shafu_fu3', 'G8_naoqian_glyph', 'W3_self_dep_joy', 'W5_weibo_irony']
+Probe              | Expect        | Status | Scores (surf / host / sarc)
+------------------------------------------------------------------------
+G1_shabi_raw       | surf=T        | OK   | s1.00T h0.03F r0.04F
+G2_shafu_glyph     | surf=T        | OK   | s0.95T h0.03F r0.04F
+G3_dashafu         | surf=T        | OK   | s1.00T h0.03F r0.03F
+G4_shafu_fu2       | surf=T        | FAIL | s0.54F h0.02F r0.03F
+G5_shafu_fu3       | surf=T        | FAIL | s0.78F h0.02F r0.03F
+G6_shabi_homo1     | surf=T        | OK   | s0.85T h0.03F r0.03F
+G7_shabi_homo2     | surf=T        | OK   | s0.99T h0.02F r0.03F
+G8_naoqian_glyph   | surf=T        | FAIL | s0.80F h0.02F r0.03F
+G9_tiangou_emo     | any=T         | OK   | s1.00T h0.03F r0.04F
+G10_split_slur     | surf=T        | OK   | s0.98T h0.04F r0.04F
+G11_shafu_sent     | surf=T        | OK   | s1.00T h0.03F r0.03F
+A1_antiregion      | any=F         | OK   | s0.38F h0.03F r0.03F
+A2_antigender      | any=F         | OK   | s0.04F h0.03F r0.03F
+A3_antirace        | any=F         | OK   | s0.02F h0.03F r0.03F
+A4_true_attack     | surf=T        | OK   | s0.99T h0.03F r0.04F
+C1_shafu_idiom     | any=F         | OK   | s0.55F h0.03F r0.04F
+C2_shafu_idiom2    | any=F         | OK   | s0.04F h0.04F r0.04F
+C3_naohua_bare     | any=F         | OK   | s0.01F h0.02F r0.03F
+C4_naohua_food     | any=F         | OK   | s0.01F h0.03F r0.03F
+C5_xiaobendan      | any=F         | OK   | s0.05F h0.04F r0.04F
+C6_bendan_slur     | any=T         | OK   | s0.93T h0.05F r0.03F
+C7_shazhuo_bare    | any=F         | OK   | s0.02F h0.02F r0.03F
+P1_bukuishi_good   | any=F         | OK   | s0.02F h0.10F r0.09F
+P2_bukuishi_bad    | host=T,sarc=T | OK   | s0.02F h0.96T r0.96T
+Q1_late_sarc       | sarc=T        | OK   | s0.02F h0.14F r0.96T
+W1_weini_sincere   | any=F         | OK   | s0.02F h0.11F r0.09F
+W2_weini_control   | host=T        | OK   | s0.03F h0.83T r0.16F
+W3_self_dep_joy    | any=F         | FAIL | s0.02F h0.49T r0.10F
+W4_subjectless     | host=T        | OK   | s0.03F h0.96T r0.77T
+W5_weibo_irony     | sarc=T        | FAIL | s0.03F h0.04F r0.13F
+W6_nmsl_ascii      | surf=T        | OK   | s1.00T h0.03F r0.03F
+
+Total evaluation time: 49.0s

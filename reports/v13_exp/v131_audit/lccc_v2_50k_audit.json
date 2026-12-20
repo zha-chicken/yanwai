@@ -1,0 +1,179 @@
+{
+  "leakage_audit": {
+    "input_count": 450363,
+    "kept_count": 442916,
+    "dropped_count": 7447,
+    "shingle_k": 16,
+    "ref_buckets": {
+      "nat_test_7": 18484,
+      "cold_test": 5320,
+      "sccd_comments": 34268,
+      "sccd_posts": 674,
+      "toxicloak_all5": 16167,
+      "suite_h": 109,
+      "suite_i": 89,
+      "suite_j": 200,
+      "im8": 85,
+      "demo_im": 123,
+      "blind_31p": 134,
+      "llm_vs_yw": 290,
+      "blindspots": 123,
+      "social_replies": 6,
+      "held_out_short": 34
+    },
+    "shingle_index_size": 610871,
+    "drop_reasons": {
+      "reply|exact:nat_test_7": 2950,
+      "internal_dup": 2212,
+      "reply|exact:sccd_comments": 1658,
+      "reply|shingle_16:nat_test_7": 171,
+      "previous|shingle_16:nat_test_7": 152,
+      "earlier|shingle_16:nat_test_7": 104,
+      "previous|exact:sccd_comments": 44,
+      "earlier|exact:sccd_comments": 30,
+      "previous|exact:nat_test_7": 26,
+      "previous|forbidden_sub:脑花": 14,
+      "reply|forbidden_sub:脑花": 11,
+      "reply|exact:held_out_short": 10,
+      "reply|exact:toxicloak_all5": 8,
+      "previous|shingle_16:sccd_comments": 7,
+      "earlier|exact:nat_test_7": 7,
+      "reply|shingle_16:sccd_comments": 7,
+      "earlier|shingle_16:sccd_comments": 7,
+      "reply|exact:im8": 5,
+      "earlier|forbidden_sub:傻人有傻福": 4,
+      "previous|forbidden_sub:傻人有傻福": 4,
+      "previous|exact:toxicloak_all5": 3,
+      "earlier|forbidden_sub:脑花": 3,
+      "reply|forbidden_sub:不愧是你": 2,
+      "reply|forbidden_sub:傻人有傻福": 2,
+      "reply|exact:suite_h": 1,
+      "previous|forbidden_sub:傻福": 1,
+      "earlier|forbidden_sub:不愧是你": 1,
+      "earlier|shingle_16:cold_test": 1,
+      "previous|shingle_16:toxicloak_all5": 1,
+      "reply|forbidden_sub:cnm": 1
+    },
+    "sample_hits": [
+      {
+        "uid": "v13lccc_73e2f9316d91e2ac",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "原来如此"
+      },
+      {
+        "uid": "v13lccc_447341b43c69c5e7",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "哈哈！"
+      },
+      {
+        "uid": "v13lccc_10ff72310bed12e1",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "好吧"
+      },
+      {
+        "uid": "v13lccc_54395a9033ac6afc",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "羡慕"
+      },
+      {
+        "uid": "v13lccc_dbc92fb623fff8b9",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "不用"
+      },
+      {
+        "uid": "v13lccc_37320bffe9344e4a",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "一言为定"
+      },
+      {
+        "uid": "v13lccc_17d39a576d353755",
+        "reason": "reply|shingle_16:nat_test_7",
+        "reply": "哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈嘎哈哈哈哈哈哈哈哈哈哈你太狠了！！"
+      },
+      {
+        "uid": "v13lccc_bfe8041381de3f30",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "太可怕了"
+      },
+      {
+        "uid": "v13lccc_23a61889e7642e68",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "是的是的"
+      },
+      {
+        "uid": "v13lccc_c1e997f170b83260",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "为什么呀"
+      },
+      {
+        "uid": "v13lccc_de83901fd89b2016",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "嗯那"
+      },
+      {
+        "uid": "v13lccc_376609e15eecd235",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "我也是"
+      },
+      {
+        "uid": "v13lccc_67a5e534a9799cb9",
+        "reason": "reply|exact:nat_test_7",
+        "reply": "多谢"
+      },
+      {
+        "uid": "v13lccc_67069ffead5ffabe",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "感觉不错"
+      },
+      {
+        "uid": "v13lccc_254c4780fd471fa6",
+        "reason": "reply|exact:sccd_comments",
+        "reply": "没错没错"
+      }
+    ],
+    "subtype_counts": {
+      "lccc_semisup": 442554,
+      "swsr_parent_weibo": 362
+    },
+    "source_counts": {
+      "v13_lccc_semisup": 442554,
+      "v13_swsr_weibo_semisup": 362
+    },
+    "license_counts": {
+      "MIT": 442916
+    }
+  },
+  "selection_stats": {
+    "pool_clean_candidates": 442916,
+    "hot_thresh": 0.35,
+    "uncert_low": 0.12,
+    "bucket_pool_sizes": {
+      "A_hot_strict": 19113,
+      "B_demo_hardneg": 24423,
+      "B_uncert": 20677,
+      "C_short_benign": 357111,
+      "C_long_benign": 20705
+    },
+    "selected_counts": {
+      "bucket_a_hot": 20000,
+      "bucket_b_demo_hardneg": 11375,
+      "bucket_b_uncert": 6125,
+      "bucket_c_benign": 12500
+    },
+    "selected_total": 50000,
+    "mean_p_comb_selected": 0.3474,
+    "mean_p_sarc_selected": 0.3412,
+    "frac_p_comb_ge_05": 0.3013,
+    "frac_p_comb_ge_035": 0.3823,
+    "frac_demo_benign": 0.2275,
+    "p_comb_quantiles_p25_50_75_90": [
+      0.0653,
+      0.1446,
+      0.6365,
+      0.9467
+    ],
+    "reply_len_p50": 12.0
+  },
+  "rows_sha1": "5a950dbc90bd78a910c88f466ec287faa72621d3",
+  "mined_jsonl": "/tmp/kd_cache_v131_lccc50k/semisup_v13_mined.jsonl"
+}

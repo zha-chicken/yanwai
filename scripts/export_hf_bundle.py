@@ -31,6 +31,12 @@ def export_hf_bundle(src_dir: Path, out_dir: Path, verify: bool = True):
         "feature_version",
         "max_length",
         "cldr_emoji",
+        "use_v13_glyph",
+        "use_v13_ascii",
+        "use_v13_dyn_gate",
+        "use_v13_sym_xattn",
+        "use_v13_hint",
+        "py_d_model",
         "labels",
         "calibration",
         "thresholds",
@@ -41,10 +47,32 @@ def export_hf_bundle(src_dir: Path, out_dir: Path, verify: bool = True):
         if k in meta:
             cfg[k] = meta[k]
     cfg["head_dropout"] = 0.0
+
+    # Copy weights, stripping training-only `hint_proj.*` so HF bundles carry 0 dead weights
+    src_weights = src_dir / "model.safetensors"
+    dst_weights = out_dir / "model.safetensors"
+    stripped_hint = False
+    try:
+        from safetensors import safe_open
+        from safetensors.torch import save_file
+
+        with safe_open(str(src_weights), framework="pt", device="cpu") as f:
+            all_keys = list(f.keys())
+            hint_keys = [k for k in all_keys if k.startswith("hint_proj.")]
+            if hint_keys:
+                clean_sd = {k: f.get_tensor(k).contiguous() for k in all_keys if not k.startswith("hint_proj.")}
+                st_meta = f.metadata()
+                save_file(clean_sd, str(dst_weights), metadata=st_meta if st_meta else None)
+                cfg["use_v13_hint"] = False
+                stripped_hint = True
+    except Exception:
+        stripped_hint = False
+    if not stripped_hint:
+        shutil.copy2(src_weights, dst_weights)
+
     (out_dir / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Copy weights, tokenizer files (preserving 4.x/5.x compatibility), HF Python modules, CLDR emoji map
-    shutil.copy2(src_dir / "model.safetensors", out_dir / "model.safetensors")
+    # Copy tokenizer files (preserving 4.x/5.x compatibility), HF Python modules, CLDR emoji map
     for fname in ("vocab.txt", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "added_tokens.json"):
         fp = src_dir / fname
         if fp.exists():

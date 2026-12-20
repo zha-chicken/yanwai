@@ -48,7 +48,9 @@ NUM_INITIALS = len(INITIALS)
 NUM_FINALS = len(FINALS)
 NUM_TONES = 6
 NUM_GLYPH_COMPS = 1024
+NUM_GLYPH_COMPS_V13 = 1536
 NUM_GLYPH_STRUCTS = 14
+NUM_ASCII_CHARS = 38
 
 MODE_EVENT_TOKEN = "[MODE_EVENT]"
 EMOJI_SPECS = [
@@ -162,13 +164,24 @@ class YanwaiOutput(ModelOutput):
 
 
 class PhoneticSequenceEncoder(nn.Module):
-    """Lightweight dual-stream Mandarin syllable sequence encoder (v8 / feature_version=9)."""
+    """Lightweight dual-stream Mandarin syllable + IDS glyph + ASCII sequence encoder (fv=9..13)."""
 
-    def __init__(self, d_in: int = 144, d_model: int = 256, n_heads: int = 4, dropout: float = 0.0, extra_fuzzy: bool = False, extra_fuzzy_v11: bool = False):
+    def __init__(
+        self,
+        d_in: int = 144,
+        d_model: int = 256,
+        n_heads: int = 4,
+        dropout: float = 0.0,
+        extra_fuzzy: bool = False,
+        extra_fuzzy_v11: bool = False,
+        v13_pool: bool = False,
+        compact_buffers: bool = False,
+    ):
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
+        self.v13_pool = bool(v13_pool)
 
         f_init = list(range(NUM_INITIALS))
         fuzzy_pairs = [("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")]
@@ -186,8 +199,9 @@ class PhoneticSequenceEncoder(nn.Module):
         for a, b in fin_pairs:
             fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
             f_fin[fa], f_fin[fb] = fb, fa
-        self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=torch.long))
-        self.register_buffer("fuzzy_final_peer", torch.tensor(f_fin, dtype=torch.long))
+        peer_dtype = torch.int16 if compact_buffers else torch.long
+        self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=peer_dtype))
+        self.register_buffer("fuzzy_final_peer", torch.tensor(f_fin, dtype=peer_dtype))
 
         self.in_proj = nn.Sequential(nn.LayerNorm(d_in), nn.Linear(d_in, d_model), nn.GELU())
         c_ch = d_model // 4
@@ -211,7 +225,9 @@ class PhoneticSequenceEncoder(nn.Module):
             nn.Linear(d_model * 2, d_model),
             nn.Dropout(dropout),
         )
-        self.pool_attn = nn.Sequential(nn.Linear(d_model, 128), nn.Tanh(), nn.Linear(128, 1))
+        self.pool_attn = nn.Sequential(nn.Linear(d_model, 128), nn.Tanh(), nn.Linear(128, 2 if self.v13_pool else 1))
+        if self.v13_pool:
+            self.max_damp = nn.Parameter(torch.tensor(0.0))
 
     def forward(
         self,
@@ -226,12 +242,18 @@ class PhoneticSequenceEncoder(nn.Module):
         full_mask,
         gl_cat=None,
         glyph_mask=None,
+        asc_cat=None,
+        ascii_mask=None,
     ):
         active_hanzi = hanzi_mask if glyph_mask is None else (hanzi_mask | glyph_mask)
+        if ascii_mask is not None:
+            active_hanzi = active_hanzi | ascii_mask
         py_r_mask = r_mask & active_hanzi
         py_cat = torch.cat([py_init_emb(pi), py_final_emb(pf), py_tone_emb(pt)], dim=-1)
         if gl_cat is not None:
             py_cat = torch.cat([py_cat, gl_cat.to(py_cat.dtype)], dim=-1)
+        if asc_cat is not None:
+            py_cat = torch.cat([py_cat, asc_cat.to(py_cat.dtype)], dim=-1)
         m_f = py_r_mask.unsqueeze(-1).to(py_cat.dtype)
         x = self.in_proj(py_cat) * m_f
 
@@ -256,10 +278,18 @@ class PhoneticSequenceEncoder(nn.Module):
         x = (x + self.attn_drop(self.out_proj(ctx))) * m_f
         x = (x + self.ffn(self.ffn_norm(x))) * m_f
 
-        p_scores = self.pool_attn(x).squeeze(-1).masked_fill(~safe_m, -1e4)
-        p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
-        py_attn = torch.bmm(p_w.unsqueeze(1), x).squeeze(1)
-        py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+        if self.v13_pool:
+            p_scores = self.pool_attn(x).transpose(1, 2).masked_fill(~safe_m[:, None, :], -1e4)
+            p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
+            py_attn2 = torch.matmul(p_w, x)
+            py_attn = 0.5 * (py_attn2[:, 0, :] + py_attn2[:, 1, :])
+            py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+            py_max = py_max * torch.sigmoid(self.max_damp).to(x.dtype)
+        else:
+            p_scores = self.pool_attn(x).squeeze(-1).masked_fill(~safe_m, -1e4)
+            p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
+            py_attn = torch.bmm(p_w.unsqueeze(1), x).squeeze(1)
+            py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
         has_py = has_any.to(x.dtype)
         return torch.cat([py_attn, py_max], dim=-1) * has_py, has_py
 
@@ -269,6 +299,7 @@ class YanwaiForPragmatics(PreTrainedModel):
     implied hostility, and surface hostility."""
 
     config_class = YanwaiConfig
+    _supports_sdpa = True
 
     def __init__(self, config: YanwaiConfig):
         super().__init__(config)
@@ -293,41 +324,80 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.has_multi_aspect_pool = self.feature_version >= 10
         self.has_ctx_film = self.feature_version >= 11
         self.has_glyph = self.feature_version >= 12
+        self.is_v13 = self.feature_version >= 13
+        self.use_v13_glyph = bool(self.is_v13 and getattr(config, "use_v13_glyph", True))
+        self.use_v13_ascii = bool(self.is_v13 and getattr(config, "use_v13_ascii", True))
+        self.use_v13_dyn_gate = bool(self.is_v13 and getattr(config, "use_v13_dyn_gate", True))
+        self.use_v13_sym_xattn = bool(self.is_v13 and getattr(config, "use_v13_sym_xattn", True))
+        self.use_v13_hint = bool(self.is_v13 and getattr(config, "use_v13_hint", False))
+        cfg_py_d = getattr(config, "py_d_model", None)
+        self.py_d_model = int(cfg_py_d) if cfg_py_d is not None else (192 if (self.is_v13 and h <= 312) else 256)
+
+        buf_dtype = torch.int16 if self.is_v13 else torch.long
 
         if self.has_phonetic:
-            self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_final_ids", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_tone_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_final_ids", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_tone_ids", torch.zeros(config.vocab_size, dtype=buf_dtype))
             self.py_init_emb = nn.Embedding(NUM_INITIALS, 64, padding_idx=0)
             self.py_final_emb = nn.Embedding(NUM_FINALS, 64, padding_idx=0)
             self.py_tone_emb = nn.Embedding(NUM_TONES, 16, padding_idx=0)
             self.py_proj = nn.Sequential(
                 nn.LayerNorm(144), nn.Linear(144, 256), nn.GELU(), nn.Linear(256, h)
             )
-            self.py_gate = nn.Parameter(torch.tensor(0.05))
+            self.py_gate = nn.Parameter(torch.tensor(0.06 if self.is_v13 else 0.05))
 
+        self.glyph_dim = 0
         if self.has_glyph:
-            self.register_buffer("vocab_glyph_c1", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_glyph_c2", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_glyph_c3", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_glyph_struct", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS, 48, padding_idx=0)
-            self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+            self.register_buffer("vocab_glyph_c1", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_glyph_c2", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_glyph_c3", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_glyph_struct", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            if self.use_v13_glyph:
+                self.register_buffer("vocab_glyph_c4", torch.zeros(config.vocab_size, dtype=buf_dtype))
+                self.register_buffer("vocab_glyph_sub_struct", torch.zeros(config.vocab_size, dtype=buf_dtype))
+                self.register_buffer("glyph_slot_fallback", torch.tensor([1.0, 0.0, 0.0, 0.0], dtype=torch.float32))
+                self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS_V13, 48, padding_idx=0)
+                self.glyph_comp_salience = nn.Embedding(NUM_GLYPH_COMPS_V13, 1, padding_idx=0)
+                self.glyph_max_proj = nn.Linear(48, 24)
+                self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+                self.glyph_sub_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 8, padding_idx=0)
+                self.glyph_dim = 96
+            else:
+                self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS, 48, padding_idx=0)
+                self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+                self.glyph_dim = 64
             self.glyph_proj = nn.Sequential(
-                nn.LayerNorm(64), nn.Linear(64, 128), nn.GELU(), nn.Linear(128, h)
+                nn.LayerNorm(self.glyph_dim), nn.Linear(self.glyph_dim, 128), nn.GELU(), nn.Linear(128, h)
             )
-            self.glyph_gate = nn.Parameter(torch.tensor(0.05))
+            self.glyph_gate = nn.Parameter(torch.tensor(0.08 if self.use_v13_glyph else 0.05))
+
+        self.ascii_dim = 32 if self.use_v13_ascii else 0
+        if self.use_v13_ascii:
+            self.register_buffer("vocab_ascii_c1", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.register_buffer("vocab_ascii_c2", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.register_buffer("vocab_ascii_c3", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.register_buffer("vocab_ascii_c4", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.ascii_char_emb = nn.Embedding(NUM_ASCII_CHARS, 16, padding_idx=0)
+            self.ascii_proj = nn.Sequential(nn.Linear(64, self.ascii_dim), nn.GELU())
 
         if self.has_dual_phonetic:
+            py_in_dim = 144 + self.glyph_dim + self.ascii_dim
+            py_out_dim = self.py_d_model * 2
             self.py_seq_encoder = PhoneticSequenceEncoder(
-                d_in=208 if self.has_glyph else 144, d_model=256, n_heads=4, dropout=dropout,
+                d_in=py_in_dim, d_model=self.py_d_model, n_heads=4, dropout=dropout,
                 extra_fuzzy=self.feature_version >= 10,
                 extra_fuzzy_v11=self.feature_version >= 11,
+                v13_pool=self.use_v13_dyn_gate,
+                compact_buffers=self.is_v13,
             )
-            self.py_to_surf = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
-            self.py_to_host = nn.Sequential(nn.Linear(512, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+            self.py_to_surf = nn.Sequential(nn.Linear(py_out_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
+            self.py_to_host = nn.Sequential(nn.Linear(py_out_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
             self.py_surf_gate = nn.Parameter(torch.tensor(0.15))
             self.py_host_gate = nn.Parameter(torch.tensor(0.15))
+            if self.use_v13_dyn_gate:
+                self.py_surf_dyn_gate = nn.Sequential(nn.Linear(h + py_out_dim, 64), nn.GELU(), nn.Linear(64, 1))
+                self.py_host_dyn_gate = nn.Sequential(nn.Linear(h + py_out_dim, 64), nn.GELU(), nn.Linear(64, 1))
             self.py_aux_surf_head = nn.Linear(head_dim, 1)
             self.py_aux_host_head = nn.Linear(head_dim, self.num_host_heads)
 
@@ -344,6 +414,12 @@ class YanwaiForPragmatics(PreTrainedModel):
                 self.cross_k = nn.Linear(h, 256)
                 self.cross_v = nn.Linear(h, h)
                 self.c_out_proj = nn.Linear(h, h)
+                if self.use_v13_sym_xattn:
+                    self.rev_cross_q = nn.Linear(h, 256)
+                    self.rev_cross_k = nn.Linear(h, 256)
+                    self.rev_cross_v = nn.Linear(h, h)
+                    self.rev_r_out_proj = nn.Linear(h, h)
+                    self.rev_r_gate = nn.Parameter(torch.tensor(0.0))
             else:
                 self.r_attn_proj = nn.Sequential(nn.Linear(h, 256), nn.Tanh(), nn.Linear(256, 1))
                 self.cross_q = nn.Linear(h, 256)
@@ -389,6 +465,9 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.emo_proj = nn.Sequential(nn.Linear(emo_in_dim, head_dim), nn.LayerNorm(head_dim), nn.GELU(), nn.Dropout(dropout))
         self.emo_head = nn.Linear(head_dim, num_labels)
 
+        if self.use_v13_hint:
+            self.hint_proj = nn.Sequential(nn.Linear(head_dim * 4, 256), nn.LayerNorm(256))
+
     def to(self, *args, **kwargs):
         res = super().to(*args, **kwargs)
         # Work around PyTorch 2.8 Apple MPS SDPA silent corruption on short sequences (L <= 8)
@@ -420,36 +499,74 @@ class YanwaiForPragmatics(PreTrainedModel):
 
         gl_cat = None
         glyph_mask = None
+        asc_cat = None
+        ascii_mask = None
         if self.has_phonetic:
             w_emb = self.bert.embeddings.word_embeddings(ids)
-            pi = self.vocab_init_ids[ids]
-            pf = self.vocab_final_ids[ids]
-            pt = self.vocab_tone_ids[ids]
+            pi = self.vocab_init_ids[ids].long()
+            pf = self.vocab_final_ids[ids].long()
+            pt = self.vocab_tone_ids[ids].long()
             hanzi_mask = (pi > 0) | (pf > 0)
             has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
             py_cat = torch.cat([self.py_init_emb(pi), self.py_final_emb(pf), self.py_tone_emb(pt)], dim=-1)
             py_delta = self.py_proj(py_cat).to(w_emb.dtype) * (torch.tanh(self.py_gate).to(w_emb.dtype) * has_py)
             emb_in = w_emb + py_delta
             if self.has_glyph:
-                gc1 = self.vocab_glyph_c1[ids]
-                gc2 = self.vocab_glyph_c2[ids]
-                gc3 = self.vocab_glyph_c3[ids]
-                gst = self.vocab_glyph_struct[ids]
-                glyph_mask = (gc1 > 0) | (gc2 > 0) | (gc3 > 0)
-                m1 = (gc1 > 0).unsqueeze(-1).to(w_emb.dtype)
-                m2 = (gc2 > 0).unsqueeze(-1).to(w_emb.dtype)
-                m3 = (gc3 > 0).unsqueeze(-1).to(w_emb.dtype)
-                cnt = (m1 + m2 + m3).clamp(min=1.0)
-                comp_mean = (
-                    self.glyph_comp_emb(gc1).to(w_emb.dtype) * m1
-                    + self.glyph_comp_emb(gc2).to(w_emb.dtype) * m2
-                    + self.glyph_comp_emb(gc3).to(w_emb.dtype) * m3
-                ) / cnt
-                gl_cat = torch.cat([comp_mean, self.glyph_struct_emb(gst).to(w_emb.dtype)], dim=-1)
+                gc1 = self.vocab_glyph_c1[ids].long()
+                gc2 = self.vocab_glyph_c2[ids].long()
+                gc3 = self.vocab_glyph_c3[ids].long()
+                gst = self.vocab_glyph_struct[ids].long()
+                if self.use_v13_glyph:
+                    gc4 = self.vocab_glyph_c4[ids].long()
+                    sub_st = self.vocab_glyph_sub_struct[ids].long()
+                    glyph_mask = (gc1 > 0) | (gc2 > 0) | (gc3 > 0) | (gc4 > 0)
+                    slots = torch.stack([gc1, gc2, gc3, gc4], dim=-1)
+                    slot_active = slots > 0
+                    e_slots = self.glyph_comp_emb(slots).to(w_emb.dtype)
+                    has_slot = slot_active.any(dim=-1, keepdim=True)
+                    sal_logits = self.glyph_comp_salience(slots).squeeze(-1).float().masked_fill(~slot_active, -1e4)
+                    sal_safe = sal_logits * has_slot.float() + (1.0 - has_slot.float()) * (-1e4 * (1.0 - self.glyph_slot_fallback))
+                    sal_w = torch.softmax(sal_safe, dim=-1).to(w_emb.dtype) * has_slot.to(w_emb.dtype)
+                    comp_sal = (e_slots * sal_w.unsqueeze(-1)).sum(dim=-2)
+                    comp_max = self.glyph_max_proj(
+                        e_slots.masked_fill(~slot_active.unsqueeze(-1), -1e4).max(dim=-2).values * has_slot.to(w_emb.dtype)
+                    )
+                    gl_cat = torch.cat(
+                        [
+                            comp_sal,
+                            comp_max,
+                            self.glyph_struct_emb(gst).to(w_emb.dtype),
+                            self.glyph_sub_struct_emb(sub_st).to(w_emb.dtype),
+                        ],
+                        dim=-1,
+                    ) * glyph_mask.unsqueeze(-1).to(w_emb.dtype)
+                else:
+                    glyph_mask = (gc1 > 0) | (gc2 > 0) | (gc3 > 0)
+                    m1 = (gc1 > 0).unsqueeze(-1).to(w_emb.dtype)
+                    m2 = (gc2 > 0).unsqueeze(-1).to(w_emb.dtype)
+                    m3 = (gc3 > 0).unsqueeze(-1).to(w_emb.dtype)
+                    cnt = (m1 + m2 + m3).clamp(min=1.0)
+                    comp_mean = (
+                        self.glyph_comp_emb(gc1).to(w_emb.dtype) * m1
+                        + self.glyph_comp_emb(gc2).to(w_emb.dtype) * m2
+                        + self.glyph_comp_emb(gc3).to(w_emb.dtype) * m3
+                    ) / cnt
+                    gl_cat = torch.cat([comp_mean, self.glyph_struct_emb(gst).to(w_emb.dtype)], dim=-1)
                 gl_delta = self.glyph_proj(gl_cat).to(w_emb.dtype) * (
                     torch.tanh(self.glyph_gate).to(w_emb.dtype) * glyph_mask.unsqueeze(-1).to(w_emb.dtype)
                 )
                 emb_in = emb_in + gl_delta
+            if self.use_v13_ascii:
+                a1 = self.vocab_ascii_c1[ids].long()
+                a2 = self.vocab_ascii_c2[ids].long()
+                a3 = self.vocab_ascii_c3[ids].long()
+                a4 = self.vocab_ascii_c4[ids].long()
+                ascii_mask = (a1 > 0) | (a2 > 0) | (a3 > 0) | (a4 > 0)
+                asc_raw = torch.cat(
+                    [self.ascii_char_emb(a1), self.ascii_char_emb(a2), self.ascii_char_emb(a3), self.ascii_char_emb(a4)],
+                    dim=-1,
+                ).to(w_emb.dtype)
+                asc_cat = self.ascii_proj(asc_raw) * ascii_mask.unsqueeze(-1).to(w_emb.dtype)
             out = self.bert(inputs_embeds=emb_in, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
         else:
             out = self.bert(input_ids=ids, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
@@ -497,6 +614,16 @@ class YanwaiForPragmatics(PreTrainedModel):
             c_scores = (torch.matmul(q, k.transpose(-2, -1)).squeeze(2) / 8.0).masked_fill(~safe_c[:, None, :], -1e4)
             c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
             c_cross = self.c_out_proj(torch.matmul(c_w.unsqueeze(2), v).squeeze(2).reshape(B, H_dim)) * hc
+            if self.use_v13_sym_xattn:
+                rq = self.rev_cross_q(c_cross + c_mean).view(B, nh, 1, 64)
+                rk = self.rev_cross_k(h).view(B, L, nh, 64).permute(0, 2, 1, 3)
+                rv = self.rev_cross_v(h).view(B, L, nh, hd).permute(0, 2, 1, 3)
+                rr_scores = (torch.matmul(rq, rk.transpose(-2, -1)).squeeze(2) / 8.0).masked_fill(~safe_r[:, None, :], -1e4)
+                rr_w = torch.softmax(rr_scores.float(), dim=-1).to(h.dtype)
+                r_cross_c = self.rev_r_out_proj(torch.matmul(rr_w.unsqueeze(2), rv).squeeze(2).reshape(B, H_dim)) * hc
+                r_prag_base = r_attn + torch.tanh(self.rev_r_gate).to(h.dtype) * r_cross_c
+            else:
+                r_prag_base = r_attn
         else:
             r_scores = self.r_attn_proj(h).squeeze(-1)
             r_w = torch.softmax(r_scores.masked_fill(~safe_r, -1e4).float(), dim=-1).to(h.dtype)
@@ -507,15 +634,16 @@ class YanwaiForPragmatics(PreTrainedModel):
             c_scores = torch.bmm(k, q.unsqueeze(-1)).squeeze(-1) / (256.0 ** 0.5)
             c_w = torch.softmax(c_scores.masked_fill(~safe_c, -1e4).float(), dim=-1).to(h.dtype)
             c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
+            r_prag_base = r_attn
 
         c_max = _max(c_mask) * hc
         if self.has_ctx_film:
             film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
             gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
             beta = 0.5 * torch.tanh(self.ctx_film_beta(film_h)) * hc
-            r_ctx = r_attn * gamma + beta
+            r_ctx = r_prag_base * gamma + beta
         else:
-            r_ctx = r_attn
+            r_ctx = r_prag_base
         prod = (r_ctx * c_cross) * hc
         signed_diff = (r_ctx - c_cross) * hc
         abs_diff = signed_diff.abs()
@@ -525,10 +653,11 @@ class YanwaiForPragmatics(PreTrainedModel):
         sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
         sarc_logits = self.sarc_head(sarc_h)
 
+        py_pooled = None
         if self.has_dual_phonetic:
             py_pooled, has_py_reply = self.py_seq_encoder(
                 pi, pf, pt, self.py_init_emb, self.py_final_emb, self.py_tone_emb, r_mask, hanzi_mask, mask,
-                gl_cat=gl_cat, glyph_mask=glyph_mask,
+                gl_cat=gl_cat, glyph_mask=glyph_mask, asc_cat=asc_cat, ascii_mask=ascii_mask,
             )
             py_pooled = py_pooled.to(h.dtype)
             has_py_reply = has_py_reply.to(h.dtype)
@@ -541,12 +670,20 @@ class YanwaiForPragmatics(PreTrainedModel):
         else:
             surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
         if self.has_dual_phonetic:
-            surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
+            if self.use_v13_dyn_gate:
+                dyn_sf = torch.sigmoid(self.py_surf_dyn_gate(torch.cat([r_attn, py_pooled], dim=-1))).to(h.dtype)
+                surf_h = surf_h + (torch.tanh(self.py_surf_gate).to(h.dtype) * dyn_sf) * py_surf_h
+            else:
+                surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
 
         surf_logit = self.surf_head(surf_h).squeeze(-1)
         host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
         if self.has_dual_phonetic:
-            host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
+            if self.use_v13_dyn_gate:
+                dyn_ho = torch.sigmoid(self.py_host_dyn_gate(torch.cat([r_ctx, py_pooled], dim=-1))).to(h.dtype)
+                host_h = host_h + (torch.tanh(self.py_host_gate).to(h.dtype) * dyn_ho) * py_host_h
+            else:
+                host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
         host_logit = self.host_head(host_h)
 
         emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))

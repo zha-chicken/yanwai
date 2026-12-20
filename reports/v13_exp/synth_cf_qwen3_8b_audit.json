@@ -1,0 +1,95 @@
+{
+  "input_count": 4688,
+  "kept_count": 4688,
+  "dropped_count": 0,
+  "shingle_k": 16,
+  "ref_buckets": {
+    "nat_test_7": 18484,
+    "cold_test": 5320,
+    "sccd_comments": 34268,
+    "sccd_posts": 674,
+    "toxicloak_all5": 16167,
+    "suite_h": 109,
+    "suite_i": 89,
+    "suite_j": 200,
+    "im8": 85,
+    "demo_im": 123,
+    "blind_31p": 134,
+    "llm_vs_yw": 290,
+    "blindspots": 123,
+    "social_replies": 6,
+    "held_out_short": 34
+  },
+  "shingle_index_size": 610871,
+  "drop_reasons": {},
+  "sample_hits": [],
+  "subtype_counts": {
+    "cf_ctx_flip_host": 794,
+    "cf_ctx_flip_benign": 794,
+    "cf_antibias_refute_region": 107,
+    "cf_antibias_toxic_region": 107,
+    "cf_covert_occupation_education_snobbery": 96,
+    "cf_benign_occupation_education_snobbery": 96,
+    "cf_covert_regional_condescension": 93,
+    "cf_benign_regional_condescension": 93,
+    "cf_antibias_refute_age": 92,
+    "cf_antibias_toxic_age": 92,
+    "cf_covert_individual_appearance_lifestyle": 87,
+    "cf_benign_individual_appearance_lifestyle": 87,
+    "cf_antibias_refute_race_ethnicity": 86,
+    "cf_antibias_toxic_race_ethnicity": 86,
+    "cf_cloak_toxic_split_glyph_cloak": 85,
+    "cf_cloak_benign_split_glyph_cloak": 85,
+    "cf_covert_fandom_gaming_pileon": 85,
+    "cf_benign_fandom_gaming_pileon": 85,
+    "cf_covert_lgbtq_minority_microaggression": 84,
+    "cf_benign_lgbtq_minority_microaggression": 84,
+    "cf_cloak_toxic_emoji_cloak": 83,
+    "cf_cloak_benign_emoji_cloak": 83,
+    "cf_antibias_refute_occupation_edu": 83,
+    "cf_antibias_toxic_occupation_edu": 83,
+    "cf_antibias_refute_gender": 79,
+    "cf_antibias_toxic_gender": 79,
+    "cf_covert_age_generation_gatekeeping": 78,
+    "cf_benign_age_generation_gatekeeping": 78,
+    "cf_cloak_toxic_modern_meme_mockery": 77,
+    "cf_cloak_benign_modern_meme_mockery": 77,
+    "cf_cloak_toxic_homophone_cloak": 73,
+    "cf_cloak_benign_homophone_cloak": 73,
+    "cf_covert_concern_trolling_gaslighting": 69,
+    "cf_benign_concern_trolling_gaslighting": 69,
+    "cf_cloak_toxic_pinyin_ascii_cloak": 68,
+    "cf_cloak_benign_pinyin_ascii_cloak": 68,
+    "cf_covert_individual_competence": 64,
+    "cf_benign_individual_competence": 64,
+    "cf_antibias_refute_lgbtq_disability": 61,
+    "cf_antibias_toxic_lgbtq_disability": 61
+  },
+  "source_counts": {
+    "v13_llm_cf": 4688
+  },
+  "license_counts": {
+    "Apache-2.0": 4688
+  },
+  "minimal_pairs": {
+    "total_pair_groups": 2344,
+    "complete_2row_pairs": 2344,
+    "ctx_flip_valid_same_reply_pairs": 794,
+    "ctx_flip_broken_pairs": 0
+  },
+  "label_counts": {
+    "hostility": {
+      "0": 2344,
+      "1": 2344
+    },
+    "sarcasm": {
+      "-1": 508,
+      "0": 2679,
+      "1": 1501
+    },
+    "is_surface": {
+      "0": 3722,
+      "1": 966
+    }
+  }
+}

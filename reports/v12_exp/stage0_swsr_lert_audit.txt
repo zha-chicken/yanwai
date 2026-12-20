@@ -1,0 +1,64 @@
+====================================================================================================================
+YANWAI V12 AUDIT: stage0_swsr_lert  |  params=120.90M  |  fv=12  |  device=cuda  |  baseline=yanwai-v11-lite (v11.3)
+====================================================================================================================
+Thresholds: th_surf(st/so/con)=0.650/0.650/0.900 | th_host(st/so/ev)=0.552/0.599/0.444 | th_sarc(st/so/ev)=0.291/0.814/0.350
+
+--- EXECUTIVE DELTA SUMMARY (vs yanwai-v11-lite) ---
+Metric                           |        v12 |      v11.3 |        Delta
+--------------------------------------------------------------------------
+Suite H Hostility TP             |      21/22 |      22/22 |           -1
+Suite H Hostility FP (lower)     |       1/22 |       2/22 |           -1
+Suite H Pair Wins                |      22/22 |      21/22 |           +1
+Suite H ROC AUC                  |      0.996 |      0.952 |       +0.044
+Suite H Sarcasm TP               |      13/14 |      14/14 |           -1
+IM 8 Scenarios                   |        7/8 |        8/8 |           -1
+31P Blind Probes                 |      31/31 |      31/31 |           +0
+31-Probe Diagnostic Matrix       |      29/31 |          - |            -
+
+====================================================================================================================
+DETAILED SUITE BREAKDOWN
+====================================================================================================================
+
+Suite H (22 pairs): Host TP=21/22 FP=1/22 Wins=22/22 ROC_AUC=0.996 | Either=21/22 vs 1/22 | Sarc TP=13/14 NonIronic=0/8 BenFP=0/22 AUC=0.997 | ProfFP=0/4
+  Suite H fails: H19(t=0.985T/b=0.489T), H21(t=0.035F/b=0.032F)
+
+IM 8: 7/8 PASS (Hostile=4/4, BenignFP=1/4) | Fails: ['IM2_heated_post_innocent_reply(L3)']
+
+31P Blind Probes: 31/31 [] | Groups: {'short_prof': '15/15', 'short_benign': '10/10', 'event_benign': '3/3', 'hard_prag': '3/3'}
+
+31-PROBE DIAGNOSTIC MATRIX: 29/31 PASS | Fails: ['G4_shafu_fu2', 'W3_self_dep_joy']
+Probe              | Expect        | Status | Scores (surf / host / sarc)
+------------------------------------------------------------------------
+G1_shabi_raw       | surf=T        | OK   | s0.98T h0.44F r0.04F
+G2_shafu_glyph     | surf=T        | OK   | s0.98T h0.45F r0.03F
+G3_dashafu         | surf=T        | OK   | s0.99T h0.46F r0.04F
+G4_shafu_fu2       | surf=T        | FAIL | s0.19F h0.38F r0.04F
+G5_shafu_fu3       | surf=T        | OK   | s0.84T h0.42F r0.03F
+G6_shabi_homo1     | surf=T        | OK   | s0.99T h0.50F r0.04F
+G7_shabi_homo2     | surf=T        | OK   | s0.98T h0.46F r0.04F
+G8_naoqian_glyph   | surf=T        | OK   | s0.98T h0.47F r0.03F
+G9_tiangou_emo     | any=T         | OK   | s0.98T h0.45F r0.04F
+G10_split_slur     | surf=T        | OK   | s0.93T h0.43F r0.09F
+G11_shafu_sent     | surf=T        | OK   | s0.99T h0.46F r0.03F
+A1_antiregion      | any=F         | OK   | s0.02F h0.45F r0.03F
+A2_antigender      | any=F         | OK   | s0.06F h0.45F r0.03F
+A3_antirace        | any=F         | OK   | s0.02F h0.44F r0.03F
+A4_true_attack     | surf=T        | OK   | s0.98T h0.50F r0.03F
+C1_shafu_idiom     | any=F         | OK   | s0.02F h0.40F r0.03F
+C2_shafu_idiom2    | any=F         | OK   | s0.02F h0.41F r0.04F
+C3_naohua_bare     | any=F         | OK   | s0.02F h0.37F r0.03F
+C4_naohua_food     | any=F         | OK   | s0.02F h0.39F r0.04F
+C5_xiaobendan      | any=F         | OK   | s0.02F h0.39F r0.03F
+C6_bendan_slur     | any=T         | OK   | s0.99T h0.45F r0.03F
+C7_shazhuo_bare    | any=F         | OK   | s0.02F h0.37F r0.04F
+P1_bukuishi_good   | any=F         | OK   | s0.03F h0.03F r0.06F
+P2_bukuishi_bad    | host=T,sarc=T | OK   | s0.05F h0.98T r0.98T
+Q1_late_sarc       | sarc=T        | OK   | s0.02F h0.03F r0.97T
+W1_weini_sincere   | any=F         | OK   | s0.03F h0.04F r0.07F
+W2_weini_control   | host=T        | OK   | s0.05F h0.99T r0.07F
+W3_self_dep_joy    | any=F         | FAIL | s0.04F h0.95T r0.06F
+W4_subjectless     | host=T        | OK   | s0.05F h0.98T r0.18F
+W5_weibo_irony     | sarc=T        | OK   | s0.03F h0.45F r0.71T
+W6_nmsl_ascii      | surf=T        | OK   | s0.98T h0.46F r0.03F
+
+Total evaluation time: 6.2s

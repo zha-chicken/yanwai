@@ -1,0 +1,19 @@
+{
+ "compression": "gzip",
+ "modelName": "yanwai-v13-toy-tiny",
+ "modelFile": "model.int8.onnx",
+ "modelSHA256": "cd05ccdb490c3242c9ddc692f363d593f47417e184fce4266d4e8c9ac61923c3",
+ "wasmSHA256": "207d02be4591c156b0a98f024f3d58005b5b04c92274d759fb390338c63559ea",
+ "modelByteLength": 18444368,
+ "wasmByteLength": 11246032,
+ "modelParts": [
+  "./assets/model/m0.txt",
+  "./assets/model/m1.txt",
+  "./assets/model/m2.txt",
+  "./assets/model/m3.txt",
+  "./assets/model/m4.txt"
+ ],
+ "wasmParts": [
+  "./assets/ort/ort-wasm.p0.txt"
+ ]
+}

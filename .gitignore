@@ -19,10 +19,32 @@ onnx_v8/
 onnx_v9/
 onnx_v10/
 onnx_v11/
+onnx_v12_exp/
+onnx_v13_exp/
+checkpoints_v12_exp/
+checkpoints_v13_exp/
 bilibili_toy/
 bilibili_toy_meta/
 logs/
 hf_bundles/
+
+# Experimental logs, caches, large synthetic JSONLs & scratch files
+*.npz
+*.log
+reports/v12_exp/cl_v2_data/
+reports/v13_exp/*.jsonl
+reports/v13_exp/redteam_audit/fuzz_results.json
+reports/v13_exp/v131_audit/fuzz_after/fuzz_results.json
+v8_result.txt
+v8_stress_test.sh
+v9_result.txt
+v9_full_result.txt
+v9_run_v8_tests.sh
+v9_stress_test.sh
+v10_full_result.txt
+v10_full_stress_test.sh
+v10_stress_test.sh
+v10_weakness.txt
 
 # Large model weight binaries (hosted via GitHub Releases / HuggingFace Hub)
 *.safetensors

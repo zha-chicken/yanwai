@@ -18,7 +18,12 @@ from torch.nn import functional as F
 from transformers import BertConfig, BertModel, BertTokenizerFast
 
 from .data import LABELS
-from .glyph import NUM_GLYPH_COMPS, NUM_GLYPH_STRUCTS
+from .glyph import (
+    NUM_ASCII_CHARS,
+    NUM_GLYPH_COMPS,
+    NUM_GLYPH_COMPS_V13,
+    NUM_GLYPH_STRUCTS,
+)
 from .phonetic import FINAL_TO_ID, INITIAL_TO_ID, NUM_FINALS, NUM_INITIALS, NUM_TONES
 
 MAX_LEN = 160
@@ -228,11 +233,14 @@ class PhoneticSequenceEncoder(nn.Module):
         dropout: float = 0.15,
         extra_fuzzy: bool = False,
         extra_fuzzy_v11: bool = False,
+        v13_pool: bool = False,
+        compact_buffers: bool = False,
     ):
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
+        self.v13_pool = bool(v13_pool)
 
         # Static Mandarin fuzzy-phonology peer tables (no external runtime dependencies)
         f_init = list(range(NUM_INITIALS))
@@ -252,8 +260,9 @@ class PhoneticSequenceEncoder(nn.Module):
         for a, b in fin_pairs:
             fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
             f_fin[fa], f_fin[fb] = fb, fa
-        self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=torch.long))
-        self.register_buffer("fuzzy_final_peer", torch.tensor(f_fin, dtype=torch.long))
+        peer_dtype = torch.int16 if compact_buffers else torch.long
+        self.register_buffer("fuzzy_init_peer", torch.tensor(f_init, dtype=peer_dtype))
+        self.register_buffer("fuzzy_final_peer", torch.tensor(f_fin, dtype=peer_dtype))
 
         self.in_proj = nn.Sequential(
             nn.LayerNorm(d_in),
@@ -285,8 +294,11 @@ class PhoneticSequenceEncoder(nn.Module):
         self.pool_attn = nn.Sequential(
             nn.Linear(d_model, 128),
             nn.Tanh(),
-            nn.Linear(128, 1),
+            nn.Linear(128, 2 if self.v13_pool else 1),
         )
+        if self.v13_pool:
+            # Learnable scalar damping on global max pool (prevents single-ngram benign idiom FPs)
+            self.max_damp = nn.Parameter(torch.tensor(0.0))
 
     def forward(
         self,
@@ -301,23 +313,30 @@ class PhoneticSequenceEncoder(nn.Module):
         full_mask,
         gl_cat=None,
         glyph_mask=None,
+        asc_cat=None,
+        ascii_mask=None,
     ):
         active_hanzi = hanzi_mask if glyph_mask is None else (hanzi_mask | glyph_mask)
+        if ascii_mask is not None:
+            active_hanzi = active_hanzi | ascii_mask
         py_r_mask = r_mask & active_hanzi
         if self.training:
             # Stronger tone dropout + 12% Mandarin fuzzy initial/final jitter purely in phonetic stream
-            td = py_r_mask & (torch.rand(pt.shape, device=pt.device) < 0.45)
+            py_h_r = r_mask & hanzi_mask
+            td = py_h_r & (torch.rand(pt.shape, device=pt.device) < 0.45)
             pt_eff = pt.masked_fill(td, 0)
-            fi_swap = py_r_mask & (torch.rand(pi.shape, device=pi.device) < 0.12)
-            ff_swap = py_r_mask & (torch.rand(pf.shape, device=pf.device) < 0.12)
-            pi_eff = torch.where(fi_swap, self.fuzzy_init_peer[pi], pi)
-            pf_eff = torch.where(ff_swap, self.fuzzy_final_peer[pf], pf)
+            fi_swap = py_h_r & (torch.rand(pi.shape, device=pi.device) < 0.12)
+            ff_swap = py_h_r & (torch.rand(pf.shape, device=pf.device) < 0.12)
+            pi_eff = torch.where(fi_swap, self.fuzzy_init_peer[pi].long(), pi)
+            pf_eff = torch.where(ff_swap, self.fuzzy_final_peer[pf].long(), pf)
         else:
             pi_eff, pf_eff, pt_eff = pi, pf, pt
 
         py_cat = torch.cat([py_init_emb(pi_eff), py_final_emb(pf_eff), py_tone_emb(pt_eff)], dim=-1)
         if gl_cat is not None:
             py_cat = torch.cat([py_cat, gl_cat.to(py_cat.dtype)], dim=-1)
+        if asc_cat is not None:
+            py_cat = torch.cat([py_cat, asc_cat.to(py_cat.dtype)], dim=-1)
         m_f = py_r_mask.unsqueeze(-1).to(py_cat.dtype)
         x = self.in_proj(py_cat) * m_f  # [B, L, D]
 
@@ -330,7 +349,7 @@ class PhoneticSequenceEncoder(nn.Module):
         c_cat = torch.cat([c1, c2, c3, c4], dim=1).transpose(1, 2)
         x = self.conv_norm(x + self.conv_drop(F.gelu(c_cat))) * m_f
 
-        # Manual multi-head self-attention restricted to reply Hanzi tokens
+        # Manual multi-head self-attention restricted to active reply tokens
         has_any = py_r_mask.any(dim=1, keepdim=True)
         safe_m = (has_any & py_r_mask) | ((~has_any) & full_mask.bool())
         xn = self.attn_norm(x)
@@ -345,11 +364,19 @@ class PhoneticSequenceEncoder(nn.Module):
         x = (x + self.attn_drop(self.out_proj(ctx))) * m_f
         x = (x + self.ffn(self.ffn_norm(x))) * m_f
 
-        # Attentive + max pool over reply Hanzi tokens, zeroed cleanly if reply has no Hanzi
-        p_scores = self.pool_attn(x).squeeze(-1).masked_fill(~safe_m, -1e4)
-        p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
-        py_attn = torch.bmm(p_w.unsqueeze(1), x).squeeze(1)
-        py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+        # Attentive + (optionally damped) max pool over active reply tokens
+        if self.v13_pool:
+            p_scores = self.pool_attn(x).transpose(1, 2).masked_fill(~safe_m[:, None, :], -1e4)
+            p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
+            py_attn2 = torch.matmul(p_w, x)  # [B, 2, D]
+            py_attn = 0.5 * (py_attn2[:, 0, :] + py_attn2[:, 1, :])
+            py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
+            py_max = py_max * torch.sigmoid(self.max_damp).to(x.dtype)
+        else:
+            p_scores = self.pool_attn(x).squeeze(-1).masked_fill(~safe_m, -1e4)
+            p_w = torch.softmax(p_scores.float(), dim=-1).to(x.dtype)
+            py_attn = torch.bmm(p_w.unsqueeze(1), x).squeeze(1)
+            py_max = x.masked_fill(~safe_m.unsqueeze(-1), -1e4).max(dim=1).values
         has_py = has_any.to(x.dtype)
         return torch.cat([py_attn, py_max], dim=-1) * has_py, has_py
 
@@ -364,6 +391,12 @@ class GeminiToneNet(nn.Module):
         dropout: float = 0.2,
         feature_version: int = 1,
         ortho_drop_p: float = 0.0,
+        use_v13_glyph: bool = True,
+        use_v13_ascii: bool = True,
+        use_v13_dyn_gate: bool = True,
+        use_v13_sym_xattn: bool = True,
+        use_v13_hint: bool = False,
+        py_d_model: int = None,
     ):
         super().__init__()
         config.output_hidden_states = True
@@ -372,36 +405,14 @@ class GeminiToneNet(nn.Module):
         self.bert = BertModel(config, add_pooling_layer=False)
         self.layer_weights = nn.Parameter(torch.zeros(4))
         h = config.hidden_size
-        # v1: cls, r_mean, r_max, c_mean, r*c, |r-c|, has_ctx (6h + 1), 2 sarc, 1 host
-        # v2: cls, r_mean, r_max, c_mean, c_max, r*c, r-c (signed!), |r-c|, has_ctx (8h + 1), 2 sarc, 1 host
-        # v3: same 8h + 1 pooling + [MODE_EVENT] token + dedicated event heads (3 sarc, 2 host)
-        # v4: v3 + dedicated orthogonal surface_hostile head coupled into host_proj & emo_proj
-        # v5: v4 + learned attentive reply pool (r_attn) + reply-guided context cross-attention (c_cross)
-        #     (10h + 1) + upstream emotion/attitude trunk (att_h) feeding sarc/surf/host/emo
-        #     + 3 dedicated hostility heads ([0]=standalone, [1]=social/dialogue, [2]=event)
-        # v6: v5 + detached probability residual bridge (att_emo_probs + sarc_probs [+ surf_prob]) directly
-        #     into surf_head & host_head so hostility heads can leverage 45K Weibo emotion + 27K sarcasm
-        #     priors cleanly without distorting emotion/sarcasm calibration or breaking orthogonality.
-        # v7: v5 + native Mandarin Chinese Pinyin phonetic residual embedding (initial+final+tone fused
-        #     into BERT word embeddings via learned gate, zero runtime dependency via model buffers)
-        #     + Multi-Sample Dropout (MSD) across all task readouts for stronger OOD generalization.
-        # v8: v7 + reply-pure surface_hostile head (`surf_proj` reads only reply token pools
-        #     [r_mean, r_attn, r_max], eliminating post-topic pollution in long social/event threads
-        #     while keeping full context cross-attention for sarcasm, implied hostility, and emotion).
-        # v9: v8 + Dual-Stream Phonetic Sequence Encoder (parallel multi-scale 1..4-syllable CNN +
-        #     1-layer manual self-attention over reply Hanzi phonology with tone dropout & Mandarin
-        #     fuzzy initial/final invariance) + late gated residual fusion into surf_h & host_h +
-        #     auxiliary phonetic-only supervision heads during training.
-        # v10: v9 + Multi-Aspect 4-Head Reply Pooling & 4-Head Reply-Guided Context Cross-Attention
-        #      (prevents single-head pooling collapse on concessive/faux-empathy pivots & long threads)
-        #      + expanded Mandarin fuzzy-initial invariance (`f<->h`).
-        # v11: v10 + Context-Gated FiLM Modulation (`ctx_film_trunk/gamma/beta`, zero-init identity
-        #      residual from `[c_mean, c_cross]` multiplicatively gating reply pragmatics while keeping
-        #      `surf_proj` strictly reply-pure; 100% ONNX/WASM/MPS safe) + `r->l` & `u<->v` fuzzy phonology.
-        # v12: v11 + Static IDS Glyph Component Encoder (Public-Domain BabelStone IDS.TXT buffers
-        #      embedded inside model.safetensors, position-invariant shared component pooling with
-        #      training-time component & structure dropout, fused into both BERT input embeddings
-        #      and the multi-scale k=1..4 Phonetic+Glyph sequence encoder; zero runtime deps).
+        # v1..v12: see git history;
+        # v13: v12 + (a) 2-level recursive 4-slot IDS visual-glyph encoder with IDF-initialized
+        #      learnable salience pooling & 2-level struct + compact int16 vocab buffers;
+        #      (b) static uint8 vocab-aligned ASCII 4-char subword stream (fixes WordPiece splits
+        #      like `nmsl -> ['n','##ms','##l']`); (c) BERT-conditioned dynamic dual-stream fusion
+        #      gates + damped max pool; (d) symmetric bidirectional 4-head cross-attention (`c->r`
+        #      + `r->c`) into dual-slot context FiLM while keeping `surf_proj` strictly reply-pure;
+        #      (e) optional training-only `hint_proj` (stored on `self.last_hint`, dropped at export).
         in_dim = h * (10 if self.feature_version >= 5 else (8 if self.feature_version >= 2 else 6)) + 1
         self.num_sarc_heads = 3 if self.feature_version >= 3 else 2
         self.num_host_heads = 3 if self.feature_version >= 5 else (2 if self.feature_version >= 3 else 1)
@@ -415,11 +426,21 @@ class GeminiToneNet(nn.Module):
         self.has_multi_aspect_pool = self.feature_version >= 10
         self.has_ctx_film = self.feature_version >= 11
         self.has_glyph = self.feature_version >= 12
+        self.is_v13 = self.feature_version >= 13
+        self.use_v13_glyph = bool(self.is_v13 and use_v13_glyph)
+        self.use_v13_ascii = bool(self.is_v13 and use_v13_ascii)
+        self.use_v13_dyn_gate = bool(self.is_v13 and use_v13_dyn_gate)
+        self.use_v13_sym_xattn = bool(self.is_v13 and use_v13_sym_xattn)
+        self.use_v13_hint = bool(self.is_v13 and use_v13_hint)
+        self.py_d_model = int(py_d_model) if py_d_model is not None else (192 if (self.is_v13 and h <= 312) else 256)
+        self.last_hint = None
+
+        buf_dtype = torch.int16 if self.is_v13 else torch.long
 
         if self.has_phonetic:
-            self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_final_ids", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_tone_ids", torch.zeros(config.vocab_size, dtype=torch.long))
+            self.register_buffer("vocab_init_ids", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_final_ids", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_tone_ids", torch.zeros(config.vocab_size, dtype=buf_dtype))
             self.py_init_emb = nn.Embedding(NUM_INITIALS, 64, padding_idx=0)
             self.py_final_emb = nn.Embedding(NUM_FINALS, 64, padding_idx=0)
             self.py_tone_emb = nn.Embedding(NUM_TONES, 16, padding_idx=0)
@@ -431,48 +452,92 @@ class GeminiToneNet(nn.Module):
             )
             nn.init.normal_(self.py_proj[-1].weight, mean=0.0, std=0.01)
             nn.init.zeros_(self.py_proj[-1].bias)
-            self.py_gate = nn.Parameter(torch.tensor(0.05))
+            self.py_gate = nn.Parameter(torch.tensor(0.06 if self.is_v13 else 0.05))
 
+        self.glyph_dim = 0
         if self.has_glyph:
-            self.register_buffer("vocab_glyph_c1", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_glyph_c2", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_glyph_c3", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.register_buffer("vocab_glyph_struct", torch.zeros(config.vocab_size, dtype=torch.long))
-            self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS, 48, padding_idx=0)
-            self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+            self.register_buffer("vocab_glyph_c1", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_glyph_c2", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_glyph_c3", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            self.register_buffer("vocab_glyph_struct", torch.zeros(config.vocab_size, dtype=buf_dtype))
+            if self.use_v13_glyph:
+                self.register_buffer("vocab_glyph_c4", torch.zeros(config.vocab_size, dtype=buf_dtype))
+                self.register_buffer("vocab_glyph_sub_struct", torch.zeros(config.vocab_size, dtype=buf_dtype))
+                self.register_buffer("glyph_slot_fallback", torch.tensor([1.0, 0.0, 0.0, 0.0], dtype=torch.float32))
+                self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS_V13, 48, padding_idx=0)
+                self.glyph_comp_salience = nn.Embedding(NUM_GLYPH_COMPS_V13, 1, padding_idx=0)
+                self.glyph_max_proj = nn.Linear(48, 24)
+                self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+                self.glyph_sub_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 8, padding_idx=0)
+                self.glyph_dim = 96  # 48 sal + 24 max + 16 top_st + 8 sub_st
+            else:
+                self.glyph_comp_emb = nn.Embedding(NUM_GLYPH_COMPS, 48, padding_idx=0)
+                self.glyph_struct_emb = nn.Embedding(NUM_GLYPH_STRUCTS, 16, padding_idx=0)
+                self.glyph_dim = 64
             self.glyph_proj = nn.Sequential(
-                nn.LayerNorm(64),
-                nn.Linear(64, 128),
+                nn.LayerNorm(self.glyph_dim),
+                nn.Linear(self.glyph_dim, 128),
                 nn.GELU(),
                 nn.Linear(128, h),
             )
             nn.init.normal_(self.glyph_proj[-1].weight, mean=0.0, std=0.01)
             nn.init.zeros_(self.glyph_proj[-1].bias)
-            self.glyph_gate = nn.Parameter(torch.tensor(0.05))
+            self.glyph_gate = nn.Parameter(torch.tensor(0.08 if self.use_v13_glyph else 0.05))
+
+        self.ascii_dim = 32 if self.use_v13_ascii else 0
+        if self.use_v13_ascii:
+            self.register_buffer("vocab_ascii_c1", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.register_buffer("vocab_ascii_c2", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.register_buffer("vocab_ascii_c3", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.register_buffer("vocab_ascii_c4", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            self.ascii_char_emb = nn.Embedding(NUM_ASCII_CHARS, 16, padding_idx=0)
+            self.ascii_proj = nn.Sequential(
+                nn.Linear(64, self.ascii_dim),
+                nn.GELU(),
+            )
 
         if self.has_dual_phonetic:
+            py_in_dim = 144 + self.glyph_dim + self.ascii_dim
+            py_out_dim = self.py_d_model * 2
             self.py_seq_encoder = PhoneticSequenceEncoder(
-                d_in=208 if self.has_glyph else 144,
-                d_model=256,
+                d_in=py_in_dim,
+                d_model=self.py_d_model,
                 n_heads=4,
                 dropout=min(dropout, 0.2),
                 extra_fuzzy=self.feature_version >= 10,
                 extra_fuzzy_v11=self.feature_version >= 11,
+                v13_pool=self.use_v13_dyn_gate,
+                compact_buffers=self.is_v13,
             )
             self.py_to_surf = nn.Sequential(
-                nn.Linear(512, head_dim),
+                nn.Linear(py_out_dim, head_dim),
                 nn.LayerNorm(head_dim),
                 nn.GELU(),
                 nn.Dropout(dropout),
             )
             self.py_to_host = nn.Sequential(
-                nn.Linear(512, head_dim),
+                nn.Linear(py_out_dim, head_dim),
                 nn.LayerNorm(head_dim),
                 nn.GELU(),
                 nn.Dropout(dropout),
             )
             self.py_surf_gate = nn.Parameter(torch.tensor(0.15))
             self.py_host_gate = nn.Parameter(torch.tensor(0.15))
+            if self.use_v13_dyn_gate:
+                self.py_surf_dyn_gate = nn.Sequential(
+                    nn.Linear(h + py_out_dim, 64),
+                    nn.GELU(),
+                    nn.Linear(64, 1),
+                )
+                nn.init.zeros_(self.py_surf_dyn_gate[-1].weight)
+                nn.init.constant_(self.py_surf_dyn_gate[-1].bias, 1.0)
+                self.py_host_dyn_gate = nn.Sequential(
+                    nn.Linear(h + py_out_dim, 64),
+                    nn.GELU(),
+                    nn.Linear(64, 1),
+                )
+                nn.init.zeros_(self.py_host_dyn_gate[-1].weight)
+                nn.init.constant_(self.py_host_dyn_gate[-1].bias, 0.5)
             self.py_aux_surf_head = nn.Linear(head_dim, 1)
             self.py_aux_host_head = nn.Linear(head_dim, self.num_host_heads)
 
@@ -493,6 +558,12 @@ class GeminiToneNet(nn.Module):
                 self.cross_k = nn.Linear(h, 256)
                 self.cross_v = nn.Linear(h, h)
                 self.c_out_proj = nn.Linear(h, h)
+                if self.use_v13_sym_xattn:
+                    self.rev_cross_q = nn.Linear(h, 256)
+                    self.rev_cross_k = nn.Linear(h, 256)
+                    self.rev_cross_v = nn.Linear(h, h)
+                    self.rev_r_out_proj = nn.Linear(h, h)
+                    self.rev_r_gate = nn.Parameter(torch.tensor(0.0))
             else:
                 self.r_attn_proj = nn.Sequential(
                     nn.Linear(h, 256),
@@ -578,34 +649,107 @@ class GeminiToneNet(nn.Module):
         )
         self.emo_head = nn.Linear(head_dim, len(LABELS))
 
+        if self.use_v13_hint:
+            self.hint_proj = nn.Sequential(
+                nn.Linear(head_dim * 4, 256),
+                nn.LayerNorm(256),
+            )
+
     def set_phonetic_tables(self, init_ids, final_ids, tone_ids):
         """Populate registered vocab phonetic lookup buffers from `data/pinyin.txt`."""
         if not self.has_phonetic:
             return
-        self.vocab_init_ids.copy_(torch.as_tensor(init_ids, dtype=torch.long, device=self.vocab_init_ids.device))
-        self.vocab_final_ids.copy_(torch.as_tensor(final_ids, dtype=torch.long, device=self.vocab_final_ids.device))
-        self.vocab_tone_ids.copy_(torch.as_tensor(tone_ids, dtype=torch.long, device=self.vocab_tone_ids.device))
+        dt = self.vocab_init_ids.dtype
+        dev = self.vocab_init_ids.device
+        self.vocab_init_ids.copy_(torch.as_tensor(init_ids, dtype=dt, device=dev))
+        self.vocab_final_ids.copy_(torch.as_tensor(final_ids, dtype=dt, device=dev))
+        self.vocab_tone_ids.copy_(torch.as_tensor(tone_ids, dtype=dt, device=dev))
 
     def set_glyph_tables(self, c1_ids, c2_ids, c3_ids, struct_ids):
-        """Populate registered vocab IDS glyph component buffers from `data/ids.txt`."""
+        """Populate registered vocab IDS glyph component buffers (fv=12)."""
         if not self.has_glyph:
             return
+        dt = self.vocab_glyph_c1.dtype
         dev = self.vocab_glyph_c1.device
-        self.vocab_glyph_c1.copy_(torch.as_tensor(c1_ids, dtype=torch.long, device=dev))
-        self.vocab_glyph_c2.copy_(torch.as_tensor(c2_ids, dtype=torch.long, device=dev))
-        self.vocab_glyph_c3.copy_(torch.as_tensor(c3_ids, dtype=torch.long, device=dev))
-        self.vocab_glyph_struct.copy_(torch.as_tensor(struct_ids, dtype=torch.long, device=dev))
+        self.vocab_glyph_c1.copy_(torch.as_tensor(c1_ids, dtype=dt, device=dev))
+        self.vocab_glyph_c2.copy_(torch.as_tensor(c2_ids, dtype=dt, device=dev))
+        self.vocab_glyph_c3.copy_(torch.as_tensor(c3_ids, dtype=dt, device=dev))
+        self.vocab_glyph_struct.copy_(torch.as_tensor(struct_ids, dtype=dt, device=dev))
+
+    def set_glyph_v13_tables(self, c1_ids, c2_ids, c3_ids, c4_ids, top_st_ids, sub_st_ids, comp_idf_init=None):
+        """Populate registered fv=13 recursive 4-slot IDS buffers + IDF salience prior."""
+        if not self.has_glyph:
+            return
+        dt = self.vocab_glyph_c1.dtype
+        dev = self.vocab_glyph_c1.device
+        self.vocab_glyph_c1.copy_(torch.as_tensor(c1_ids, dtype=dt, device=dev))
+        self.vocab_glyph_c2.copy_(torch.as_tensor(c2_ids, dtype=dt, device=dev))
+        self.vocab_glyph_c3.copy_(torch.as_tensor(c3_ids, dtype=dt, device=dev))
+        self.vocab_glyph_struct.copy_(torch.as_tensor(top_st_ids, dtype=dt, device=dev))
+        if self.use_v13_glyph:
+            self.vocab_glyph_c4.copy_(torch.as_tensor(c4_ids, dtype=dt, device=dev))
+            self.vocab_glyph_sub_struct.copy_(torch.as_tensor(sub_st_ids, dtype=dt, device=dev))
+            if comp_idf_init is not None:
+                with torch.no_grad():
+                    t = torch.as_tensor(comp_idf_init, dtype=self.glyph_comp_salience.weight.dtype, device=dev)
+                    self.glyph_comp_salience.weight[:, 0].copy_(t)
+                    self.glyph_comp_salience.weight[0, 0].zero_()
+
+    def set_ascii_tables(self, a1_ids, a2_ids, a3_ids, a4_ids):
+        """Populate registered fv=13 static vocab-aligned ASCII 4-char lookup buffers."""
+        if not self.use_v13_ascii:
+            return
+        dev = self.vocab_ascii_c1.device
+        self.vocab_ascii_c1.copy_(torch.as_tensor(a1_ids, dtype=torch.uint8, device=dev))
+        self.vocab_ascii_c2.copy_(torch.as_tensor(a2_ids, dtype=torch.uint8, device=dev))
+        self.vocab_ascii_c3.copy_(torch.as_tensor(a3_ids, dtype=torch.uint8, device=dev))
+        self.vocab_ascii_c4.copy_(torch.as_tensor(a4_ids, dtype=torch.uint8, device=dev))
 
     def _encode_glyph(self, ids, dtype):
-        """Position-invariant IDS glyph component pooling (ONNX/WASM/MPS safe)."""
-        gc1 = self.vocab_glyph_c1[ids]
-        gc2 = self.vocab_glyph_c2[ids]
-        gc3 = self.vocab_glyph_c3[ids]
-        gst = self.vocab_glyph_struct[ids]
+        """Position-invariant IDS glyph component pooling (fv=12 & fv=13, ONNX/WASM/MPS safe)."""
+        gc1 = self.vocab_glyph_c1[ids].long()
+        gc2 = self.vocab_glyph_c2[ids].long()
+        gc3 = self.vocab_glyph_c3[ids].long()
+        gst = self.vocab_glyph_struct[ids].long()
+        if self.use_v13_glyph:
+            gc4 = self.vocab_glyph_c4[ids].long()
+            sub_st = self.vocab_glyph_sub_struct[ids].long()
+            glyph_mask = (gc1 > 0) | (gc2 > 0) | (gc3 > 0) | (gc4 > 0)
+            if self.training:
+                has_multi = (gc1 > 0) & (gc2 > 0)
+                u = torch.rand(ids.shape, device=ids.device)
+                gc1_e = gc1.masked_fill(has_multi & (u < 0.08), 0)
+                gc2_e = gc2.masked_fill(has_multi & (u >= 0.08) & (u < 0.18), 0)
+                gc3_e = gc3.masked_fill(has_multi & (u >= 0.18) & (u < 0.25), 0)
+                gc4_e = gc4
+                top_e = gst.masked_fill(glyph_mask & (torch.rand(ids.shape, device=ids.device) < 0.20), 0)
+                sub_e = sub_st.masked_fill(glyph_mask & (torch.rand(ids.shape, device=ids.device) < 0.25), 0)
+            else:
+                gc1_e, gc2_e, gc3_e, gc4_e, top_e, sub_e = gc1, gc2, gc3, gc4, gst, sub_st
+            slots = torch.stack([gc1_e, gc2_e, gc3_e, gc4_e], dim=-1)  # [B, L, 4]
+            slot_active = slots > 0
+            e_slots = self.glyph_comp_emb(slots).to(dtype)  # [B, L, 4, 48]
+            has_slot = slot_active.any(dim=-1, keepdim=True)
+            sal_logits = self.glyph_comp_salience(slots).squeeze(-1).float().masked_fill(~slot_active, -1e4)
+            sal_safe = sal_logits * has_slot.float() + (1.0 - has_slot.float()) * (-1e4 * (1.0 - self.glyph_slot_fallback))
+            sal_w = torch.softmax(sal_safe, dim=-1).to(dtype) * has_slot.to(dtype)
+            comp_sal = (e_slots * sal_w.unsqueeze(-1)).sum(dim=-2)
+            comp_max = self.glyph_max_proj(
+                e_slots.masked_fill(~slot_active.unsqueeze(-1), -1e4).max(dim=-2).values * has_slot.to(dtype)
+            )
+            gl_cat = torch.cat(
+                [
+                    comp_sal,
+                    comp_max,
+                    self.glyph_struct_emb(top_e).to(dtype),
+                    self.glyph_sub_struct_emb(sub_e).to(dtype),
+                ],
+                dim=-1,
+            ) * glyph_mask.unsqueeze(-1).to(dtype)
+            return gl_cat, glyph_mask
+
         glyph_mask = (gc1 > 0) | (gc2 > 0) | (gc3 > 0)
         if self.training:
-            # 20% single-component dropout when >=2 components exist (e.g., drop radical 辶/礻
-            # to align 逼/福/幅/副/富 purely through shared visual body 畐) + 20% structure dropout
             has_multi = (gc1 > 0) & (gc2 > 0)
             u = torch.rand(ids.shape, device=ids.device)
             gc1_eff = gc1.masked_fill(has_multi & (u < 0.10), 0)
@@ -626,6 +770,24 @@ class GeminiToneNet(nn.Module):
         gl_cat = torch.cat([comp_mean, self.glyph_struct_emb(gst_eff).to(dtype)], dim=-1)
         return gl_cat, glyph_mask
 
+    def _encode_ascii(self, ids, dtype):
+        """Vocab-aligned position-sensitive ASCII 4-char subword encoding (fv=13, ONNX safe)."""
+        a1 = self.vocab_ascii_c1[ids].long()
+        a2 = self.vocab_ascii_c2[ids].long()
+        a3 = self.vocab_ascii_c3[ids].long()
+        a4 = self.vocab_ascii_c4[ids].long()
+        ascii_mask = (a1 > 0) | (a2 > 0) | (a3 > 0) | (a4 > 0)
+        cat = torch.cat(
+            [
+                self.ascii_char_emb(a1),
+                self.ascii_char_emb(a2),
+                self.ascii_char_emb(a3),
+                self.ascii_char_emb(a4),
+            ],
+            dim=-1,
+        ).to(dtype)
+        return self.ascii_proj(cat) * ascii_mask.unsqueeze(-1).to(dtype), ascii_mask
+
     def _msd_linear(self, x, head):
         if self.use_msd and self.training:
             return torch.stack([head(d(x)) for d in self.msd_drops], dim=0).mean(dim=0)
@@ -634,11 +796,13 @@ class GeminiToneNet(nn.Module):
     def forward(self, ids, types, mask, has_ctx, return_aux: bool = False):
         gl_cat = None
         glyph_mask = None
+        asc_cat = None
+        ascii_mask = None
         if self.has_phonetic:
             w_emb = self.bert.embeddings.word_embeddings(ids)
-            pi = self.vocab_init_ids[ids]
-            pf = self.vocab_final_ids[ids]
-            pt = self.vocab_tone_ids[ids]
+            pi = self.vocab_init_ids[ids].long()
+            pf = self.vocab_final_ids[ids].long()
+            pt = self.vocab_tone_ids[ids].long()
             hanzi_mask = (pi > 0) | (pf > 0)
             has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
             if self.training:
@@ -669,7 +833,8 @@ class GeminiToneNet(nn.Module):
                         w_emb[swap_m] = hanzi_embs[rand_idx]
                 if zero_m.any():
                     w_emb = w_emb.masked_fill(zero_m.unsqueeze(-1), 0.0)
-                    gate_eff = torch.where(zero_m.unsqueeze(-1), torch.ones_like(gate_eff), gate_eff)
+                    zm_f = zero_m.unsqueeze(-1).to(gate_eff.dtype)
+                    gate_eff = zm_f + (1.0 - zm_f) * gate_eff
             emb_in = w_emb + py_vec * gate_eff
             if self.has_glyph:
                 gl_cat, glyph_mask = self._encode_glyph(ids, w_emb.dtype)
@@ -677,6 +842,8 @@ class GeminiToneNet(nn.Module):
                     torch.tanh(self.glyph_gate).to(w_emb.dtype) * glyph_mask.unsqueeze(-1).to(w_emb.dtype)
                 )
                 emb_in = emb_in + gl_delta
+            if self.use_v13_ascii:
+                asc_cat, ascii_mask = self._encode_ascii(ids, w_emb.dtype)
             out = self.bert(
                 inputs_embeds=emb_in,
                 token_type_ids=types,
@@ -743,6 +910,17 @@ class GeminiToneNet(nn.Module):
                 c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)  # [B, 4, L]
                 c_slots = torch.matmul(c_w.unsqueeze(2), v).squeeze(2).reshape(B, H_dim)
                 c_cross = self.c_out_proj(c_slots) * hc
+                if self.use_v13_sym_xattn:
+                    # Symmetric 4-head Context -> Reply cross-attention (isolates reply pragmatics conditioned on context)
+                    rq = self.rev_cross_q(c_cross + c_mean).view(B, nh, 1, 64)
+                    rk = self.rev_cross_k(h).view(B, L, nh, 64).permute(0, 2, 1, 3)
+                    rv = self.rev_cross_v(h).view(B, L, nh, hd).permute(0, 2, 1, 3)
+                    rr_scores = (torch.matmul(rq, rk.transpose(-2, -1)).squeeze(2) / 8.0).masked_fill(~safe_r[:, None, :], -1e4)
+                    rr_w = torch.softmax(rr_scores.float(), dim=-1).to(h.dtype)
+                    r_cross_c = self.rev_r_out_proj(torch.matmul(rr_w.unsqueeze(2), rv).squeeze(2).reshape(B, H_dim)) * hc
+                    r_prag_base = r_attn + torch.tanh(self.rev_r_gate).to(h.dtype) * r_cross_c
+                else:
+                    r_prag_base = r_attn
             else:
                 # Learned attentive reply pool (focuses on key pragmatic/hostile tokens in reply)
                 r_scores = self.r_attn_proj(h).squeeze(-1)
@@ -757,15 +935,16 @@ class GeminiToneNet(nn.Module):
                 c_scores = c_scores.masked_fill(~safe_c, -1e4)
                 c_w = torch.softmax(c_scores.float(), dim=-1).to(h.dtype)
                 c_cross = torch.bmm(c_w.unsqueeze(1), h).squeeze(1) * hc
+                r_prag_base = r_attn
 
             c_max = _max(c_mask) * hc
             if self.has_ctx_film:
                 film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
                 gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
                 beta = 0.5 * torch.tanh(self.ctx_film_beta(film_h)) * hc
-                r_ctx = r_attn * gamma + beta
+                r_ctx = r_prag_base * gamma + beta
             else:
-                r_ctx = r_attn
+                r_ctx = r_prag_base
             prod = (r_ctx * c_cross) * hc
             signed_diff = (r_ctx - c_cross) * hc
             abs_diff = signed_diff.abs()
@@ -784,6 +963,7 @@ class GeminiToneNet(nn.Module):
             py_surf_aux = None
             py_host_aux = None
             has_py_reply = None
+            py_pooled = None
             if self.has_dual_phonetic:
                 py_pooled, has_py_reply = self.py_seq_encoder(
                     pi,
@@ -797,6 +977,8 @@ class GeminiToneNet(nn.Module):
                     mask,
                     gl_cat=gl_cat,
                     glyph_mask=glyph_mask,
+                    asc_cat=asc_cat,
+                    ascii_mask=ascii_mask,
                 )
                 py_pooled = py_pooled.to(h.dtype)
                 has_py_reply = has_py_reply.to(h.dtype)
@@ -812,7 +994,11 @@ class GeminiToneNet(nn.Module):
             else:
                 surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
             if self.has_dual_phonetic:
-                surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
+                if self.use_v13_dyn_gate:
+                    dyn_sf = torch.sigmoid(self.py_surf_dyn_gate(torch.cat([r_attn, py_pooled], dim=-1))).to(h.dtype)
+                    surf_h = surf_h + (torch.tanh(self.py_surf_gate).to(h.dtype) * dyn_sf) * py_surf_h
+                else:
+                    surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
 
             if self.has_prob_skip:
                 att_p = torch.softmax(att_emo_logits.float(), dim=-1).detach().to(h.dtype)
@@ -825,11 +1011,20 @@ class GeminiToneNet(nn.Module):
                 surf_logit = self._msd_linear(surf_h, self.surf_head).squeeze(-1)
                 host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
                 if self.has_dual_phonetic:
-                    host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
+                    if self.use_v13_dyn_gate:
+                        dyn_ho = torch.sigmoid(self.py_host_dyn_gate(torch.cat([r_ctx, py_pooled], dim=-1))).to(h.dtype)
+                        host_h = host_h + (torch.tanh(self.py_host_gate).to(h.dtype) * dyn_ho) * py_host_h
+                    else:
+                        host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
                 host_logit = self._msd_linear(host_h, self.host_head)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
             emo_logits = self._msd_linear(emo_h, self.emo_head)
+
+            if self.use_v13_hint and return_aux:
+                self.last_hint = self.hint_proj(torch.cat([att_h, sarc_h, host_h, surf_h], dim=-1))
+            elif self.use_v13_hint:
+                self.last_hint = None
 
             if return_aux:
                 if self.has_dual_phonetic:
@@ -906,6 +1101,12 @@ class GeminiPredictor:
             head_dim=self.meta.get("head_dim", 384),
             dropout=0.0,
             feature_version=self.meta.get("feature_version", 1),
+            use_v13_glyph=self.meta.get("use_v13_glyph", True),
+            use_v13_ascii=self.meta.get("use_v13_ascii", True),
+            use_v13_dyn_gate=self.meta.get("use_v13_dyn_gate", True),
+            use_v13_sym_xattn=self.meta.get("use_v13_sym_xattn", True),
+            use_v13_hint=self.meta.get("use_v13_hint", False),
+            py_d_model=self.meta.get("py_d_model", None),
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()

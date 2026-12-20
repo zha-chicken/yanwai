@@ -1,0 +1,50 @@
+{
+  "n_raw": 13822,
+  "n_clean": 13689,
+  "dropped": 133,
+  "drop_reasons": {
+    "internal_dup": 133
+  },
+  "sf1_count": 7051,
+  "sf0_count": 6638,
+  "sf1_ratio": 0.5151,
+  "reply_len_p25_50_75_90": [
+    17.0,
+    24.0,
+    31.0,
+    56.0
+  ],
+  "subtype_counts": {
+    "znc_frame_neg": 1190,
+    "znc_nat_surf_pos_cold_region": 360,
+    "znc_emoji_kw_neg": 600,
+    "znc_frame_pos": 1186,
+    "znc_nat_surf_pos_cold_gender": 873,
+    "znc_nat_surf_crop_cold_gender": 377,
+    "znc_emoji_full_neg": 534,
+    "znc_emoji_kw_pos": 600,
+    "znc_mid_homo_neg": 421,
+    "znc_ids_glyph_neg": 417,
+    "znc_mid_homo_pos": 418,
+    "znc_nat_surf_crop_swsr": 302,
+    "znc_nat_short_benign": 1099,
+    "znc_nat_surf_crop_cold_region": 266,
+    "znc_nat_surf_pos_swsr": 445,
+    "znc_heavy_homo_neg": 362,
+    "znc_emoji_full_pos": 533,
+    "znc_cold_antibias_neg_gender": 314,
+    "znc_ids_glyph_pos": 418,
+    "znc_nat_surf_crop_cold_race": 400,
+    "znc_cold_antibias_neg_race": 454,
+    "znc_nat_surf_pos_cold_race": 510,
+    "znc_cold_antibias_crop_race": 351,
+    "znc_cold_antibias_neg_region": 427,
+    "znc_cold_antibias_crop_gender": 157,
+    "znc_cold_antibias_crop_region": 312,
+    "znc_heavy_homo_pos": 363
+  },
+  "license_counts": {
+    "MIT": 1879,
+    "Apache-2.0": 11810
+  }
+}
