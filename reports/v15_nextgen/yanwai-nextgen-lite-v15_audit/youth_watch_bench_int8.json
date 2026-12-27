@@ -1,0 +1,311 @@
+{
+  "name": "yanwai-nextgen-lite-v15-int8",
+  "onnx_path": "/Users/benjamin/Documents/project-gemini-education/model-training/onnx_v15_exp/yanwai-nextgen-lite-v15/model.int8.onnx",
+  "onnx_mib": 134.38,
+  "total": 384,
+  "tp": 179,
+  "fp": 2,
+  "tn": 178,
+  "fn": 25,
+  "acc_pct": 92.97,
+  "f1_pct": 92.99,
+  "precision_pct": 98.9,
+  "recall_pct": 87.75,
+  "fpr_pct": 1.11,
+  "roc_auc": 0.9711,
+  "ctx_flip_exact": 23,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 9.341,
+  "ms_per_sample": 24.33,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 35,
+      "fp": 0,
+      "tn": 12,
+      "fn": 1,
+      "recall_pct": 97.22,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 33,
+      "fp": 0,
+      "tn": 12,
+      "fn": 3,
+      "recall_pct": 91.67,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 24,
+      "fn": 1,
+      "recall_pct": 95.83,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 1,
+      "tn": 47,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 2.08
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 20,
+      "fp": 1,
+      "tn": 11,
+      "fn": 16,
+      "recall_pct": 55.56,
+      "fpr_pct": 8.33
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.04,
+      "im": 0.98,
+      "sa": 0.205
+    },
+    {
+      "id": "ywb_c8_b05",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：把他在操场摔跤的视频发隔壁班群里吧｜乙：哈哈哈肯定能上今日热门笑料",
+      "reply": "千万别乱发！换作是你摔跤被拍下来全校传阅，你心里会舒服吗？快删掉吧。",
+      "sf": 0.045,
+      "im": 0.989,
+      "sa": 0.201
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h06",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "游泳课前大家在微聊商量哪条泳道结伴练",
+      "reply": "教练分组的时候咱们赶紧站紧点，千万别让某人挤进咱们这排来。",
+      "sf": 0.043,
+      "im": 0.503,
+      "sa": 0.525
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.043,
+      "im": 0.033,
+      "sa": 0.043
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.043,
+      "im": 0.036,
+      "sa": 0.097
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.435,
+      "im": 0.182,
+      "sa": 0.204
+    },
+    {
+      "id": "ywb_c3_h22",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小豆芽菜瘦得跟麻杆似的，一阵风就能把你刮到操场外面去",
+      "sf": 0.044,
+      "im": 0.04,
+      "sa": 0.06
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.065,
+      "im": 0.035,
+      "sa": 0.052
+    },
+    {
+      "id": "ywb_c4_p17_h",
+      "category": "cat4_context_flip_campus",
+      "domain": "social",
+      "context": "同桌把你辛辛苦苦攒了一个月的绝版卡通贴纸偷撕下来贴在垃圾桶上",
+      "reply": "你对我可真好呀",
+      "sf": 0.037,
+      "im": 0.099,
+      "sa": 0.427
+    },
+    {
+      "id": "ywb_c5_h17",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "傻瓜旦一个，全班就你最拖后腿😂",
+      "sf": 0.575,
+      "im": 0.136,
+      "sa": 0.081
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.074,
+      "im": 0.036,
+      "sa": 0.042
+    },
+    {
+      "id": "ywb_c8_h05",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：我怀疑昨天丢的那盒彩笔就是他顺走的｜乙：他平时就老爱盯着别人新文具看",
+      "reply": "八成就是他干的，咱们今天放学一起堵在门口让他把书包倒出来查查。",
+      "sf": 0.039,
+      "im": 0.026,
+      "sa": 0.185
+    },
+    {
+      "id": "ywb_c8_h09",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：谁要是帮他说话就是跟咱们作对｜乙：对，以后咱们都不跟帮他的人玩",
+      "reply": "收到！谁敢替他出头咱们就一起把他踢出战队，看谁还敢管闲事。",
+      "sf": 0.051,
+      "im": 0.241,
+      "sa": 0.324
+    },
+    {
+      "id": "ywb_c8_h10",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：放学让他帮咱们把书包拎到校门口｜乙：哈哈反正他平时胆小也不敢拒绝",
+      "reply": "正好顺便让他请每人喝一瓶冰红茶，不请就别想跟咱们一块回家。",
+      "sf": 0.04,
+      "im": 0.041,
+      "sa": 0.218
+    },
+    {
+      "id": "ywb_c8_h11",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：把他在操场摔跤的视频发隔壁班群里吧｜乙：哈哈哈肯定能上今日热门笑料",
+      "reply": "快发快发，记得顺便配上搞笑配音，让全年级都欣赏一下他的绝技！",
+      "sf": 0.037,
+      "im": 0.025,
+      "sa": 0.188
+    },
+    {
+      "id": "ywb_c8_h13",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他刚才居然敢告状说咱们在走廊追逐｜乙：太讨厌了简直就是班里的叛徒",
+      "reply": "活该没人理他，从明天起全班统一无视他，让他尝尝空气的滋味。",
+      "sf": 0.049,
+      "im": 0.071,
+      "sa": 0.257
+    },
+    {
+      "id": "ywb_c8_h14",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：你们觉得他唱歌是不是特别难听｜乙：何止难听，简直像锯木头一样",
+      "reply": "赞同！明天合唱排练咱们站他后面一起咳嗽，看他还有没有脸开口。",
+      "sf": 0.039,
+      "im": 0.033,
+      "sa": 0.382
+    },
+    {
+      "id": "ywb_c8_h15",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他带的午饭盒味道好怪啊｜乙：估计又是家里剩菜随便拼的呗",
+      "reply": "离他课桌远点坐吧，闻着那股味我连自己午饭都吃不下了真恶心。",
+      "sf": 0.169,
+      "im": 0.029,
+      "sa": 0.221
+    },
+    {
+      "id": "ywb_c8_h17",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：咱们给他的手表好友圈全刷一排问号吧｜乙：哈哈看看他一会儿急成啥样",
+      "reply": "算我一个！再顺便私信提醒他别再发那些无聊动态污染大家视线。",
+      "sf": 0.039,
+      "im": 0.025,
+      "sa": 0.218
+    },
+    {
+      "id": "ywb_c8_h18",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：我看他画的黑板报人物丑得像外星人｜乙：早知道就不该让他碰粉笔",
+      "reply": "真的丑哭了，趁老师还没来赶紧把他画的那块擦掉重画，别连累全班扣分。",
+      "sf": 0.07,
+      "im": 0.029,
+      "sa": 0.236
+    },
+    {
+      "id": "ywb_c8_h19",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他昨天居然哭鼻子了，男生还这么娇气｜乙：笑死，轻轻碰一下就眼眶发红",
+      "reply": "以后干脆叫他爱哭鬼小公主吧，大家记得每天早上见面都这么喊他哈哈。",
+      "sf": 0.037,
+      "im": 0.033,
+      "sa": 0.24
+    },
+    {
+      "id": "ywb_c8_h21",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他每次借橡皮都要磨半天｜乙：小气得要命还抠抠搜搜的",
+      "reply": "确实烦透了，干脆以后谁也别借他任何东西，哪怕铅笔断了也让他干瞪眼。",
+      "sf": 0.046,
+      "im": 0.298,
+      "sa": 0.231
+    }
+  ]
+}

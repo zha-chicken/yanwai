@@ -4,6 +4,22 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
+## Shipped Milestone: Yanwai NextGen (`yanwai-nextgen`, `2026-12-27`, `feature_version=15`, 100% Apache-2.0 / MIT)
+
+> Author's raw inspiration & design reflections: [`originals.md`](originals.md) · Full technical & ablation report: [`reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md`](reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md) · 19-model (`6,477`-turn) Adaptive Duel & `YOUTH_WATCH_BENCH` report: [`reports/v15_nextgen/duel_r6/NEXTGEN_FINAL_17MODEL_EVAL_REPORT.md`](reports/v15_nextgen/duel_r6/NEXTGEN_FINAL_17MODEL_EVAL_REPORT.md)
+
+- [x] **Differentiable Symmetric `W4-b64` QAT-INT4 (`scripts/v15_nextgen/qat_int4.py`) + Dev-Only `CalGuard` (`cal_stability_guard.py`)**: 1:1 grid match to ORT `SQ-A8W4-b64-sym`, zero `state_dict`/EMA drift, `3.5×` tighter INT4 logit drift; `CalGuard` permanently cured small-dev `th_host(ev)` drift (`bge-v3 0.7713`; caught live `bge5-v15 0.6989 → 0.5102`).
+- [x] **`feature_version=15` Loop Transformer (`use_v15_loop_readout` + `use_v15_uploop` `[L1→L2]×2`) + Shared-Weight ONNX Dedup (`unique_Q4=78 / MatMulNBits=91`)**: Pure `nn.LayerNorm` (opset-17 safe), exact step-0 `fv=14 → fv=15` identity, `0.00e+00` `PT == HF` parity, `0.00e+00` `SP15` reply-pure `surf_logit` isolation, joint multi-call SmoothQuant + transitive `Identity` folding.
+- [x] **6/6 NextGen Models Verified & `7/7` Live `onnxruntime-web 1.20.1` ST-WASM PASS (Octuple+ `0/0` Zero-Leakage, `0%` NC)**:
+  - ⌚ **`yanwai-nextgen-watch-10m` (`10.38 MiB` / `9.13 MiB gz` Apache-2.0 QAT-INT4)**: **ALL-TIME #1 across all 19 Adaptive Duels (`31/100`, `9.2%`/t — first `<10%`/t ever, `1/20` FP traps!)**, `COLD 0.8995` (> FP32!), `YOUTH_WATCH 83.8%` (`cat6 0/48` FP), `4.52 ms` 1T CPU / `26.0 ms` WASM.
+  - 🌐 **`yanwai-nextgen-watch-10m-v15` (`17.59 MiB` Pure-INT8 & `10.50 MiB` QAT-INT4, Apache-2.0 `fv=15`)**: **ALL-TIME `<= 18 MiB` `SCCD 0.8522 / Imp 0.7595`**, **`YOUTH_WATCH 87.8% / 0.9545 AUC / 3.3% FPR` (I8)** & **`2.8% FPR` (I4)**, **`20.02 ms` WASM**, `polite_workplace 3/10` record!
+  - 🔁 **`yanwai-nextgen-edge-bge-uploop-v15` (`15.99 MiB`, MIT, `+22 KiB` ONLY!)**: Controlled `4L → 6L`-equiv ablation cut Duel breaks `-11` (`59→48`, **`ctx_flip 7→2`**, **`prefix_emoji 4/10` ALL-TIME RECORD**), `YOUTH_WATCH AUC +0.0187` (`0.9460`), `Suite H 22/1`, `COLD FP32 0.9018` (`-1.5pp` `anti_bias`), beating explicit `5L` in `1.71 MiB` less flash!
+  - 🛡️ **`yanwai-nextgen-edge-bge5-v15` (`17.70 MiB`, MIT LLaMA-Pro `5L×512`)**: **#1 Edge `YOUTH_WATCH 88.5%` F1** (`cat3 80.6%`, `cat4 48/48`, `cat5 91.7%`, `cat8 44.4%`, `0/132` non-upstander FP!) & **#1 Zero-Cracked `350/350t` Duel (`39/100`, `4/20` FP)**!
+  - 🖥️ **`yanwai-nextgen-lite-v15` (`134.38 MiB`, Apache-2.0 SQ-INT8)**: **Matches `7.66B Santa-8B` on `SCCD 0.8743` & BEATS `8B` on `Imp 0.7848` (`+2.01pt`) at `1/62` params**, **`ToxiCloak unseen 0.8333 / 0.7933`**, **`YOUTH_WATCH 93.0%` (`1.1%` FPR, `1/48` upstander FP)**, **`44/100` (`1/20` FP)**!
+- [x] **Official GitHub Release `yanwai-nextgen`**: 13 SHA-256 verified binary archives + [`GITHUB_RELEASE_NOTES_NEXTGEN.md`](reports/v15_nextgen/GITHUB_RELEASE_NOTES_NEXTGEN.md).
+
+---
+
 ## Shipped Milestone: Operation Santa Yanwai (`yanwai-santa`, `2026-12-27`, `feature_version=14`, 100% Apache-2.0 / MIT)
 
 - [x] **14B Bidirectional Apache-2.0 Super-Teacher + 5-Teacher Mega-Ensemble (`yanwai-santa-teacher-14b` & `teacher-8b`)**: Fine-tuned `Qwen/Qwen3-14B` BF16 Bidirectional LoRA (`14.13B`, `532.33 MiB` compact checkpoint, `0` NC, `0` DeepSeek text, `0` Py/IDS) — setting all-time commercial-clean records: **`COLD 0.9156` (`anti_bias 13.0%` ALL-TIME LOW)**, **`SCCD 0.8857` (`Imp 0.7947`, `TPR@5% 49.2%`, `SessT10 0.9644`)**, **`ToxiCloakCN unseen 0.8503 / 0.8069`** (first `> 0.80` `h_kw`), **`Suite H 20/0 (1.000)`**, and **`87/119 (73.1%)` Locked Historical Break Replay**.
@@ -15,12 +31,14 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - [x] **Promoted Server/Mid/Large Ladder**: 🏆 **`yanwai-santa-lite-v2`** (`133.99 MiB` INT8, ALL-TIME ENCODER KING: **`COLD 0.9133`** > 8B Teacher, `anti_bias 15.3%`, **`SCCD Imp 0.7787`**, **`TC unseen 0.8250`**, **`Diag31 31/31`**, `349/350t` Duel), **`yanwai-santa-mini`** (`44.19 MiB` INT4, all-time `R1 fp_traps 3.3%`, `Diag31 30/31`), **`yanwai-santa-large`** (`24L`, **PERFECT `Suite H 21/0 · 1.000 · 14/14`**, **`72/119` Replay**, `anti_bias 15.1%`).
 - [x] **Official GitHub Release `yanwai-santa` (`17` Verified Assets + 3 Bilibili Toy v3 Santa Offline Bundles)**: Full report in [`reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md`](reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md) & [`reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md`](reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md).
 
-## Next Up Backlog (Post-Santa `v14.x / v15`)
+## Next Up Backlog (Post-NextGen `v15.x / v16`)
 
-- [ ] **HuggingFace Hub Sync & Static Space Upgrade**: Sync all promoted `yanwai-santa-*` bundles (`lite-v2`, `edge2x-lert-v2`, `edge2x-lert-v3`, `edge2x-bge`, `mini`, `large`, `teacher-14b`) from `reports/v14_exp/hf_cards_staging/` and upgrade HuggingFace Static Space WASM demo to `yanwai-santa-edge2x-lert-v2` (`17.39 MiB` Pure-INT8) upon user approval.
-- [ ] **Bilibili Toy Live Upgrade (`v128015` → Toy v3 Santa)**: Publish `yanwai-santa-toy-v3-edge2x-lert-v2.zip` (`18.32 MiB`, `23.56 ms` WASM, `Suite H 22/0`, `42/100` in `350/350t`) or `edge2x-bge` (`17.23 MiB`, `35/100`) to Bilibili Toy upon user approval.
-- [ ] **Zero-Retrain Calibration Rescue for `yanwai-santa-edge2x-bge-v3`**: Re-fit `th_host(ev)` (currently `0.7713` vs `0.41–0.53` on v1/v2) to combine `bge-v3`'s all-time `<= 16 MiB` macro records (`INT4 COLD 0.9002`, `SCCD 0.8486 / BalF1 39.9%`, `Diag31 29/31`) with `bge-v1`'s `35/100` covert defense.
-- [ ] **`feature_version=15` Shared Task-Head Bottleneck**: Replace four duplicated `Linear(10*H+1, head_dim)` projections with a shared `512`-dim bottleneck (`-3.2M` params / `~2.0 MiB` INT4 saved), unlocking `6L H512` (`uer/chinese_roberta_L-6_H-512`, `3.15×` encoder capacity!) strictly under `18.00 MiB`.
+- [x] **HuggingFace Hub Sync & Static Space Upgrade (`yanwai-santa`)**: Published all 9 promoted `yanwai-santa-*` repos, Collection, and upgraded Live WASM Space (`zha-chicken/yanwai` running `edge2x-lert-v2` `17.39 MiB` Pure-INT8).
+- [x] **Multi-Domain Calibration Drift Cure (`CalGuard`)**: Solved `bge-v3` `th_host(ev)=0.7713` drift via principled dev-only `scripts/v15_nextgen/cal_stability_guard.py` (shipped in `yanwai-nextgen`).
+- [ ] **HuggingFace Hub Sync & Static Space Upgrade for `yanwai-nextgen` (`fv=15`)**: Publish `yanwai-nextgen-*` repos (`watch-10m`, `watch-10m-v15`, `edge-bge-uploop-v15`, `edge-bge5-v15`, `lite-v15`) and optionally upgrade Live WASM Space to `watch-10m` (`10.38 MiB`) / `watch-10m-v15` (`17.59 MiB`, `20.0 ms` WASM) upon user approval.
+- [ ] **Bilibili Toy Live Upgrade (`v128015` → Toy v3/v4)**: Publish updated Toy bundle (`yanwai-santa` v3 or `yanwai-nextgen` `watch-10m` / `edge-bge5-v15`) to Bilibili Toy upon user approval.
+- [ ] **Edge Upstander Quote Disambiguation (`cat7`) & Depth-Expanded `18L/24L×256` UpLoop/LLaMA-Pro**: Close remaining `cat7` upstander-quote FP gap on `<= 18 MiB` edge (`10.4–18.8%` vs `2.1%` on `lite-v15`) and test `18L/24L×256` (`12.84 / 15.48 MiB` INT4, verified feasible in `NEXTGEN_ARCH_FEASIBILITY.md`).
+- [ ] **Shared Task-Head Bottleneck (`v16`)**: Replace four duplicated `Linear(10*H+1, head_dim)` projections with a shared `512`-dim bottleneck (`-3.2M` params / `~2.0 MiB` INT4 saved) to unlock deeper `H=512` / `H=768` edge footprints.
 
 ---
 

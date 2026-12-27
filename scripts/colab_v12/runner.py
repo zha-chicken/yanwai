@@ -88,6 +88,11 @@ DEFAULT_PULL_SPECS_V14 = [
     ("onnx_v14_exp", "onnx_v14_exp"),
     ("reports/v14_exp", "reports/v14_exp"),
 ]
+DEFAULT_PULL_SPECS_V15 = [
+    ("checkpoints_v15_exp", "checkpoints_v15_exp"),
+    ("onnx_v15_exp", "onnx_v15_exp"),
+    ("reports/v15_nextgen", "reports/v15_nextgen"),
+]
 
 # Pretrained weight directories under data/ excluded by default (prefetch fast on VM via --hf-backbone)
 EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
@@ -101,6 +106,7 @@ EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
     "lert-base",
     "lert-large",
     "lert-small",
+    "bge-small-zh",
     "bge-base-zh",
     "bge-large-zh",
     "mengzi-bert-base",
@@ -139,6 +145,7 @@ HF_BACKBONE_PRESETS: dict[str, tuple[str, str]] = {
     "lert-base": ("data/lert-base", "hfl/chinese-lert-base"),
     "lert-large": ("data/lert-large", "hfl/chinese-lert-large"),
     "lert-small": ("data/lert-small", "hfl/chinese-lert-small"),
+    "bge-small-zh": ("data/bge-small-zh", "BAAI/bge-small-zh-v1.5"),
     "bge-base-zh": ("data/bge-base-zh", "BAAI/bge-base-zh-v1.5"),
     "bge-large-zh": ("data/bge-large-zh", "BAAI/bge-large-zh-v1.5"),
     "mengzi-bert-base": ("data/mengzi-bert-base", "Langboat/mengzi-bert-base"),
@@ -182,6 +189,7 @@ FORBIDDEN_PULL_PREFIXES = (
     "releases_v10",
     "releases_v11",
     "hf_bundles",
+    "hf_bundles_santa",
     "bilibili_toy",
     "onnx_v8",
     "onnx_v9",
@@ -197,6 +205,11 @@ V13_PROTECTED_PULL_PREFIXES = (
     "checkpoints_v13_exp",
     "onnx_v13_exp",
     "reports/v13_exp",
+)
+V14_PROTECTED_PULL_PREFIXES = (
+    "checkpoints_v14_exp",
+    "onnx_v14_exp",
+    "reports/v14_exp",
 )
 
 
@@ -265,6 +278,7 @@ def validate_safe_local_pull_rel(
     *,
     protect_v12: bool = False,
     protect_v13: bool = False,
+    protect_v14: bool = False,
 ) -> Path:
     norm = Path(os.path.normpath(rel_path.strip("/")))
     if norm.is_absolute() or norm.parts[:1] == ("..",) or ".." in norm.parts or str(norm) in ("", "."):
@@ -274,6 +288,7 @@ def validate_safe_local_pull_rel(
         FORBIDDEN_PULL_PREFIXES
         + (V12_PROTECTED_PULL_PREFIXES if protect_v12 else ())
         + (V13_PROTECTED_PULL_PREFIXES if protect_v13 else ())
+        + (V14_PROTECTED_PULL_PREFIXES if protect_v14 else ())
     )
     for bad in forbidden:
         if norm_s == bad or norm_s.startswith(bad + "/"):
@@ -1508,7 +1523,7 @@ try:
         workdir.mkdir(parents=True, exist_ok=True)
         print(f"[vm] Reusing fresh bundle already extracted at {{workdir}}", flush=True)
 
-    # Ensure standard v12, v13 & v14 output directories exist
+    # Ensure standard v12, v13, v14 & v15 output directories exist
     for rel_dir in (
         "checkpoints_v12_exp",
         "reports/v12_exp",
@@ -1518,6 +1533,9 @@ try:
         "checkpoints_v14_exp",
         "onnx_v14_exp",
         "reports/v14_exp",
+        "checkpoints_v15_exp",
+        "onnx_v15_exp",
+        "reports/v15_nextgen",
     ):
         (workdir / rel_dir).mkdir(parents=True, exist_ok=True)
 
@@ -2021,6 +2039,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
         exclude_fp32_onnx: bool = True,
         protect_v12: bool = False,
         protect_v13: bool = False,
+        protect_v14: bool = False,
         download_workers: int = 1,
         pull_chunk_mb: int | None = None,
     ) -> list[str]:
@@ -2037,7 +2056,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
         for remote_rel, local_rel in pull_specs:
             r_clean = remote_rel.strip("/")
             l_clean = validate_safe_local_pull_rel(
-                local_rel, protect_v12=protect_v12, protect_v13=protect_v13
+                local_rel, protect_v12=protect_v12, protect_v13=protect_v13, protect_v14=protect_v14
             ).as_posix()
             validated_specs.append((r_clean, l_clean))
 
@@ -2580,6 +2599,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="v13 Frontier mode: default pulls checkpoints_v13_exp/, onnx_v13_exp/, reports/v13_exp/ and strictly forbids overwriting v12 artifacts")
     ap.add_argument("--v14", action="store_true",
                     help="v14 Frontier mode: default pulls checkpoints_v14_exp/, onnx_v14_exp/, reports/v14_exp/ and strictly forbids overwriting v12 and v13 artifacts")
+    ap.add_argument("--v15", action="store_true",
+                    help="v15 NextGen mode: default pulls checkpoints_v15_exp/, onnx_v15_exp/, reports/v15_nextgen/ and strictly forbids overwriting v12, v13, and v14 artifacts")
     ap.add_argument("--no-default-pull", action="store_true",
                     help="Do not automatically pull default checkpoints/reports dirs")
     ap.add_argument("--no-pull-on-error", action="store_true",
@@ -2655,7 +2676,9 @@ def main(argv: list[str] | None = None) -> int:
         upload_paths = [parse_path_pair(s) for s in args.upload_path]
         pull_specs: list[tuple[str, str]] = []
         if not args.no_default_pull:
-            if args.v14:
+            if args.v15:
+                pull_specs.extend(DEFAULT_PULL_SPECS_V15)
+            elif args.v14:
                 pull_specs.extend(DEFAULT_PULL_SPECS_V14)
             elif args.v13:
                 pull_specs.extend(DEFAULT_PULL_SPECS_V13)
@@ -2665,7 +2688,10 @@ def main(argv: list[str] | None = None) -> int:
             pull_specs.append(parse_path_pair(s))
         for _, l_rel in pull_specs:
             validate_safe_local_pull_rel(
-                l_rel, protect_v12=(args.v13 or args.v14), protect_v13=args.v14
+                l_rel,
+                protect_v12=(args.v13 or args.v14 or args.v15),
+                protect_v13=(args.v14 or args.v15),
+                protect_v14=args.v15,
             )
         env_vars: dict[str, str] = {}
         for item in args.env:
@@ -2842,8 +2868,9 @@ def main(argv: list[str] | None = None) -> int:
                 fix_vocab=(not args.no_vocab_fix),
                 pre_snapshot=pre_snapshot,
                 exclude_fp32_onnx=(not args.include_fp32_onnx),
-                protect_v12=(args.v13 or args.v14),
-                protect_v13=args.v14,
+                protect_v12=(args.v13 or args.v14 or args.v15),
+                protect_v13=(args.v14 or args.v15),
+                protect_v14=args.v15,
                 download_workers=args.download_workers,
                 pull_chunk_mb=args.pull_chunk_mb,
             )

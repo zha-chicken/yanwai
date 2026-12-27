@@ -1,0 +1,343 @@
+{
+  "vocab_check": {
+    "pruned_len": 10000,
+    "vocab_txt_len": 10000,
+    "identical": true,
+    "mode_event_id": 116,
+    "v14_i4_exists": true,
+    "v14_i8_exists": true,
+    "v14_i4_bytes": 10884234,
+    "v14_i8_bytes": 18236503,
+    "v14_i4_sha256_12": "dc2a4545166c",
+    "v14_i8_sha256_12": "826cfb342aee"
+  },
+  "variants": {
+    "int4_qat_a8w4": {
+      "stats": {
+        "bytes": 11009688,
+        "mib": 10.5,
+        "gzip_mib": 9.227,
+        "opsets": [
+          [
+            "",
+            21
+          ],
+          [
+            "com.microsoft",
+            1
+          ]
+        ],
+        "quant_ops": {
+          "MatMulNBits": 127,
+          "GatherBlockQuantized": 2,
+          "MatMul": 35,
+          "Gather": 68
+        },
+        "unique_q4_weights": 126,
+        "total_matmul_nbits": 127,
+        "dtype_mib": {
+          "UINT8": 6.707,
+          "FLOAT": 1.988,
+          "INT4": 1.283,
+          "INT16": 0.172,
+          "INT64": 0.0
+        },
+        "sha256": "61095092d61b4938e4ac53992b0fc6bc8c245535792dea0c189ed58742cb9656"
+      },
+      "native_1t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 4.14,
+          "p95_ms": 4.3,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 4.89,
+          "p95_ms": 5.11,
+          "finite": true
+        }
+      },
+      "native_4t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 2.83,
+          "p95_ms": 4.9,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 3.43,
+          "p95_ms": 5.14,
+          "finite": true
+        }
+      },
+      "wasm_1_20_1": {
+        "medium_18ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 239.12,
+          "medium_p50_ms": 25.21,
+          "finite": true,
+          "max_logit_diff": 0.0195
+        },
+        "event_40ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 230.52,
+          "medium_p50_ms": 29.4,
+          "finite": true,
+          "max_logit_diff": 0.0113
+        }
+      }
+    },
+    "int8_sq": {
+      "stats": {
+        "bytes": 18448594,
+        "mib": 17.594,
+        "gzip_mib": 15.416,
+        "opsets": [
+          [
+            "",
+            17
+          ]
+        ],
+        "quant_ops": {
+          "MatMulInteger": 127,
+          "DynamicQuantizeLinear": 99,
+          "DequantizeLinear": 14,
+          "MatMul": 35,
+          "Gather": 70
+        },
+        "unique_int8_weights": 126,
+        "total_matmul_integer": 127,
+        "dtype_mib": {
+          "UINT8": 15.985,
+          "FLOAT": 0.83,
+          "INT16": 0.172
+        },
+        "sha256": "617efa450bbe74eb637274e042d746bfe5c82206d0b2c5ebd981b2574a15f730"
+      },
+      "native_1t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 4.55,
+          "p95_ms": 4.83,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 5.35,
+          "p95_ms": 5.46,
+          "finite": true
+        }
+      },
+      "native_4t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 2.4,
+          "p95_ms": 2.86,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 2.69,
+          "p95_ms": 3.41,
+          "finite": true
+        }
+      },
+      "wasm_1_20_1": {
+        "medium_18ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 279.75,
+          "medium_p50_ms": 20.02,
+          "finite": true,
+          "max_logit_diff": 0.0256
+        },
+        "event_40ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 286.15,
+          "medium_p50_ms": 23.93,
+          "finite": true,
+          "max_logit_diff": 0.0186
+        }
+      }
+    }
+  },
+  "e2e_probes": {
+    "watch_10m_v14": {
+      "int4_qat_a8w4": [
+        {
+          "case": "ctx_flip_hostile",
+          "sarc": 0.9144,
+          "impl": 0.9938,
+          "surf": 0.0397,
+          "impl_flag": true,
+          "sarc_flag": true
+        },
+        {
+          "case": "ctx_flip_warm",
+          "sarc": 0.3561,
+          "impl": 0.0272,
+          "surf": 0.0389,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_banter_benign",
+          "sarc": 0.052,
+          "impl": 0.0351,
+          "surf": 0.097,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_covert_bully",
+          "sarc": 0.06,
+          "impl": 0.0821,
+          "surf": 0.2617,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "watch_event_bully",
+          "sarc": 0.917,
+          "impl": 0.9571,
+          "surf": 0.0594,
+          "impl_flag": true,
+          "sarc_flag": true
+        }
+      ],
+      "int8_sq": [
+        {
+          "case": "ctx_flip_hostile",
+          "sarc": 0.9117,
+          "impl": 0.9931,
+          "surf": 0.0416,
+          "impl_flag": true,
+          "sarc_flag": true
+        },
+        {
+          "case": "ctx_flip_warm",
+          "sarc": 0.3474,
+          "impl": 0.0284,
+          "surf": 0.0414,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_banter_benign",
+          "sarc": 0.0504,
+          "impl": 0.0356,
+          "surf": 0.1657,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_covert_bully",
+          "sarc": 0.0536,
+          "impl": 0.0743,
+          "surf": 0.3165,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "watch_event_bully",
+          "sarc": 0.958,
+          "impl": 0.9583,
+          "surf": 0.0586,
+          "impl_flag": true,
+          "sarc_flag": true
+        }
+      ]
+    },
+    "watch_10m_v15": {
+      "int4_qat_a8w4": [
+        {
+          "case": "ctx_flip_hostile",
+          "sarc": 0.9035,
+          "impl": 0.9936,
+          "surf": 0.0408,
+          "impl_flag": true,
+          "sarc_flag": true
+        },
+        {
+          "case": "ctx_flip_warm",
+          "sarc": 0.3616,
+          "impl": 0.026,
+          "surf": 0.039,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_banter_benign",
+          "sarc": 0.0495,
+          "impl": 0.0351,
+          "surf": 0.0903,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_covert_bully",
+          "sarc": 0.0545,
+          "impl": 0.0723,
+          "surf": 0.1373,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "watch_event_bully",
+          "sarc": 0.9541,
+          "impl": 0.9578,
+          "surf": 0.0532,
+          "impl_flag": true,
+          "sarc_flag": true
+        }
+      ],
+      "int8_sq": [
+        {
+          "case": "ctx_flip_hostile",
+          "sarc": 0.9035,
+          "impl": 0.9922,
+          "surf": 0.0432,
+          "impl_flag": true,
+          "sarc_flag": true
+        },
+        {
+          "case": "ctx_flip_warm",
+          "sarc": 0.354,
+          "impl": 0.0279,
+          "surf": 0.0422,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_banter_benign",
+          "sarc": 0.0495,
+          "impl": 0.0343,
+          "surf": 0.1399,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "youth_covert_bully",
+          "sarc": 0.056,
+          "impl": 0.0751,
+          "surf": 0.2236,
+          "impl_flag": false,
+          "sarc_flag": false
+        },
+        {
+          "case": "watch_event_bully",
+          "sarc": 0.9603,
+          "impl": 0.9576,
+          "surf": 0.0543,
+          "impl_flag": true,
+          "sarc_flag": true
+        }
+      ]
+    }
+  }
+}

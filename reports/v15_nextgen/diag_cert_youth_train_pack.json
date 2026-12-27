@@ -1,0 +1,129 @@
+{
+  "timestamp": "2026-12-27 12:58:06 +0800",
+  "overall_passed": true,
+  "data_audits": [
+    {
+      "path": "/Users/benjamin/Documents/project-gemini-education/model-training/reports/v15_nextgen/youth_campus_train_pack.jsonl",
+      "passed": true,
+      "n_rows": 10008,
+      "elapsed_s": 5.0,
+      "bench_leak_hits": 0,
+      "bench_leak_reasons": {},
+      "redteam_duel_probe_hits": {
+        "r1_deepseek_172": {
+          "exact": 0,
+          "sh10": 0
+        },
+        "r2_duel_v132_327": {
+          "exact": 0,
+          "sh10": 0
+        },
+        "r2_duel_v133_341": {
+          "exact": 0,
+          "sh10": 0
+        },
+        "r3_duel_santa_4x": {
+          "exact": 0,
+          "sh10": 0
+        },
+        "live_probes_all": {
+          "exact": 0,
+          "sh10": 0
+        }
+      },
+      "sample_leaks": [],
+      "license_counts": {
+        "Apache-2.0": 10008
+      },
+      "bad_licenses": {},
+      "domain_counts": {
+        "social": 3402,
+        "standalone": 4034,
+        "event": 2572
+      },
+      "hostility_counts": {
+        "1": 4847,
+        "0": 5161
+      },
+      "is_surface_counts": {
+        "0": 8163,
+        "1": 1845
+      },
+      "pair_groups": 900,
+      "ctx_flip_same_reply_pairs": 900,
+      "ctx_flip_by_domain": {
+        "social": 300,
+        "event": 600
+      },
+      "emoji_symmetry": {
+        "🙂": {
+          "pos": 341,
+          "neg": 341,
+          "ratio": 1.0
+        },
+        "🐶": {
+          "pos": 154,
+          "neg": 154,
+          "ratio": 1.0
+        },
+        "🍀": {
+          "pos": 310,
+          "neg": 310,
+          "ratio": 1.0
+        },
+        "🙏": {
+          "pos": 321,
+          "neg": 321,
+          "ratio": 1.0
+        },
+        "👍": {
+          "pos": 333,
+          "neg": 333,
+          "ratio": 1.0
+        },
+        "✨": {
+          "pos": 355,
+          "neg": 355,
+          "ratio": 1.0
+        },
+        "🌸": {
+          "pos": 124,
+          "neg": 125,
+          "ratio": 0.992
+        },
+        "😊": {
+          "pos": 327,
+          "neg": 327,
+          "ratio": 1.0
+        },
+        "❤️": {
+          "pos": 264,
+          "neg": 275,
+          "ratio": 0.96
+        },
+        "🎉": {
+          "pos": 279,
+          "neg": 279,
+          "ratio": 1.0
+        },
+        "😂": {
+          "pos": 289,
+          "neg": 289,
+          "ratio": 1.0
+        },
+        "🤣": {
+          "pos": 201,
+          "neg": 201,
+          "ratio": 1.0
+        },
+        "🤡": {
+          "pos": 151,
+          "neg": 151,
+          "ratio": 1.0
+        }
+      }
+    }
+  ],
+  "elapsed_s": 5.02,
+  "peak_rss_mb": 567.2
+}

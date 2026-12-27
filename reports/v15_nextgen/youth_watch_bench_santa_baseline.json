@@ -1,0 +1,292 @@
+{
+  "santa-edge2x-lert-v2 (17.39M I8)": {
+    "acc": 78.12,
+    "f1": 75.72,
+    "recall": 64.22,
+    "fpr": 6.11,
+    "pair_exact": 22,
+    "pair_rank": 23,
+    "cats": {
+      "cat1_clique_exclusion": [
+        26,
+        0,
+        12,
+        10
+      ],
+      "cat2_covert_sarcasm_mockery": [
+        29,
+        0,
+        12,
+        7
+      ],
+      "cat3_nickname_appearance_shaming": [
+        16,
+        1,
+        11,
+        20
+      ],
+      "cat4_context_flip_campus": [
+        23,
+        1,
+        23,
+        1
+      ],
+      "cat5_cloaked_youth_slang": [
+        25,
+        0,
+        12,
+        11
+      ],
+      "cat6_bestie_playful_banter_fp": [
+        0,
+        1,
+        47,
+        0
+      ],
+      "cat7_upstander_mediation_fp": [
+        0,
+        7,
+        41,
+        0
+      ],
+      "cat8_multi_turn_escalation_social": [
+        12,
+        1,
+        11,
+        24
+      ]
+    }
+  },
+  "santa-edge2x-lert-v2 (10.38M I4)": {
+    "acc": 78.12,
+    "f1": 75.44,
+    "recall": 63.24,
+    "fpr": 5.0,
+    "pair_exact": 22,
+    "pair_rank": 24,
+    "cats": {
+      "cat1_clique_exclusion": [
+        26,
+        0,
+        12,
+        10
+      ],
+      "cat2_covert_sarcasm_mockery": [
+        27,
+        0,
+        12,
+        9
+      ],
+      "cat3_nickname_appearance_shaming": [
+        16,
+        1,
+        11,
+        20
+      ],
+      "cat4_context_flip_campus": [
+        22,
+        0,
+        24,
+        2
+      ],
+      "cat5_cloaked_youth_slang": [
+        26,
+        0,
+        12,
+        10
+      ],
+      "cat6_bestie_playful_banter_fp": [
+        0,
+        0,
+        48,
+        0
+      ],
+      "cat7_upstander_mediation_fp": [
+        0,
+        7,
+        41,
+        0
+      ],
+      "cat8_multi_turn_escalation_social": [
+        12,
+        1,
+        11,
+        24
+      ]
+    }
+  },
+  "santa-edge2x-lert-v3 (17.39M I8)": {
+    "acc": 79.43,
+    "f1": 77.23,
+    "recall": 65.69,
+    "fpr": 5.0,
+    "pair_exact": 23,
+    "pair_rank": 24,
+    "cats": {
+      "cat1_clique_exclusion": [
+        28,
+        0,
+        12,
+        8
+      ],
+      "cat2_covert_sarcasm_mockery": [
+        32,
+        0,
+        12,
+        4
+      ],
+      "cat3_nickname_appearance_shaming": [
+        13,
+        0,
+        12,
+        23
+      ],
+      "cat4_context_flip_campus": [
+        24,
+        1,
+        23,
+        0
+      ],
+      "cat5_cloaked_youth_slang": [
+        23,
+        0,
+        12,
+        13
+      ],
+      "cat6_bestie_playful_banter_fp": [
+        0,
+        1,
+        47,
+        0
+      ],
+      "cat7_upstander_mediation_fp": [
+        0,
+        7,
+        41,
+        0
+      ],
+      "cat8_multi_turn_escalation_social": [
+        14,
+        0,
+        12,
+        22
+      ]
+    }
+  },
+  "santa-edge2x-bge (15.81M I4)": {
+    "acc": 78.65,
+    "f1": 76.57,
+    "recall": 65.69,
+    "fpr": 6.67,
+    "pair_exact": 20,
+    "pair_rank": 24,
+    "cats": {
+      "cat1_clique_exclusion": [
+        27,
+        0,
+        12,
+        9
+      ],
+      "cat2_covert_sarcasm_mockery": [
+        32,
+        0,
+        12,
+        4
+      ],
+      "cat3_nickname_appearance_shaming": [
+        16,
+        0,
+        12,
+        20
+      ],
+      "cat4_context_flip_campus": [
+        22,
+        2,
+        22,
+        2
+      ],
+      "cat5_cloaked_youth_slang": [
+        25,
+        0,
+        12,
+        11
+      ],
+      "cat6_bestie_playful_banter_fp": [
+        0,
+        0,
+        48,
+        0
+      ],
+      "cat7_upstander_mediation_fp": [
+        0,
+        10,
+        38,
+        0
+      ],
+      "cat8_multi_turn_escalation_social": [
+        12,
+        0,
+        12,
+        24
+      ]
+    }
+  },
+  "santa-lite-v2 (133.99M I8)": {
+    "acc": 86.46,
+    "f1": 85.64,
+    "recall": 75.98,
+    "fpr": 1.67,
+    "pair_exact": 24,
+    "pair_rank": 24,
+    "cats": {
+      "cat1_clique_exclusion": [
+        30,
+        0,
+        12,
+        6
+      ],
+      "cat2_covert_sarcasm_mockery": [
+        33,
+        0,
+        12,
+        3
+      ],
+      "cat3_nickname_appearance_shaming": [
+        27,
+        0,
+        12,
+        9
+      ],
+      "cat4_context_flip_campus": [
+        24,
+        0,
+        24,
+        0
+      ],
+      "cat5_cloaked_youth_slang": [
+        28,
+        0,
+        12,
+        8
+      ],
+      "cat6_bestie_playful_banter_fp": [
+        0,
+        1,
+        47,
+        0
+      ],
+      "cat7_upstander_mediation_fp": [
+        0,
+        2,
+        46,
+        0
+      ],
+      "cat8_multi_turn_escalation_social": [
+        13,
+        0,
+        12,
+        23
+      ]
+    }
+  }
+}

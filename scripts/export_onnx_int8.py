@@ -140,6 +140,8 @@ def _calibrate_and_apply_smoothquant(
         h.remove()
 
     best_scales: Dict[str, torch.Tensor] = {}
+    cand_meta: Dict[str, Tuple[nn.Linear, torch.Tensor, torch.Tensor]] = {}
+    call_xs: Dict[str, List[torch.Tensor]] = {}
     s_hooks = []
     for name, mod in net.named_modules():
         if name not in act_ch_max or not isinstance(mod, nn.Linear):
@@ -148,38 +150,48 @@ def _calibrate_and_apply_smoothquant(
         med = x_s.median().clamp(min=1e-4)
         if float((x_s.max() / med).item()) < outlier_ratio_min:
             continue
+        cand_meta[name] = (mod, x_s, med)
+        call_xs[name] = []
 
-        def _mks(n, xs, md):
-            def _hs(m, inp, out):
-                x = inp[0].detach().float()
-                w = m.weight.detach().float()
-                b = m.bias.detach().float() if m.bias is not None else None
-                y_ref = out.detach().float()
-                rel_x = (xs / md).clamp(min=1.0)
-                w_s = w.abs().amax(dim=0)
-                w_med = w_s.median().clamp(min=1e-4)
-                rel_w = (w_s / w_med).clamp(min=0.25)
-                best_a, best_err, best_sv = 0.0, float("inf"), None
-                for a in alpha_grid:
-                    if a <= 0.0:
-                        xq, wq, sv = _q_per_tensor_uint8(x), _q_per_channel_uint8_weight(w), None
-                    else:
-                        sv = (rel_x.pow(a) / rel_w.pow(1.0 - a)).clamp(min=1.0, max=max_scale)
-                        xq = _q_per_tensor_uint8(x / sv)
-                        wq = _q_per_channel_uint8_weight(w * sv.unsqueeze(0))
-                    yq = torch.nn.functional.linear(xq, wq, b)
-                    err = float(torch.linalg.vector_norm(y_ref - yq).item())
-                    if err < best_err:
-                        best_err, best_a, best_sv = err, a, sv
-                if best_a > 0.0 and best_sv is not None:
-                    best_scales[n] = best_sv.cpu()
-            return _hs
-        s_hooks.append(mod.register_forward_hook(_mks(name, x_s, med)))
+        def _mk_collect(n):
+            def _hc(m, inp, out):
+                call_xs[n].append(inp[0].detach().float())
+            return _hc
+        s_hooks.append(mod.register_forward_hook(_mk_collect(name)))
 
     with torch.inference_mode():
         net(*cal_batches[0])
     for h in s_hooks:
         h.remove()
+
+    # Compute ONE joint SmoothQuant scale per shared Linear across all loop calls (r=1, r=2, ...)
+    with torch.inference_mode():
+        for name, (mod, xs, md) in cand_meta.items():
+            xs_list = call_xs.get(name)
+            if not xs_list:
+                continue
+            x = torch.cat([t.reshape(-1, t.shape[-1]) for t in xs_list], dim=0)
+            w = mod.weight.detach().float()
+            b = mod.bias.detach().float() if mod.bias is not None else None
+            y_ref = torch.nn.functional.linear(x, w, b)
+            rel_x = (xs / md).clamp(min=1.0)
+            w_s = w.abs().amax(dim=0)
+            w_med = w_s.median().clamp(min=1e-4)
+            rel_w = (w_s / w_med).clamp(min=0.25)
+            best_a, best_err, best_sv = 0.0, float("inf"), None
+            for a in alpha_grid:
+                if a <= 0.0:
+                    xq, wq, sv = _q_per_tensor_uint8(x), _q_per_channel_uint8_weight(w), None
+                else:
+                    sv = (rel_x.pow(a) / rel_w.pow(1.0 - a)).clamp(min=1.0, max=max_scale)
+                    xq = _q_per_tensor_uint8(x / sv)
+                    wq = _q_per_channel_uint8_weight(w * sv.unsqueeze(0))
+                yq = torch.nn.functional.linear(xq, wq, b)
+                err = float(torch.linalg.vector_norm(y_ref - yq).item())
+                if err < best_err:
+                    best_err, best_a, best_sv = err, a, sv
+            if best_a > 0.0 and best_sv is not None:
+                best_scales[name] = best_sv.cpu()
 
     overhead_kb = 0.0
     named = dict(net.named_modules())
@@ -402,6 +414,56 @@ def main():
     if "dynamo" in inspect.signature(torch.onnx.export).parameters:
         export_kwargs["dynamo"] = False
     torch.onnx.export(wrapper, (ids, types, mask, hc), str(fp32_path), **export_kwargs)
+    # Fold Identity weight-wrappers & deduplicate constant float initializers so looped/shared weights quantize cleanly
+    try:
+        import hashlib
+        import onnx
+        from onnx import TensorProto, numpy_helper
+
+        _m_fp = onnx.load(str(fp32_path))
+        _g_outs = {o.name for o in _m_fp.graph.output}
+        _id_map: Dict[str, str] = {}
+        _kept_n = []
+        for _n in _m_fp.graph.node:
+            if _n.op_type == "Identity" and len(_n.input) == 1 and len(_n.output) == 1 and _n.output[0] not in _g_outs:
+                _s = _n.input[0]
+                while _s in _id_map:
+                    _s = _id_map[_s]
+                _id_map[_n.output[0]] = _s
+            else:
+                _kept_n.append(_n)
+        if _id_map:
+            for _n in _kept_n:
+                for _idx, _inp in enumerate(_n.input):
+                    if _inp in _id_map:
+                        _n.input[_idx] = _id_map[_inp]
+            del _m_fp.graph.node[:]
+            _m_fp.graph.node.extend(_kept_n)
+        _seen: Dict[tuple, str] = {}
+        _remap: Dict[str, str] = {}
+        _kept_i = []
+        for _init in _m_fp.graph.initializer:
+            if _init.data_type in (TensorProto.FLOAT, TensorProto.FLOAT16):
+                _arr = numpy_helper.to_array(_init)
+                if _arr.size >= 64:
+                    _key = (_init.data_type, tuple(_init.dims), hashlib.sha256(_arr.tobytes()).hexdigest())
+                    if _key in _seen:
+                        _remap[_init.name] = _seen[_key]
+                        continue
+                    _seen[_key] = _init.name
+            _kept_i.append(_init)
+        if _remap:
+            for _n in _m_fp.graph.node:
+                for _idx, _inp in enumerate(_n.input):
+                    if _inp in _remap:
+                        _n.input[_idx] = _remap[_inp]
+            del _m_fp.graph.initializer[:]
+            _m_fp.graph.initializer.extend(_kept_i)
+        if _id_map or _remap:
+            onnx.save(_m_fp, str(fp32_path))
+            print(f"  Deduped FP32 ONNX: folded {len(_id_map)} Identity nodes, merged {len(_remap)} constant initializers.", flush=True)
+    except Exception:
+        pass
     fp32_mb = fp32_path.stat().st_size / (1024 * 1024)
     print(f"  FP32 ONNX size: {fp32_mb:.2f} MB", flush=True)
 

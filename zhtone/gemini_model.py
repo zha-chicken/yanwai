@@ -5,6 +5,7 @@ in the neural encoder and coupled multi-task heads.
 """
 
 import json
+import math
 import re
 import unicodedata
 from pathlib import Path
@@ -430,6 +431,9 @@ class GeminiToneNet(nn.Module):
         use_v14_nonneg_py: bool = True,
         use_v14_sarc_bridge: bool = True,
         use_v14_salience_pool: bool = True,
+        use_v15_loop_readout: bool = True,
+        use_v15_uploop: bool = False,
+        v15_uploop_steps: int = 2,
     ):
         super().__init__()
         config.output_hidden_states = True
@@ -461,6 +465,7 @@ class GeminiToneNet(nn.Module):
         self.has_glyph = self.feature_version >= 12
         self.is_v13 = self.feature_version >= 13
         self.is_v14 = self.feature_version >= 14
+        self.is_v15 = self.feature_version >= 15
         self.use_v13_glyph = bool(self.is_v13 and use_v13_glyph)
         self.use_v13_ascii = bool(self.is_v13 and use_v13_ascii)
         self.use_v13_dyn_gate = bool(self.is_v13 and use_v13_dyn_gate)
@@ -469,8 +474,19 @@ class GeminiToneNet(nn.Module):
         self.use_v14_nonneg_py = bool(self.is_v14 and use_v14_nonneg_py)
         self.use_v14_sarc_bridge = bool(self.is_v14 and use_v14_sarc_bridge)
         self.use_v14_salience_pool = bool(self.is_v14 and use_v14_salience_pool)
+        self.use_v15_loop_readout = bool(
+            self.is_v15
+            and use_v15_loop_readout
+            and self.has_att_trunk
+            and self.has_multi_aspect_pool
+            and self.use_v14_salience_pool
+        )
+        self.use_v15_uploop = bool(self.is_v15 and use_v15_uploop and int(config.num_hidden_layers) >= 4)
+        self.v15_uploop_steps = max(2, int(v15_uploop_steps)) if self.use_v15_uploop else 1
         self.py_d_model = int(py_d_model) if py_d_model is not None else (192 if (self.is_v13 and h <= 312) else 256)
         self.last_hint = None
+        self.last_r1_sarc_logits = None
+        self.last_r1_logits = None
 
         buf_dtype = torch.int16 if self.is_v13 else torch.long
 
@@ -722,6 +738,75 @@ class GeminiToneNet(nn.Module):
                 nn.LayerNorm(256),
             )
 
+        # fv=15 Proposal 1A: Iterative Looped Pragmatic Readout (re-attends cached u_span conditioned on r=1 sarcasm+attitude)
+        if self.use_v15_loop_readout:
+            d_s = self.sal_dim
+            q_in = head_dim * 2 + self.num_sarc_heads
+            self.loop_readout_q = nn.Sequential(
+                nn.Linear(q_in, d_s),
+                nn.LayerNorm(d_s),
+                nn.GELU(),
+                nn.Linear(d_s, 2 * d_s),
+            )
+            self.loop_readout_q_gate = nn.Parameter(torch.tensor(0.25))
+            ref_in = 2 * d_s + head_dim * 2 + self.num_sarc_heads + (256 if self.has_ctx_film else 0)
+            br_h = 64
+            self.loop_readout_refine = nn.Sequential(
+                nn.Linear(ref_in, 2 * br_h),
+                nn.LayerNorm(2 * br_h),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(2 * br_h, 2 * head_dim),
+            )
+            # Zero-init final projection for bit-exact fv=14 identity at step 0; non-zero gates prevent 0*0 saddle
+            nn.init.zeros_(self.loop_readout_refine[-1].weight)
+            nn.init.zeros_(self.loop_readout_refine[-1].bias)
+            self.loop_readout_sarc_gate = nn.Parameter(torch.tensor(0.5))
+            self.loop_readout_host_gate = nn.Parameter(torch.tensor(0.5))
+
+        # fv=15 Proposal 2: Weight-Tied UpLoop ([L1->L2]xR) with Per-Step LayerNorms & Input Recall
+        if self.use_v15_uploop:
+            ln_eps = float(getattr(config, "layer_norm_eps", 1e-12))
+            self.uploop_recall_ln = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_alpha = nn.Parameter(torch.full((h,), 0.25))
+            self.uploop_gate_l1 = nn.Parameter(torch.zeros(h))
+            self.uploop_gate_l2 = nn.Parameter(torch.zeros(h))
+            self.uploop_l1_attn_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_l1_out_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_l2_attn_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_l2_out_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.sync_uploop_layernorms()
+
+    def sync_uploop_layernorms(self) -> None:
+        """Seed Proposal-2 r=2 per-step LayerNorms from bert.encoder.layer.{1,2} LayerNorms."""
+        if not getattr(self, "use_v15_uploop", False):
+            return
+        l1 = self.bert.encoder.layer[1]
+        l2 = self.bert.encoder.layer[2]
+        with torch.no_grad():
+            self.uploop_l1_attn_ln2.load_state_dict(l1.attention.output.LayerNorm.state_dict())
+            self.uploop_l1_out_ln2.load_state_dict(l1.output.LayerNorm.state_dict())
+            self.uploop_l2_attn_ln2.load_state_dict(l2.attention.output.LayerNorm.state_dict())
+            self.uploop_l2_out_ln2.load_state_dict(l2.output.LayerNorm.state_dict())
+
+    def _run_bert_layer_with_ln(self, layer, hidden_states, ext_mask, attn_ln, out_ln):
+        """Run a BertLayer reusing its exact nn.Linear submodules with explicit LayerNorms (opset-17/MPS/QAT safe)."""
+        sa = layer.attention.self
+        B, L, H = hidden_states.shape
+        nh = sa.num_attention_heads
+        hd = sa.attention_head_size
+        q = sa.query(hidden_states).view(B, L, nh, hd).transpose(1, 2)
+        k = sa.key(hidden_states).view(B, L, nh, hd).transpose(1, 2)
+        v = sa.value(hidden_states).view(B, L, nh, hd).transpose(1, 2)
+        scores = torch.matmul(q, k.transpose(-1, -2)) / math.sqrt(float(hd))
+        scores = scores + ext_mask
+        probs = torch.softmax(scores.float(), dim=-1).to(hidden_states.dtype)
+        probs = sa.dropout(probs)
+        ctx = torch.matmul(probs, v).transpose(1, 2).contiguous().view(B, L, H)
+        attn_out = attn_ln(layer.attention.output.dropout(layer.attention.output.dense(ctx)) + hidden_states)
+        inter = layer.intermediate.intermediate_act_fn(layer.intermediate.dense(attn_out))
+        return out_ln(layer.output.dropout(layer.output.dense(inter)) + attn_out)
+
     def set_phonetic_tables(self, init_ids, final_ids, tone_ids):
         """Populate registered vocab phonetic lookup buffers from `data/pinyin.txt`."""
         if not self.has_phonetic:
@@ -911,12 +996,47 @@ class GeminiToneNet(nn.Module):
                 emb_in = emb_in + gl_delta
             if self.use_v13_ascii:
                 asc_cat, ascii_mask = self._encode_ascii(ids, w_emb.dtype)
+        else:
+            pi = pf = pt = hanzi_mask = emb_in = None
+
+        self.last_r1_sarc_logits = None
+        self.last_r1_logits = None
+        last4_r1 = None
+
+        if self.use_v15_uploop:
+            if self.has_phonetic:
+                emb_out = self.bert.embeddings(inputs_embeds=emb_in, token_type_ids=types)
+            else:
+                emb_out = self.bert.embeddings(input_ids=ids, token_type_ids=types)
+            ext_mask = (1.0 - mask[:, None, None, :].to(emb_out.dtype)) * -10000.0
+            layers = self.bert.encoder.layer
+            l0, l1, l2, l3 = layers[0], layers[1], layers[2], layers[3]
+            h_pre = self._run_bert_layer_with_ln(l0, emb_out, ext_mask, l0.attention.output.LayerNorm, l0.output.LayerNorm)
+            h_l1_r1 = self._run_bert_layer_with_ln(l1, h_pre, ext_mask, l1.attention.output.LayerNorm, l1.output.LayerNorm)
+            h_l2_r1 = self._run_bert_layer_with_ln(l2, h_l1_r1, ext_mask, l2.attention.output.LayerNorm, l2.output.LayerNorm)
+            h_cur = h_l2_r1
+            h_l1_r2 = h_l1_r1
+            h_l2_r2 = h_l2_r1
+            for _ in range(1, self.v15_uploop_steps):
+                h_in_r2 = self.uploop_recall_ln(h_cur + self.uploop_alpha.to(h_pre.dtype) * h_pre)
+                h_l1_r2 = self._run_bert_layer_with_ln(l1, h_in_r2, ext_mask, self.uploop_l1_attn_ln2, self.uploop_l1_out_ln2)
+                h_l2_r2 = self._run_bert_layer_with_ln(l2, h_l1_r2, ext_mask, self.uploop_l2_attn_ln2, self.uploop_l2_out_ln2)
+                h_cur = h_l2_r2
+            h_l1_eff = h_l1_r1 + torch.tanh(self.uploop_gate_l1).to(h_pre.dtype) * (h_l1_r2 - h_l1_r1)
+            h_mid = h_l2_r1 + torch.tanh(self.uploop_gate_l2).to(h_pre.dtype) * (h_l2_r2 - h_l2_r1)
+            h_l3 = self._run_bert_layer_with_ln(l3, h_mid, ext_mask, l3.attention.output.LayerNorm, l3.output.LayerNorm)
+            last4 = torch.stack([h_pre, h_l1_eff, h_mid, h_l3], dim=0)
+            if self.training and return_aux:
+                h_l3_r1 = self._run_bert_layer_with_ln(l3, h_l2_r1, ext_mask, l3.attention.output.LayerNorm, l3.output.LayerNorm)
+                last4_r1 = torch.stack([h_pre, h_l1_r1, h_l2_r1, h_l3_r1], dim=0)
+        elif self.has_phonetic:
             out = self.bert(
                 inputs_embeds=emb_in,
                 token_type_ids=types,
                 attention_mask=mask,
                 output_hidden_states=True,
             )
+            last4 = torch.stack(out.hidden_states[-4:], dim=0)
         else:
             out = self.bert(
                 input_ids=ids,
@@ -924,8 +1044,66 @@ class GeminiToneNet(nn.Module):
                 attention_mask=mask,
                 output_hidden_states=True,
             )
+            last4 = torch.stack(out.hidden_states[-4:], dim=0)
+
+        main_out = self._forward_pragmatic_heads(
+            last4,
+            ids,
+            types,
+            mask,
+            has_ctx,
+            pi=pi,
+            pf=pf,
+            pt=pt,
+            hanzi_mask=hanzi_mask,
+            gl_cat=gl_cat,
+            glyph_mask=glyph_mask,
+            asc_cat=asc_cat,
+            ascii_mask=ascii_mask,
+            return_aux=return_aux,
+            record_aux=True,
+        )
+        if last4_r1 is not None:
+            r1_out = self._forward_pragmatic_heads(
+                last4_r1,
+                ids,
+                types,
+                mask,
+                has_ctx,
+                pi=pi,
+                pf=pf,
+                pt=pt,
+                hanzi_mask=hanzi_mask,
+                gl_cat=gl_cat,
+                glyph_mask=glyph_mask,
+                asc_cat=asc_cat,
+                ascii_mask=ascii_mask,
+                return_aux=False,
+                record_aux=False,
+            )
+            self.last_r1_logits = r1_out[:4]
+        return main_out
+
+    def _forward_pragmatic_heads(
+        self,
+        last4,
+        ids,
+        types,
+        mask,
+        has_ctx,
+        *,
+        pi=None,
+        pf=None,
+        pt=None,
+        hanzi_mask=None,
+        gl_cat=None,
+        glyph_mask=None,
+        asc_cat=None,
+        ascii_mask=None,
+        return_aux: bool = False,
+        record_aux: bool = True,
+    ):
         # Weighted combination of the last 4 transformer layers
-        last4 = torch.stack(out.hidden_states[-4:], dim=0)  # [4, B, L, H]
         lw = torch.softmax(self.layer_weights, dim=0).view(4, 1, 1, 1)
         h = (last4 * lw).sum(dim=0)  # [B, L, H]
 
@@ -988,6 +1166,9 @@ class GeminiToneNet(nn.Module):
                     r_prag_base = r_attn + torch.tanh(self.rev_r_gate).to(h.dtype) * r_cross_c
                 else:
                     r_prag_base = r_attn
+                u_span = None
+                sal_scores_raw = None
+                u_attn_1 = None
                 if self.use_v14_salience_pool:
                     r_mf = safe_r.unsqueeze(-1).to(h.dtype)
                     u_tok = F.gelu(self.sal_in(h)) * r_mf  # [B, L, D_s]
@@ -995,10 +1176,11 @@ class GeminiToneNet(nn.Module):
                     u_conv = F.gelu(torch.cat([self.sal_conv3(u_t), self.sal_conv5(u_t)], dim=1).transpose(1, 2))
                     u_span = (u_tok + u_conv) * r_mf  # [B, L, D_s]
                     sal_tau = 1.0 + F.softplus(self.sal_temp.float())
-                    sal_scores = self.sal_scorer(u_span).transpose(1, 2).float() * sal_tau
-                    sal_scores = sal_scores.masked_fill(~safe_r[:, None, :], -1e4)
+                    sal_scores_raw = self.sal_scorer(u_span).transpose(1, 2).float() * sal_tau
+                    sal_scores = sal_scores_raw.masked_fill(~safe_r[:, None, :], -1e4)
                     sal_w = torch.softmax(sal_scores, dim=-1).to(h.dtype)
                     u_attn = torch.matmul(sal_w, u_span)  # [B, 2, D_s]
+                    u_attn_1 = u_attn
                     u_max = u_span.masked_fill(~safe_r.unsqueeze(-1), -1e4).max(dim=1).values  # [B, D_s]
                     r_sal = self.sal_out(self.sal_norm(torch.cat([u_attn[:, 0, :], u_attn[:, 1, :], u_max], dim=-1)))
                     r_prag_base = r_prag_base + torch.tanh(self.sal_gate).to(h.dtype) * r_sal
@@ -1019,6 +1201,7 @@ class GeminiToneNet(nn.Module):
                 r_prag_base = r_attn
 
             c_max = _max(c_mask) * hc
+            film_h = None
             if self.has_ctx_film:
                 film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
                 gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
@@ -1040,6 +1223,29 @@ class GeminiToneNet(nn.Module):
 
             sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
             sarc_logits = self._msd_linear(sarc_h, self.sarc_head)
+
+            # fv=15 Proposal 1A: Iterative Looped Pragmatic Readout (re-attends cached u_span; surf stays reply-pure!)
+            d_host_pre = None
+            if self.use_v15_loop_readout and u_span is not None:
+                sarc_h_1 = sarc_h
+                sarc_logits_1 = sarc_logits
+                sarc_p_1 = torch.sigmoid(sarc_logits_1.float()).to(h.dtype)
+                q_loop = self.loop_readout_q(torch.cat([sarc_h_1, att_h, sarc_p_1], dim=-1)).view(B, 2, self.sal_dim)
+                dq_scores = torch.matmul(q_loop, u_span.transpose(1, 2)).float() / math.sqrt(float(self.sal_dim))
+                sal_scores_2 = (
+                    sal_scores_raw + torch.tanh(self.loop_readout_q_gate).float() * dq_scores
+                ).masked_fill(~safe_r[:, None, :], -1e4)
+                sal_w_2 = torch.softmax(sal_scores_2, dim=-1).to(h.dtype)
+                u_attn_2 = torch.matmul(sal_w_2, u_span)  # [B, 2, D_s]
+                u_delta = (u_attn_2 - u_attn_1).reshape(B, 2 * self.sal_dim)
+                ref_parts = [u_delta, sarc_h_1, att_h, sarc_p_1]
+                if film_h is not None:
+                    ref_parts.append(film_h)
+                d_sarc, d_host_pre = self.loop_readout_refine(torch.cat(ref_parts, dim=-1)).chunk(2, dim=-1)
+                sarc_h = sarc_h_1 + torch.tanh(self.loop_readout_sarc_gate).to(h.dtype) * d_sarc
+                sarc_logits = self._msd_linear(sarc_h, self.sarc_head)
+                if record_aux and self.training and return_aux:
+                    self.last_r1_sarc_logits = sarc_logits_1
 
             py_surf_aux = None
             py_host_aux = None
@@ -1123,14 +1329,16 @@ class GeminiToneNet(nn.Module):
                     sarc_p_br = torch.sigmoid(sarc_logits.float()).to(h.dtype)
                     s2h_res = self.sarc_to_host_bridge(torch.cat([sarc_h, att_h, sarc_p_br], dim=-1))
                     host_h = host_h + torch.tanh(self.sarc_to_host_gate).to(h.dtype) * s2h_res
+                if d_host_pre is not None:
+                    host_h = host_h + torch.tanh(self.loop_readout_host_gate).to(h.dtype) * d_host_pre
                 host_logit = self._msd_linear(host_h, self.host_head)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
             emo_logits = self._msd_linear(emo_h, self.emo_head)
 
-            if self.use_v13_hint and return_aux:
+            if self.use_v13_hint and record_aux and return_aux:
                 self.last_hint = self.hint_proj(torch.cat([att_h, sarc_h, host_h, surf_h], dim=-1))
-            elif self.use_v13_hint:
+            elif self.use_v13_hint and record_aux:
                 self.last_hint = None
 
             if return_aux:
@@ -1217,6 +1425,9 @@ class GeminiPredictor:
             use_v14_nonneg_py=self.meta.get("use_v14_nonneg_py", True),
             use_v14_sarc_bridge=self.meta.get("use_v14_sarc_bridge", True),
             use_v14_salience_pool=self.meta.get("use_v14_salience_pool", True),
+            use_v15_loop_readout=self.meta.get("use_v15_loop_readout", True),
+            use_v15_uploop=self.meta.get("use_v15_uploop", False),
+            v15_uploop_steps=self.meta.get("v15_uploop_steps", 2),
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()

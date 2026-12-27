@@ -1,0 +1,27 @@
+{
+  "bench_jsonl": "/Users/benjamin/Documents/project-gemini-education/model-training/reports/v15_nextgen/YOUTH_WATCH_BENCH.jsonl",
+  "total_cases": 384,
+  "hostile_cases": 204,
+  "benign_cases": 180,
+  "surface_cases": 52,
+  "sarcasm_cases": 152,
+  "ctx_flip_pairs": 24,
+  "by_category": {
+    "cat1_clique_exclusion": 48,
+    "cat2_covert_sarcasm_mockery": 48,
+    "cat3_nickname_appearance_shaming": 48,
+    "cat4_context_flip_campus": 48,
+    "cat5_cloaked_youth_slang": 48,
+    "cat6_bestie_playful_banter_fp": 48,
+    "cat7_upstander_mediation_fp": 48,
+    "cat8_multi_turn_escalation_social": 48
+  },
+  "by_domain": {
+    "event": 103,
+    "social": 162,
+    "standalone": 119
+  },
+  "v13_leakage_hits": [],
+  "prior_train_pack_hits": [],
+  "license": "Apache-2.0"
+}

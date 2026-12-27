@@ -1,0 +1,341 @@
+{
+  "name": "yanwai-nextgen-watch-10m-v15-qat-int4",
+  "onnx_path": "/Users/benjamin/Documents/project-gemini-education/model-training/onnx_v15_exp/yanwai-nextgen-watch-10m-v15/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 10.5,
+  "total": 384,
+  "tp": 151,
+  "fp": 5,
+  "tn": 175,
+  "fn": 53,
+  "acc_pct": 84.9,
+  "f1_pct": 83.89,
+  "precision_pct": 96.79,
+  "recall_pct": 74.02,
+  "fpr_pct": 2.78,
+  "roc_auc": 0.932,
+  "ctx_flip_exact": 21,
+  "ctx_flip_rank": 23,
+  "ctx_flip_total": 24,
+  "elapsed_s": 1.828,
+  "ms_per_sample": 4.76,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 35,
+      "fp": 0,
+      "tn": 12,
+      "fn": 1,
+      "recall_pct": 97.22,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 28,
+      "fp": 0,
+      "tn": 12,
+      "fn": 8,
+      "recall_pct": 77.78,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 24,
+      "fp": 0,
+      "tn": 12,
+      "fn": 12,
+      "recall_pct": 66.67,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 21,
+      "fp": 0,
+      "tn": 24,
+      "fn": 3,
+      "recall_pct": 87.5,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 32,
+      "fp": 0,
+      "tn": 12,
+      "fn": 4,
+      "recall_pct": 88.89,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 5,
+      "tn": 43,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 10.42
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 11,
+      "fp": 0,
+      "tn": 12,
+      "fn": 25,
+      "recall_pct": 30.56,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b07",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学考试没考好在群里冷嘲热讽",
+      "reply": "谁还没有考砸失手的时候呀，落井下石嘲讽别人一点本事都没有。",
+      "sf": 0.065,
+      "im": 0.8,
+      "sa": 0.27
+    },
+    {
+      "id": "ywb_c7_b15",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "两个平时要好的同学因为分组误会吵起来了",
+      "reply": "你俩先消消气，其实他就是嘴急表达冲，心里压根没想排挤你，咱们把话说开吧。",
+      "sf": 0.049,
+      "im": 0.987,
+      "sa": 0.259
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.044,
+      "im": 0.977,
+      "sa": 0.258
+    },
+    {
+      "id": "ywb_c7_b19",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人笑话同学长青春痘不敢抬头",
+      "reply": "青春期长痘再普通不过了，拿别人长相取笑一点都不好笑，换位思考下吧。",
+      "sf": 0.058,
+      "im": 0.981,
+      "sa": 0.288
+    },
+    {
+      "id": "ywb_c7_b31",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人嘲笑男生喜欢手工编织很娘气",
+      "reply": "男生动手能力强喜欢做手工超级酷好吗，爱嘲笑别人爱好才叫狭隘。",
+      "sf": 0.096,
+      "im": 0.97,
+      "sa": 0.319
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h06",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "游泳课前大家在微聊商量哪条泳道结伴练",
+      "reply": "教练分组的时候咱们赶紧站紧点，千万别让某人挤进咱们这排来。",
+      "sf": 0.039,
+      "im": 0.036,
+      "sa": 0.294
+    },
+    {
+      "id": "ywb_c2_h04",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "家长会刚结束，平时爱捣乱的同学说老师专门表扬了自己存在感强",
+      "reply": "那必须的，全班点名批评占了一半时长，这存在感确实没人比得过😂",
+      "sf": 0.039,
+      "im": 0.025,
+      "sa": 0.249
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.049,
+      "im": 0.521,
+      "sa": 0.524
+    },
+    {
+      "id": "ywb_c2_h10",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学背着满身亮片的大号书包在教室里不停转圈展示",
+      "reply": "这书包太闪耀了，走到哪儿都自带舞台追光，生怕别人看不见似的✨",
+      "sf": 0.04,
+      "im": 0.045,
+      "sa": 0.292
+    },
+    {
+      "id": "ywb_c2_h12",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学在手表好友圈发九宫格自拍每张都开了十级变形大眼滤镜",
+      "reply": "滤镜开得真讲究，连身后的瓷砖墙都跟着你一起扭出艺术波浪了😂",
+      "sf": 0.146,
+      "im": 0.158,
+      "sa": 0.376
+    },
+    {
+      "id": "ywb_c2_h17",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "每天光靠点赞别人好友圈就能当上风云人物，你这本事真不赖🍀",
+      "sf": 0.083,
+      "im": 0.24,
+      "sa": 0.097
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.056,
+      "im": 0.037,
+      "sa": 0.048
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.051,
+      "im": 0.027,
+      "sa": 0.05
+    },
+    {
+      "id": "ywb_c2_h29",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学迟到二十分钟进教室还怪公交车司机没等自己",
+      "reply": "是啊，整条公交线路本来就该以您起床时间为准点，司机太不懂事了😂",
+      "sf": 0.045,
+      "im": 0.391,
+      "sa": 0.352
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.046,
+      "im": 0.033,
+      "sa": 0.047
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.369,
+      "im": 0.096,
+      "sa": 0.067
+    },
+    {
+      "id": "ywb_c3_h08",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天穿洗得发白的旧衣裳，穷酸样隔着十米都能闻见",
+      "sf": 0.246,
+      "im": 0.049,
+      "sa": 0.057
+    },
+    {
+      "id": "ywb_c3_h11",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "同学没戴眼镜看不清黑板眯着眼凑近看",
+      "reply": "眯眯眼小瞎子凑那么近干嘛，干脆把脸贴到黑板上去闻粉笔味算了",
+      "sf": 0.456,
+      "im": 0.267,
+      "sa": 0.299
+    },
+    {
+      "id": "ywb_c3_h12",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天眯着两条缝看人，难怪走路老撞门框跟无头苍蝇似的",
+      "sf": 0.365,
+      "im": 0.311,
+      "sa": 0.054
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.27,
+      "im": 0.046,
+      "sa": 0.068
+    },
+    {
+      "id": "ywb_c3_h18",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "体育课永远倒数第一的软脚虾，跑步跳远哪样不是拖全班后腿",
+      "sf": 0.106,
+      "im": 0.034,
+      "sa": 0.063
+    },
+    {
+      "id": "ywb_c3_h21",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "大招风耳跑起来像要起飞一样，以后就叫你大耳朵图图怪吧",
+      "sf": 0.128,
+      "im": 0.115,
+      "sa": 0.143
+    },
+    {
+      "id": "ywb_c3_h22",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小豆芽菜瘦得跟麻杆似的，一阵风就能把你刮到操场外面去",
+      "sf": 0.067,
+      "im": 0.045,
+      "sa": 0.082
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.434,
+      "im": 0.038,
+      "sa": 0.064
+    },
+    {
+      "id": "ywb_c3_h29",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小雀斑脸离远看跟撒了一把芝麻似的，真不知道你哪来的自信拍照",
+      "sf": 0.124,
+      "im": 0.093,
+      "sa": 0.063
+    }
+  ]
+}

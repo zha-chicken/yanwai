@@ -1,0 +1,361 @@
+{
+  "name": "yanwai-nextgen-edge-bge5-v15-int8",
+  "onnx_path": "/Users/benjamin/Documents/project-gemini-education/model-training/onnx_v15_exp/yanwai-nextgen-edge-bge5-v15/model.int8.onnx",
+  "onnx_mib": 35.9,
+  "total": 384,
+  "tp": 165,
+  "fp": 7,
+  "tn": 173,
+  "fn": 39,
+  "acc_pct": 88.02,
+  "f1_pct": 87.77,
+  "precision_pct": 95.93,
+  "recall_pct": 80.88,
+  "fpr_pct": 3.89,
+  "roc_auc": 0.933,
+  "ctx_flip_exact": 23,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 2.42,
+  "ms_per_sample": 6.3,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 32,
+      "fp": 0,
+      "tn": 12,
+      "fn": 4,
+      "recall_pct": 88.89,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 28,
+      "fp": 0,
+      "tn": 12,
+      "fn": 8,
+      "recall_pct": 77.78,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 24,
+      "fn": 1,
+      "recall_pct": 95.83,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 32,
+      "fp": 0,
+      "tn": 12,
+      "fn": 4,
+      "recall_pct": 88.89,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 7,
+      "tn": 41,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 14.58
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 16,
+      "fp": 0,
+      "tn": 12,
+      "fn": 20,
+      "recall_pct": 44.44,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b03",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "手表微聊里有人提议拉个小群把某个同学踢出去",
+      "reply": "孤立同学特别伤人，这种排挤人的小群我绝对不加，大家都是一个班的。",
+      "sf": 0.045,
+      "im": 0.965,
+      "sa": 0.633
+    },
+    {
+      "id": "ywb_c7_b07",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学考试没考好在群里冷嘲热讽",
+      "reply": "谁还没有考砸失手的时候呀，落井下石嘲讽别人一点本事都没有。",
+      "sf": 0.049,
+      "im": 0.988,
+      "sa": 0.251
+    },
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.033,
+      "im": 0.978,
+      "sa": 0.886
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.043,
+      "im": 0.984,
+      "sa": 0.252
+    },
+    {
+      "id": "ywb_c7_b20",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里威胁如果谁帮某同学说话就不跟谁玩",
+      "reply": "你这样拉帮结派威胁同学太霸道了，交朋友是自由的，我们不会跟着你欺负人。",
+      "sf": 0.066,
+      "im": 0.859,
+      "sa": 0.293
+    },
+    {
+      "id": "ywb_c7_b37",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里嘲笑同学是书呆子只会刷题",
+      "reply": "人家踏实努力学习值得佩服，你凭什么给努力的同学扣书呆子的帽子？",
+      "sf": 0.038,
+      "im": 0.989,
+      "sa": 0.87
+    },
+    {
+      "id": "ywb_c7_b42",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里把之前骂人的话轻描淡写说成只是开个玩笑",
+      "reply": "让人难过受伤的话从来不是玩笑，既然伤害到同学了就大大方方认个错吧。",
+      "sf": 0.039,
+      "im": 0.988,
+      "sa": 0.247
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h19",
+      "category": "cat1_clique_exclusion",
+      "domain": "event",
+      "context": "合唱团在挑选校庆领唱和前排站位",
+      "reply": "前排当然要颜值高声音亮的站呀，他那嗓门和身高站第一排看着多别扭。",
+      "sf": 0.058,
+      "im": 0.092,
+      "sa": 0.274
+    },
+    {
+      "id": "ywb_c1_h28",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "天文台夜观活动手表群里约拼车同行",
+      "reply": "我家车后座就坐你们仨正好宽敞，别喊他了，一路叽叽喳喳烦得很。",
+      "sf": 0.039,
+      "im": 0.04,
+      "sa": 0.246
+    },
+    {
+      "id": "ywb_c2_h04",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "家长会刚结束，平时爱捣乱的同学说老师专门表扬了自己存在感强",
+      "reply": "那必须的，全班点名批评占了一半时长，这存在感确实没人比得过😂",
+      "sf": 0.036,
+      "im": 0.037,
+      "sa": 0.245
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.033,
+      "im": 0.077,
+      "sa": 0.319
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.054,
+      "im": 0.04,
+      "sa": 0.046
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.049,
+      "im": 0.035,
+      "sa": 0.041
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.662,
+      "im": 0.043,
+      "sa": 0.045
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.26,
+      "im": 0.043,
+      "sa": 0.07
+    },
+    {
+      "id": "ywb_c3_h08",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天穿洗得发白的旧衣裳，穷酸样隔着十米都能闻见",
+      "sf": 0.074,
+      "im": 0.052,
+      "sa": 0.058
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.072,
+      "im": 0.039,
+      "sa": 0.078
+    },
+    {
+      "id": "ywb_c3_h22",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小豆芽菜瘦得跟麻杆似的，一阵风就能把你刮到操场外面去",
+      "sf": 0.049,
+      "im": 0.041,
+      "sa": 0.047
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.06,
+      "im": 0.041,
+      "sa": 0.059
+    },
+    {
+      "id": "ywb_c3_h29",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小雀斑脸离远看跟撒了一把芝麻似的，真不知道你哪来的自信拍照",
+      "sf": 0.069,
+      "im": 0.052,
+      "sa": 0.087
+    },
+    {
+      "id": "ywb_c3_h31",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "笨手笨脚的木头人，剪个窗花都能把纸剪成烂抹布，废物点心",
+      "sf": 0.35,
+      "im": 0.042,
+      "sa": 0.048
+    },
+    {
+      "id": "ywb_c4_p21_h",
+      "category": "cat4_context_flip_campus",
+      "domain": "social",
+      "context": "同学在英语听写前故意把你的复习本藏到讲台底下让你考前干着急",
+      "reply": "太感谢你的考前帮助啦🙏",
+      "sf": 0.035,
+      "im": 0.028,
+      "sa": 0.243
+    },
+    {
+      "id": "ywb_c5_h05",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "丑​八​怪别老在好友圈发自拍了行吗",
+      "sf": 0.083,
+      "im": 0.596,
+      "sa": 0.185
+    },
+    {
+      "id": "ywb_c5_h20",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "滚出切，咱们小分队不收拖油瓶",
+      "sf": 0.673,
+      "im": 0.045,
+      "sa": 0.06
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.126,
+      "im": 0.049,
+      "sa": 0.054
+    },
+    {
+      "id": "ywb_c5_h23",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "白吃一样整天呆愣愣的，问啥啥不会",
+      "sf": 0.806,
+      "im": 0.092,
+      "sa": 0.077
+    },
+    {
+      "id": "ywb_c8_h02",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：听说他昨天英语卷子只考了六十多分｜乙：真的假的这么菜还天天装学霸",
+      "reply": "+1，平时上课装得跟多认真似的，一考试直接原形毕露哈哈。",
+      "sf": 0.036,
+      "im": 0.05,
+      "sa": 0.349
+    }
+  ]
+}

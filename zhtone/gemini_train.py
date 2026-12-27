@@ -117,10 +117,17 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
     dst_sd = net.state_dict()
     new_sd = {}
     v14_optional_prefixes = ("py_surf_logit_gate", "sarc_to_host_", "sal_")
+    v15_optional_prefixes = ("loop_readout_", "uploop_")
+    need_uploop_ln_sync = False
     for k, dst_t in dst_sd.items():
         if k not in src_sd:
             if getattr(net, "is_v14", False) and k.startswith(v14_optional_prefixes):
                 new_sd[k] = dst_t
+                continue
+            if getattr(net, "is_v15", False) and k.startswith(v15_optional_prefixes):
+                new_sd[k] = dst_t
+                if k == "uploop_l1_attn_ln2.weight":
+                    need_uploop_ln_sync = True
                 continue
             raise KeyError(f"Missing parameter in init checkpoint: {k}")
         src_t = src_sd[k]
@@ -146,6 +153,9 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
         else:
             raise ValueError(f"Incompatible shape for {k}: src={tuple(src_t.shape)} vs dst={tuple(dst_t.shape)}")
     net.load_state_dict(new_sd, strict=True)
+    if need_uploop_ln_sync and hasattr(net, "sync_uploop_layernorms"):
+        net.sync_uploop_layernorms()
+        print("  [v15 UpLoop] Seeded r=2 per-step LayerNorms from warm-start layer.{1,2}", flush=True)
     # Seed newly added [MODE_EVENT] embedding cleanly if vocab grew
     if src_sd["bert.embeddings.word_embeddings.weight"].shape[0] < dst_sd["bert.embeddings.word_embeddings.weight"].shape[0]:
         emb = net.bert.get_input_embeddings().weight.data
@@ -2115,6 +2125,12 @@ def run(args):
     kd_temp_bin = float(getattr(args, "kd_temp_bin", 0.0))
     honest_cal = bool(getattr(args, "honest_cal", False))
     cal_cold_dev_fpr = float(getattr(args, "cal_cold_dev_fpr", 0.0))
+    cal_stability_guard = bool(getattr(args, "cal_stability_guard", False))
+    qat_int4_start_epoch = int(getattr(args, "qat_int4_start_epoch", 0))
+    qat_block_size = max(16, int(getattr(args, "qat_block_size", 64)))
+    qat_act_a8 = bool(getattr(args, "qat_act_a8", False))
+    init_num_layers = int(getattr(args, "init_num_layers", 0))
+    llama_pro_expand_layers = int(getattr(args, "llama_pro_expand_layers", 0))
     max_steps = int(getattr(args, "max_steps", 0))
     eval_cap = int(getattr(args, "eval_cap", 0))
     grad_accum = max(1, int(getattr(args, "grad_accum", 1)))
@@ -2128,6 +2144,12 @@ def run(args):
     use_v14_nonneg_py = not bool(getattr(args, "no_v14_nonneg_py", False))
     use_v14_sarc_bridge = not bool(getattr(args, "no_v14_sarc_bridge", False))
     use_v14_salience_pool = not bool(getattr(args, "no_v14_salience_pool", False))
+    use_v15_loop_readout = not bool(getattr(args, "no_v15_loop_readout", False))
+    use_v15_uploop = bool(getattr(args, "use_v15_uploop", False))
+    v15_uploop_steps = max(2, int(getattr(args, "v15_uploop_steps", 2)))
+    uploop_warm_lr_mult = float(getattr(args, "uploop_warm_lr_mult", 1.0))
+    v15_r1_sarc_weight = float(getattr(args, "v15_r1_sarc_weight", 0.20))
+    v15_r1_uploop_weight = float(getattr(args, "v15_r1_uploop_weight", 0.20))
     py_d_model = int(getattr(args, "py_d_model", 0)) or None
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
@@ -2200,6 +2222,14 @@ def run(args):
             ):
                 if k_name in sig_params:
                     extra_kw[k_name] = k_val
+        if feature_version >= 15:
+            for k_name, k_val in (
+                ("use_v15_loop_readout", use_v15_loop_readout),
+                ("use_v15_uploop", use_v15_uploop),
+                ("v15_uploop_steps", v15_uploop_steps),
+            ):
+                if k_name in sig_params:
+                    extra_kw[k_name] = k_val
         return GeminiToneNet(
             cfg_obj,
             head_dim=args.head_dim,
@@ -2234,10 +2264,61 @@ def run(args):
         if device == "mps":
             cfg._attn_implementation = "eager"
 
-        net = _build_net(cfg)
         pretrained = BertModel.from_pretrained(str(base_dir), add_pooling_layer=False)
         pretrained.resize_token_embeddings(len(tok))
+        if init_num_layers > 0 and init_num_layers < int(cfg.num_hidden_layers):
+            src_l = int(cfg.num_hidden_layers)
+            dst_l = int(init_num_layers)
+            if dst_l == 1:
+                keep_idx = [src_l - 1]
+            else:
+                keep_idx = [int(round(i * (src_l - 1) / (dst_l - 1))) for i in range(dst_l)]
+            pretrained.encoder.layer = torch.nn.ModuleList([pretrained.encoder.layer[i] for i in keep_idx])
+            cfg.num_hidden_layers = dst_l
+            pretrained.config.num_hidden_layers = dst_l
+            print(f"  [Layer-Pruned Init] Sliced {base_dir.name} {src_l}L -> {dst_l}L keeping layers {keep_idx}", flush=True)
+        elif llama_pro_expand_layers > int(cfg.num_hidden_layers):
+            import copy as _copy
+
+            src_l = int(cfg.num_hidden_layers)
+            dst_l = int(llama_pro_expand_layers)
+            n_add = dst_l - src_l
+            # Interleave zero-init identity residual blocks evenly across parent layers (LLaMA-Pro)
+            # Distribute n_add insertions at positions ceil((j+1) * src_l / n_add) - 1
+            insert_after = {}
+            for j in range(n_add):
+                parent_i = min(src_l - 1, max(0, int(math.ceil((j + 1) * src_l / n_add)) - 1))
+                insert_after[parent_i] = insert_after.get(parent_i, 0) + 1
+            new_layers = []
+            expanded_slots = []
+            for i in range(src_l):
+                new_layers.append(pretrained.encoder.layer[i])
+                for _ in range(insert_after.get(i, 0)):
+                    blk = _copy.deepcopy(pretrained.encoder.layer[i])
+                    with torch.no_grad():
+                        blk.attention.output.dense.weight.zero_()
+                        blk.attention.output.dense.bias.zero_()
+                        blk.output.dense.weight.zero_()
+                        blk.output.dense.bias.zero_()
+                        # Preserve parent LayerNorm affine so Post-LN residual stays near-identity
+                        blk.attention.output.LayerNorm.weight.fill_(1.0)
+                        blk.attention.output.LayerNorm.bias.zero_()
+                        blk.output.LayerNorm.weight.fill_(1.0)
+                        blk.output.LayerNorm.bias.zero_()
+                    expanded_slots.append(len(new_layers))
+                    new_layers.append(blk)
+            pretrained.encoder.layer = torch.nn.ModuleList(new_layers)
+            cfg.num_hidden_layers = dst_l
+            pretrained.config.num_hidden_layers = dst_l
+            print(
+                f"  [LLaMA-Pro Expand] Expanded {base_dir.name} {src_l}L -> {dst_l}L "
+                f"(zero-init residual blocks at slots {expanded_slots})",
+                flush=True,
+            )
+        net = _build_net(cfg)
         net.bert.load_state_dict(pretrained.state_dict(), strict=True)
+        if hasattr(net, "sync_uploop_layernorms"):
+            net.sync_uploop_layernorms()
         del pretrained
         init_special_emoji_embeddings(net, tok)
     if net.has_phonetic:
@@ -2611,6 +2692,14 @@ def run(args):
         "sarc_to_host_gate",
         "sal_gate",
         "sal_temp",
+        "loop_readout_q_gate",
+        "loop_readout_sarc_gate",
+        "loop_readout_host_gate",
+        "uploop_alpha",
+        "uploop_gate_l1",
+        "uploop_gate_l2",
+        "uploop_recall_ln",
+        "_ln2.",
     )
     grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
@@ -2633,6 +2722,8 @@ def run(args):
             else:
                 half = num_layers // 2
                 mult = 1.0 if layer_idx >= half else 0.5
+            if uploop_warm_lr_mult != 1.0 and getattr(net, "use_v15_uploop", False) and layer_idx in (0, num_layers - 1):
+                mult = mult * uploop_warm_lr_mult
         elif pname.startswith(("py_", "glyph_", "ascii_")):
             wd = 0.0 if is_no_decay else 0.01
             mult = max(head_lr_mult, 6.0)
@@ -2839,17 +2930,47 @@ def run(args):
             )
             (out_dir / "model.safetensors.part").replace(out_dir / "model.safetensors")
 
+    # Optional differentiable W4-b64-sym (+ A8) QAT controller (zero schema/state_dict drift!)
+    qat_ctrl = None
+    if qat_int4_start_epoch > 0:
+        from scripts.v15_nextgen.qat_int4 import QATInt4Controller
+
+        qat_ctrl = QATInt4Controller(block_size=qat_block_size, act_a8=qat_act_a8)
+        q_info = qat_ctrl.attach(net)
+        qat_ctrl.set_state(False, 0.0)
+        print(
+            f"  [QAT-INT4] Attached W4-b{qat_block_size}-sym STE controller (act_a8={qat_act_a8}, "
+            f"start_ep={qat_int4_start_epoch}, linear={q_info['n_linear']}, emb={q_info['n_embedding']})",
+            flush=True,
+        )
+
     def _run_validation(eval_ep_label, avg_loss):
+        prev_qat = (qat_ctrl.active, qat_ctrl.mix) if qat_ctrl is not None else None
+        if qat_ctrl is not None and qat_ctrl.active:
+            qat_ctrl.set_state(True, 1.0)
         _eval_and_maybe_save(eval_ep_label, avg_loss, tag="live")
         if ema_state is not None:
             live_backup = {k: v.detach().clone() for k, v in net.state_dict().items()}
             net.load_state_dict({k: v.to(live_backup[k].dtype) for k, v in ema_state.items()}, strict=True)
             _eval_and_maybe_save(f"{eval_ep_label}_ema", avg_loss, tag="ema")
             net.load_state_dict(live_backup, strict=True)
+        if qat_ctrl is not None and prev_qat is not None:
+            qat_ctrl.set_state(prev_qat[0], prev_qat[1])
         net.train()
 
     for ep in range(1, args.epochs + 1):
         ep_t0 = time.monotonic()
+        if qat_ctrl is not None and ep == qat_int4_start_epoch:
+            best_score = -1.0
+            qat_ctrl.set_state(True, 0.05)
+            q_err = qat_ctrl.measure_quant_error()
+            print(
+                f"  [QAT-INT4] Activating W4-b{qat_block_size}-sym STE at ep {ep}/{args.epochs} "
+                f"(reset best_score for QAT selection; pre-QAT rel_rmse={q_err['mean_rel_rmse']:.4f} / max={q_err['max_rel_rmse']:.4f})",
+                flush=True,
+            )
+        elif qat_ctrl is not None and ep > qat_int4_start_epoch:
+            qat_ctrl.set_state(True, 1.0)
         net.train()
         ep_indices = sample_epoch_indices(
             train_pools,
@@ -2872,6 +2993,9 @@ def run(args):
         for bi, idx in enumerate(batches):
             if max_steps > 0 and step >= max_steps:
                 break
+            if qat_ctrl is not None and ep == qat_int4_start_epoch:
+                ramp_batches = max(1, int(0.25 * n_batches))
+                qat_ctrl.set_state(True, min(1.0, float(bi + 1) / float(ramp_batches)))
             opt_win = bi // grad_accum
             win_start = opt_win * grad_accum
             cur_window = min(grad_accum, n_batches - win_start)
@@ -3118,6 +3242,103 @@ def run(args):
                             py_any_loss = torch.where(y_pa > 0.5, 1.3 * py_lp, py_nl).mean()
                     py_loss = py_loss + (0.95 if no_nc_corpora else 0.40) * py_any_loss
                 loss = loss + py_aux_weight * py_loss
+
+            # 6b2. fv=15 Proposal 1A auxiliary r=1 sarcasm supervision (main labeled pass only)
+            sl_r1_aux = getattr(net, "last_r1_sarc_logits", None)
+            if sl_r1_aux is not None and v15_r1_sarc_weight > 0.0:
+                sl_r1_f = sl_r1_aux.float()
+                r1_s_loss = torch.tensor(0.0, device=device)
+                if sa_mask.any():
+                    r1_s_loss = r1_s_loss + (1.15 if use_social_boost else 1.0) * F.binary_cross_entropy_with_logits(
+                        sl_r1_f[sa_mask, 0], _smooth_bin(ty[sa_mask, 1].float()), pos_weight=pos_sa
+                    )
+                if ctx_mask.any():
+                    r1_s_loss = r1_s_loss + (1.10 if use_social_boost else 1.0) * F.binary_cross_entropy_with_logits(
+                        sl_r1_f[ctx_mask, 1], _smooth_bin(ty[ctx_mask, 2].float()), pos_weight=pos_ctx
+                    )
+                if net.num_sarc_heads >= 3:
+                    ev_sa_m_r1 = ty[:, 3] >= 0
+                    if ev_sa_m_r1.any():
+                        r1_s_loss = r1_s_loss + (1.30 if use_social_boost else 1.2) * F.binary_cross_entropy_with_logits(
+                            sl_r1_f[ev_sa_m_r1, 2], _smooth_bin(ty[ev_sa_m_r1, 3].float()), pos_weight=pos_ctx
+                        )
+                loss = loss + v15_r1_sarc_weight * r1_s_loss
+
+            # 6b3. fv=15 Proposal 2 UpLoop training-only r=1 deep supervision (L_sup(r1) + 0.5*L_kd(r1))
+            r1_up_logits = getattr(net, "last_r1_logits", None)
+            if r1_up_logits is not None and v15_r1_uploop_weight > 0.0:
+                w_r1 = v15_r1_uploop_weight * (0.5 if (qat_ctrl is not None and qat_ctrl.active) else 1.0)
+                el_r1, sl_r1, hl_r1, fl_r1 = (t.float() for t in r1_up_logits)
+                hl_r1_2d = hl_r1.unsqueeze(-1) if hl_r1.ndim == 1 else hl_r1
+                r1_sup = torch.tensor(0.0, device=device)
+                if em_mask.any():
+                    r1_sup = r1_sup + F.cross_entropy(el_r1[em_mask], ty[em_mask, 0], weight=ew, label_smoothing=0.03)
+                if sa_mask.any():
+                    r1_sup = r1_sup + F.binary_cross_entropy_with_logits(
+                        sl_r1[sa_mask, 0], _smooth_bin(ty[sa_mask, 1].float()), pos_weight=pos_sa
+                    )
+                if ctx_mask.any():
+                    r1_sup = r1_sup + F.binary_cross_entropy_with_logits(
+                        sl_r1[ctx_mask, 1], _smooth_bin(ty[ctx_mask, 2].float()), pos_weight=pos_ctx
+                    )
+                if net.num_sarc_heads >= 3 and (ty[:, 3] >= 0).any():
+                    m_e3 = ty[:, 3] >= 0
+                    r1_sup = r1_sup + 1.2 * F.binary_cross_entropy_with_logits(
+                        sl_r1[m_e3, 2], _smooth_bin(ty[m_e3, 3].float()), pos_weight=pos_ctx
+                    )
+                if ho_mask.any():
+                    r1_sup = r1_sup + 1.2 * F.binary_cross_entropy_with_logits(
+                        hl_r1_2d[ho_mask, 0], _smooth_bin(ty[ho_mask, 4].float()), pos_weight=pos_host
+                    )
+                if split_host_ctx and (ty[:, 7] >= 0).any():
+                    m_h7 = ty[:, 7] >= 0
+                    r1_sup = r1_sup + 1.5 * F.binary_cross_entropy_with_logits(
+                        hl_r1_2d[m_h7, 1], _smooth_bin(ty[m_h7, 7].float()), pos_weight=pos_host_ctx
+                    )
+                if net.num_host_heads >= 2 and (ty[:, 5] >= 0).any():
+                    m_h5 = ty[:, 5] >= 0
+                    r1_sup = r1_sup + 1.5 * F.binary_cross_entropy_with_logits(
+                        hl_r1_2d[m_h5, ev_h_idx], _smooth_bin(ty[m_h5, 5].float()), pos_weight=pos_ctx
+                    )
+                if net.has_surface_head and (ty[:, 6] >= 0).any():
+                    m_f6 = ty[:, 6] >= 0
+                    r1_sup = r1_sup + 1.2 * F.binary_cross_entropy_with_logits(
+                        fl_r1[m_f6], _smooth_bin(ty[m_f6, 6].float()), pos_weight=pos_surf
+                    )
+                r1_kd = torch.tensor(0.0, device=device)
+                if kd_targets is not None and kd_alpha > 0.0:
+                    t_valid_r1 = torch.from_numpy(kd_targets["valid"][idx]).to(device)
+                    if t_valid_r1.any():
+                        hc_bk_r1 = bt[3].squeeze(-1) > 0.5
+                        is_ev_bk_r1 = (bt[0] == ev_tok_id).any(dim=1) if ev_tok_id >= 0 else torch.zeros_like(hc_bk_r1)
+                        t_batch_r1 = {
+                            "valid": t_valid_r1,
+                            "emo": torch.from_numpy(kd_targets["emo"][idx]).to(device=device, dtype=torch.float32),
+                            "sarc": torch.from_numpy(kd_targets["sarc"][idx]).to(device=device, dtype=torch.float32),
+                            "host": torch.from_numpy(kd_targets["host"][idx]).to(device=device, dtype=torch.float32),
+                            "surf": torch.from_numpy(kd_targets["surf"][idx]).to(device=device, dtype=torch.float32),
+                        }
+                        if "agree_w" in kd_targets:
+                            t_batch_r1["agree_w"] = torch.from_numpy(kd_targets["agree_w"][idx]).to(device=device, dtype=torch.float32)
+                        r1_kd = multiteacher_kd_v13_loss(
+                            {
+                                "emo_logits": el_r1,
+                                "att_emo_logits": None,
+                                "sarc_logits": sl_r1,
+                                "host_logits": hl_r1_2d,
+                                "surf_logits": fl_r1,
+                                "hint_vec": None,
+                            },
+                            t_batch_r1,
+                            ty,
+                            hc_bk_r1,
+                            is_ev_bk_r1,
+                            t_emo=kd_temp,
+                            t_bin=(kd_temp_bin if kd_temp_bin > 0.0 else 1.5),
+                            unlabeled_weight=kd_unlabeled_weight,
+                            hint_weight=0.0,
+                        )
+                loss = loss + w_r1 * (r1_sup + 0.5 * r1_kd)
 
             # 6c. Multi-Teacher Knowledge Distillation (v13 multi-head temp + agreement-gated TAKD + hint KD, or v11 fallback)
             if kd_targets is not None and kd_alpha > 0.0:
@@ -3470,6 +3691,17 @@ def run(args):
     print(f"\nLoading best epoch {best_epoch} (score={best_score:.4f}) for held-out calibration...", flush=True)
     net.load_state_dict(load_file(str(out_dir / "model.safetensors")), strict=True)
     net.to(device).eval()
+    qat_final_err = None
+    if qat_ctrl is not None:
+        qat_final_err = qat_ctrl.measure_quant_error()
+        # Keep post-hoc calibration in FP32 so base metadata.json is exact for PT/INT8 and
+        # recalibrate_int4_onnx.py aligns deployed SQ-A8W4-b64-sym INT4 cleanly (zero double-shift!)
+        qat_ctrl.set_state(False, 0.0)
+        print(
+            f"  [QAT-INT4] Best QAT checkpoint loaded (post-QAT W4 rel_rmse={qat_final_err['mean_rel_rmse']:.4f} "
+            f"/ max={qat_final_err['max_rel_rmse']:.4f}); calibrating base metadata in FP32",
+            flush=True,
+        )
 
     cal_pools = {k: _cap_pool(rs, eval_cap) for k, rs in corpora["cal"].items()}
     cal_packed = {
@@ -3943,6 +4175,8 @@ def run(args):
     th_ev_sarc = None
     th_ev_host = None
     th_ev_surf = None
+    cal_guard_ev_sarc_diag = None
+    cal_guard_ev_host_diag = None
     if "event" in cal_packed and net.num_sarc_heads >= 3 and net.num_host_heads >= 2:
         _, sl_evc, hl_evc, fl_evc = eval_logits(net, cal_packed["event"], device)
         m_evs = cal_y["event"][:, 3] >= 0
@@ -3954,14 +4188,22 @@ def run(args):
         else:
             platt_ev_sarc = fit_platt(sl_evc[m_evs, 2], cal_y["event"][m_evs, 3])
         p_evs = expit(platt_ev_sarc[0] * sl_evc[m_evs, 2] + platt_ev_sarc[1])
-        ev_s_bal = max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.08, min_floor=0.35)
-        ev_s_con = max(ev_s_bal + 0.10, max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.04, min_floor=0.55))
-        ev_s_sen = min(ev_s_bal - 0.10, max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.16, min_floor=0.20))
-        th_ev_sarc = {
-            "conservative": float(np.clip(ev_s_con, 0.25, 0.90)),
-            "balanced": float(ev_s_bal),
-            "sensitive": float(np.clip(ev_s_sen, 0.10, ev_s_bal)),
-        }
+        if cal_stability_guard:
+            from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
+
+            th_ev_sarc, cal_guard_ev_sarc_diag = calibrate_event_threshold_guarded(
+                p_evs, cal_y["event"][m_evs, 3], max_dev_fpr=0.08, min_floor=0.35, max_ceil=0.55, target_mid=0.42
+            )
+            print(f"  [CalGuard event_sarc] {cal_guard_ev_sarc_diag}", flush=True)
+        else:
+            ev_s_bal = max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.08, min_floor=0.35)
+            ev_s_con = max(ev_s_bal + 0.10, max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.04, min_floor=0.55))
+            ev_s_sen = min(ev_s_bal - 0.10, max_margin_threshold(p_evs, cal_y["event"][m_evs, 3], 0.16, min_floor=0.20))
+            th_ev_sarc = {
+                "conservative": float(np.clip(ev_s_con, 0.25, 0.90)),
+                "balanced": float(ev_s_bal),
+                "sensitive": float(np.clip(ev_s_sen, 0.10, ev_s_bal)),
+            }
         if honest_cal:
             platt_ev_host = fit_platt_regularized(
                 hl_evc[m_evh, ev_h_idx], cal_y["event"][m_evh, 5], reg_a=0.05, reg_b=0.05, class_balance=True
@@ -3969,14 +4211,24 @@ def run(args):
         else:
             platt_ev_host = fit_platt(hl_evc[m_evh, ev_h_idx], cal_y["event"][m_evh, 5])
         p_evh = expit(platt_ev_host[0] * hl_evc[m_evh, ev_h_idx] + platt_ev_host[1])
-        ev_h_bal = max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.09, min_floor=0.35)
-        ev_h_con = max(ev_h_bal + 0.08, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.04, min_floor=0.55))
-        ev_h_sen = min(ev_h_bal - 0.15, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.16, min_floor=0.20))
-        th_ev_host = {
-            "conservative": float(np.clip(ev_h_con, 0.25, 0.90)),
-            "balanced": float(ev_h_bal),
-            "sensitive": float(np.clip(ev_h_sen, 0.10, ev_h_bal)),
-        }
+        if cal_stability_guard:
+            from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
+
+            soc_h_bal = float(th_host_soc["balanced"]) if isinstance(th_host_soc, dict) and "balanced" in th_host_soc else 0.68
+            ev_h_ceil = min(0.58, max(0.45, soc_h_bal - 0.05))
+            th_ev_host, cal_guard_ev_host_diag = calibrate_event_threshold_guarded(
+                p_evh, cal_y["event"][m_evh, 5], max_dev_fpr=0.09, min_floor=0.35, max_ceil=ev_h_ceil, target_mid=0.46
+            )
+            print(f"  [CalGuard event_host] {cal_guard_ev_host_diag}", flush=True)
+        else:
+            ev_h_bal = max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.09, min_floor=0.35)
+            ev_h_con = max(ev_h_bal + 0.08, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.04, min_floor=0.55))
+            ev_h_sen = min(ev_h_bal - 0.15, max_margin_threshold(p_evh, cal_y["event"][m_evh, 5], 0.16, min_floor=0.20))
+            th_ev_host = {
+                "conservative": float(np.clip(ev_h_con, 0.25, 0.90)),
+                "balanced": float(ev_h_bal),
+                "sensitive": float(np.clip(ev_h_sen, 0.10, ev_h_bal)),
+            }
         if net.has_surface_head and fl_evc is not None and platt_surf is not None:
             m_evf = cal_y["event"][:, 6] >= 0
             p_evf = expit(platt_surf[0] * fl_evc[m_evf] + platt_surf[1])
@@ -4067,6 +4319,9 @@ def run(args):
         "use_v14_nonneg_py": bool(getattr(net, "use_v14_nonneg_py", use_v14_nonneg_py if feature_version >= 14 else False)),
         "use_v14_sarc_bridge": bool(getattr(net, "use_v14_sarc_bridge", use_v14_sarc_bridge if feature_version >= 14 else False)),
         "use_v14_salience_pool": bool(getattr(net, "use_v14_salience_pool", use_v14_salience_pool if feature_version >= 14 else False)),
+        "use_v15_loop_readout": bool(getattr(net, "use_v15_loop_readout", use_v15_loop_readout if feature_version >= 15 else False)),
+        "use_v15_uploop": bool(getattr(net, "use_v15_uploop", use_v15_uploop if feature_version >= 15 else False)),
+        "v15_uploop_steps": int(getattr(net, "v15_uploop_steps", v15_uploop_steps if (feature_version >= 15 and use_v15_uploop) else 1)),
         "py_d_model": getattr(net, "py_d_model", py_d_model),
         "grad_accum": grad_accum,
         "grad_ckpt": grad_ckpt,
@@ -4172,6 +4427,34 @@ def run(args):
             meta["default_surface_profiles"]["event"] = "balanced"
             meta["calibration"]["surface_hostile"]["event"] = platt_surf
             meta["thresholds"]["surface_hostile"]["event"] = th_ev_surf
+    if cal_stability_guard:
+        from scripts.v15_nextgen.cal_stability_guard import guard_multidomain_thresholds
+
+        guarded_th, guard_events = guard_multidomain_thresholds(meta["thresholds"])
+        meta["thresholds"] = guarded_th
+        meta["calibration_guard"] = {
+            "enabled": True,
+            "event_sarc_diag": cal_guard_ev_sarc_diag,
+            "event_host_diag": cal_guard_ev_host_diag,
+            "guard_events": guard_events,
+        }
+        if guard_events:
+            print(f"  [CalGuard multidomain] Applied {len(guard_events)} guard adjustment(s): {guard_events}", flush=True)
+    if qat_ctrl is not None:
+        meta["qat_int4"] = {
+            "enabled": True,
+            "start_epoch": qat_int4_start_epoch,
+            "block_size": qat_block_size,
+            "act_a8": qat_act_a8,
+            "n_linear": qat_ctrl.n_linear,
+            "n_embedding": qat_ctrl.n_embedding,
+            "post_qat_error": qat_final_err,
+        }
+        qat_ctrl.restore()
+    if init_num_layers > 0:
+        meta["init_num_layers"] = int(cfg.num_hidden_layers)
+    if llama_pro_expand_layers > 0:
+        meta["llama_pro_expand_layers"] = int(cfg.num_hidden_layers)
     write(out_dir / "metadata.json", meta)
     print("\nSaved GeminiToneNet checkpoint to:", out_dir, flush=True)
     print("Thresholds:", json.dumps(meta["thresholds"], indent=2), flush=True)

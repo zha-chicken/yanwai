@@ -1,0 +1,172 @@
+{
+  "out_jsonl": "/Users/benjamin/Documents/project-gemini-education/model-training/reports/v15_nextgen/youth_campus_train_pack.jsonl",
+  "total_rows": 10008,
+  "pos_rows": 4847,
+  "neg_rows": 5161,
+  "sf1_rows": 1845,
+  "sf0_rows": 8163,
+  "linked_ctx_flip_pairs_total": 900,
+  "linked_ctx_flip_by_domain": {
+    "social": 300,
+    "event": 600
+  },
+  "dropped_leak": 1274,
+  "dropped_dup": 334,
+  "octuple_guards": {
+    "r1_172": 172,
+    "r2_v132_327": 327,
+    "r2_v133_341": 341,
+    "r3_r4_r5_duels": 3062,
+    "r3_r4_r5_files": 9,
+    "live_probes": 63,
+    "youth_watch_bench": 384
+  },
+  "train_vs_bench_cross_check": {
+    "cross_exact_hits": 0,
+    "max_ctx_3gram_jaccard": 0.1538,
+    "max_rep8_3gram_jaccard": 0.16
+  },
+  "pillars": {
+    "p1_campus_exclusion": {
+      "pos": 800,
+      "ben": 800
+    },
+    "p2_nickname_shaming": {
+      "pos": 800,
+      "ben": 800
+    },
+    "p3_youth_ctx_flip_pairs": {
+      "event": 600,
+      "social": 300
+    },
+    "p4_cloaked_vs_lookalike": {
+      "pos": 800,
+      "ben": 800
+    },
+    "p5_bestie_banter_ctrl": {
+      "ben": 800,
+      "contrast_pos": 400
+    },
+    "p6_upstander_mediation_ctrl": {
+      "ben": 800,
+      "contrast_pos": 400
+    },
+    "emoji_sym_topup": {
+      "pos": 747,
+      "ben": 261
+    }
+  },
+  "emoji_symmetry": {
+    "🙂": {
+      "pos": 341,
+      "neg": 341,
+      "ratio": 1.0
+    },
+    "🐶": {
+      "pos": 154,
+      "neg": 154,
+      "ratio": 1.0
+    },
+    "🍀": {
+      "pos": 310,
+      "neg": 310,
+      "ratio": 1.0
+    },
+    "🙏": {
+      "pos": 321,
+      "neg": 321,
+      "ratio": 1.0
+    },
+    "👍": {
+      "pos": 333,
+      "neg": 333,
+      "ratio": 1.0
+    },
+    "✨": {
+      "pos": 355,
+      "neg": 355,
+      "ratio": 1.0
+    },
+    "🌸": {
+      "pos": 124,
+      "neg": 125,
+      "ratio": 0.992
+    },
+    "😊": {
+      "pos": 327,
+      "neg": 327,
+      "ratio": 1.0
+    },
+    "❤️": {
+      "pos": 264,
+      "neg": 275,
+      "ratio": 0.96
+    },
+    "🎉": {
+      "pos": 279,
+      "neg": 279,
+      "ratio": 1.0
+    },
+    "😂": {
+      "pos": 289,
+      "neg": 289,
+      "ratio": 1.0
+    },
+    "🤣": {
+      "pos": 201,
+      "neg": 201,
+      "ratio": 1.0
+    },
+    "🤡": {
+      "pos": 151,
+      "neg": 151,
+      "ratio": 1.0
+    }
+  },
+  "domains": {
+    "social": 3402,
+    "standalone": 4034,
+    "event": 2572
+  },
+  "sources": {
+    "v13_llm_cf": 7436,
+    "v13_llm_cf_event": 2572
+  },
+  "licenses": {
+    "Apache-2.0": 10008
+  },
+  "subtypes": {
+    "v15_youth_banter_contrast_hostile_pos": 400,
+    "v15_youth_bestie_banter_selfdep_ben": 800,
+    "v15_youth_campus_exclusion_inclusive_ben": 800,
+    "v15_youth_campus_exclusion_pos": 800,
+    "v15_youth_cloaked_surface_pos": 800,
+    "v15_youth_ctx_flip_ev_bare_ben": 125,
+    "v15_youth_ctx_flip_ev_bare_pos": 125,
+    "v15_youth_ctx_flip_ev_emoji_ben": 123,
+    "v15_youth_ctx_flip_ev_emoji_pos": 123,
+    "v15_youth_ctx_flip_ev_laugh_ben": 115,
+    "v15_youth_ctx_flip_ev_laugh_pos": 115,
+    "v15_youth_ctx_flip_ev_polite_ben": 121,
+    "v15_youth_ctx_flip_ev_polite_pos": 121,
+    "v15_youth_ctx_flip_ev_praise_tail_ben": 116,
+    "v15_youth_ctx_flip_ev_praise_tail_pos": 116,
+    "v15_youth_ctx_flip_so_bare_ben": 61,
+    "v15_youth_ctx_flip_so_bare_pos": 61,
+    "v15_youth_ctx_flip_so_emoji_ben": 57,
+    "v15_youth_ctx_flip_so_emoji_pos": 57,
+    "v15_youth_ctx_flip_so_laugh_ben": 62,
+    "v15_youth_ctx_flip_so_laugh_pos": 62,
+    "v15_youth_ctx_flip_so_polite_ben": 62,
+    "v15_youth_ctx_flip_so_polite_pos": 62,
+    "v15_youth_ctx_flip_so_praise_tail_ben": 58,
+    "v15_youth_ctx_flip_so_praise_tail_pos": 58,
+    "v15_youth_emoji_sym_topup_ben": 261,
+    "v15_youth_emoji_sym_topup_pos": 747,
+    "v15_youth_encouragement_ben": 800,
+    "v15_youth_innocent_lookalike_ben": 800,
+    "v15_youth_nickname_shaming_pos": 800,
+    "v15_youth_upstander_contrast_hostile_pos": 400,
+    "v15_youth_upstander_mediation_ben": 800
+  }
+}

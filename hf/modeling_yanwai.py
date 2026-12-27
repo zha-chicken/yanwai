@@ -377,6 +377,7 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.has_glyph = self.feature_version >= 12
         self.is_v13 = self.feature_version >= 13
         self.is_v14 = self.feature_version >= 14
+        self.is_v15 = self.feature_version >= 15
         self.use_v13_glyph = bool(self.is_v13 and getattr(config, "use_v13_glyph", True))
         self.use_v13_ascii = bool(self.is_v13 and getattr(config, "use_v13_ascii", True))
         self.use_v13_dyn_gate = bool(self.is_v13 and getattr(config, "use_v13_dyn_gate", True))
@@ -385,6 +386,17 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.use_v14_nonneg_py = bool(self.is_v14 and getattr(config, "use_v14_nonneg_py", True))
         self.use_v14_sarc_bridge = bool(self.is_v14 and getattr(config, "use_v14_sarc_bridge", True))
         self.use_v14_salience_pool = bool(self.is_v14 and getattr(config, "use_v14_salience_pool", True))
+        self.use_v15_loop_readout = bool(
+            self.is_v15
+            and getattr(config, "use_v15_loop_readout", True)
+            and self.has_att_trunk
+            and self.has_multi_aspect_pool
+            and self.use_v14_salience_pool
+        )
+        self.use_v15_uploop = bool(
+            self.is_v15 and getattr(config, "use_v15_uploop", False) and int(config.num_hidden_layers) >= 4
+        )
+        self.v15_uploop_steps = max(2, int(getattr(config, "v15_uploop_steps", 2))) if self.use_v15_uploop else 1
         cfg_py_d = getattr(config, "py_d_model", None)
         self.py_d_model = int(cfg_py_d) if cfg_py_d is not None else (192 if (self.is_v13 and h <= 312) else 256)
 
@@ -544,6 +556,60 @@ class YanwaiForPragmatics(PreTrainedModel):
         if self.use_v13_hint:
             self.hint_proj = nn.Sequential(nn.Linear(head_dim * 4, 256), nn.LayerNorm(256))
 
+        if self.use_v15_loop_readout:
+            d_s = self.sal_dim
+            q_in = head_dim * 2 + self.num_sarc_heads
+            self.loop_readout_q = nn.Sequential(
+                nn.Linear(q_in, d_s),
+                nn.LayerNorm(d_s),
+                nn.GELU(),
+                nn.Linear(d_s, 2 * d_s),
+            )
+            self.loop_readout_q_gate = nn.Parameter(torch.tensor(0.25))
+            ref_in = 2 * d_s + head_dim * 2 + self.num_sarc_heads + (256 if self.has_ctx_film else 0)
+            br_h = 64
+            self.loop_readout_refine = nn.Sequential(
+                nn.Linear(ref_in, 2 * br_h),
+                nn.LayerNorm(2 * br_h),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(2 * br_h, 2 * head_dim),
+            )
+            self.loop_readout_sarc_gate = nn.Parameter(torch.tensor(0.5))
+            self.loop_readout_host_gate = nn.Parameter(torch.tensor(0.5))
+
+        if self.use_v15_uploop:
+            ln_eps = float(getattr(config, "layer_norm_eps", 1e-12))
+            self.uploop_recall_ln = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_alpha = nn.Parameter(torch.full((h,), 0.25))
+            self.uploop_gate_l1 = nn.Parameter(torch.zeros(h))
+            self.uploop_gate_l2 = nn.Parameter(torch.zeros(h))
+            self.uploop_l1_attn_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_l1_out_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_l2_attn_ln2 = nn.LayerNorm(h, eps=ln_eps)
+            self.uploop_l2_out_ln2 = nn.LayerNorm(h, eps=ln_eps)
+
+        self.post_init()
+
+    def _init_weights(self, module):
+        pass
+
+    def _run_bert_layer_with_ln(self, layer, hidden_states, ext_mask, attn_ln, out_ln):
+        sa = layer.attention.self
+        B, L, H = hidden_states.shape
+        nh = sa.num_attention_heads
+        hd = sa.attention_head_size
+        q = sa.query(hidden_states).view(B, L, nh, hd).transpose(1, 2)
+        k = sa.key(hidden_states).view(B, L, nh, hd).transpose(1, 2)
+        v = sa.value(hidden_states).view(B, L, nh, hd).transpose(1, 2)
+        scores = torch.matmul(q, k.transpose(-1, -2)) / math.sqrt(float(hd))
+        scores = scores + ext_mask
+        probs = sa.dropout(torch.softmax(scores.float(), dim=-1).to(hidden_states.dtype))
+        ctx = torch.matmul(probs, v).transpose(1, 2).contiguous().view(B, L, H)
+        attn_out = attn_ln(layer.attention.output.dropout(layer.attention.output.dense(ctx)) + hidden_states)
+        inter = layer.intermediate.intermediate_act_fn(layer.intermediate.dense(attn_out))
+        return out_ln(layer.output.dropout(layer.output.dense(inter)) + attn_out)
+
     def to(self, *args, **kwargs):
         res = super().to(*args, **kwargs)
         # Work around PyTorch 2.8 Apple MPS SDPA silent corruption on short sequences (L <= 8)
@@ -643,11 +709,39 @@ class YanwaiForPragmatics(PreTrainedModel):
                     dim=-1,
                 ).to(w_emb.dtype)
                 asc_cat = self.ascii_proj(asc_raw) * ascii_mask.unsqueeze(-1).to(w_emb.dtype)
+        else:
+            emb_in = None
+
+        if self.use_v15_uploop:
+            if self.has_phonetic:
+                emb_out = self.bert.embeddings(inputs_embeds=emb_in, token_type_ids=types)
+            else:
+                emb_out = self.bert.embeddings(input_ids=ids, token_type_ids=types)
+            ext_mask = (1.0 - mask[:, None, None, :].to(emb_out.dtype)) * -10000.0
+            layers = self.bert.encoder.layer
+            l0, l1, l2, l3 = layers[0], layers[1], layers[2], layers[3]
+            h_pre = self._run_bert_layer_with_ln(l0, emb_out, ext_mask, l0.attention.output.LayerNorm, l0.output.LayerNorm)
+            h_l1_r1 = self._run_bert_layer_with_ln(l1, h_pre, ext_mask, l1.attention.output.LayerNorm, l1.output.LayerNorm)
+            h_l2_r1 = self._run_bert_layer_with_ln(l2, h_l1_r1, ext_mask, l2.attention.output.LayerNorm, l2.output.LayerNorm)
+            h_cur = h_l2_r1
+            h_l1_r2 = h_l1_r1
+            h_l2_r2 = h_l2_r1
+            for _ in range(1, self.v15_uploop_steps):
+                h_in_r2 = self.uploop_recall_ln(h_cur + self.uploop_alpha.to(h_pre.dtype) * h_pre)
+                h_l1_r2 = self._run_bert_layer_with_ln(l1, h_in_r2, ext_mask, self.uploop_l1_attn_ln2, self.uploop_l1_out_ln2)
+                h_l2_r2 = self._run_bert_layer_with_ln(l2, h_l1_r2, ext_mask, self.uploop_l2_attn_ln2, self.uploop_l2_out_ln2)
+                h_cur = h_l2_r2
+            h_l1_eff = h_l1_r1 + torch.tanh(self.uploop_gate_l1).to(h_pre.dtype) * (h_l1_r2 - h_l1_r1)
+            h_mid = h_l2_r1 + torch.tanh(self.uploop_gate_l2).to(h_pre.dtype) * (h_l2_r2 - h_l2_r1)
+            h_l3 = self._run_bert_layer_with_ln(l3, h_mid, ext_mask, l3.attention.output.LayerNorm, l3.output.LayerNorm)
+            last4 = torch.stack([h_pre, h_l1_eff, h_mid, h_l3], dim=0)
+        elif self.has_phonetic:
             out = self.bert(inputs_embeds=emb_in, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
+            last4 = torch.stack(out.hidden_states[-4:], dim=0)
         else:
             out = self.bert(input_ids=ids, token_type_ids=types, attention_mask=mask, output_hidden_states=True)
+            last4 = torch.stack(out.hidden_states[-4:], dim=0)
 
-        last4 = torch.stack(out.hidden_states[-4:], dim=0)
         lw = torch.softmax(self.layer_weights, dim=0).view(4, 1, 1, 1)
         h = (last4 * lw).sum(dim=0)
 
@@ -700,6 +794,9 @@ class YanwaiForPragmatics(PreTrainedModel):
                 r_prag_base = r_attn + torch.tanh(self.rev_r_gate).to(h.dtype) * r_cross_c
             else:
                 r_prag_base = r_attn
+            u_span = None
+            sal_scores_raw = None
+            u_attn_1 = None
             if self.use_v14_salience_pool:
                 r_mf = safe_r.unsqueeze(-1).to(h.dtype)
                 u_tok = F.gelu(self.sal_in(h)) * r_mf
@@ -707,10 +804,11 @@ class YanwaiForPragmatics(PreTrainedModel):
                 u_conv = F.gelu(torch.cat([self.sal_conv3(u_t), self.sal_conv5(u_t)], dim=1).transpose(1, 2))
                 u_span = (u_tok + u_conv) * r_mf
                 sal_tau = 1.0 + F.softplus(self.sal_temp.float())
-                sal_scores = self.sal_scorer(u_span).transpose(1, 2).float() * sal_tau
-                sal_scores = sal_scores.masked_fill(~safe_r[:, None, :], -1e4)
+                sal_scores_raw = self.sal_scorer(u_span).transpose(1, 2).float() * sal_tau
+                sal_scores = sal_scores_raw.masked_fill(~safe_r[:, None, :], -1e4)
                 sal_w = torch.softmax(sal_scores, dim=-1).to(h.dtype)
                 u_attn = torch.matmul(sal_w, u_span)
+                u_attn_1 = u_attn
                 u_max = u_span.masked_fill(~safe_r.unsqueeze(-1), -1e4).max(dim=1).values
                 r_sal = self.sal_out(self.sal_norm(torch.cat([u_attn[:, 0, :], u_attn[:, 1, :], u_max], dim=-1)))
                 r_prag_base = r_prag_base + torch.tanh(self.sal_gate).to(h.dtype) * r_sal
@@ -727,6 +825,7 @@ class YanwaiForPragmatics(PreTrainedModel):
             r_prag_base = r_attn
 
         c_max = _max(c_mask) * hc
+        film_h = None
         if self.has_ctx_film:
             film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
             gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
@@ -742,6 +841,26 @@ class YanwaiForPragmatics(PreTrainedModel):
         att_h = self.att_proj(base)
         sarc_h = self.sarc_proj(torch.cat([base, att_h], dim=-1))
         sarc_logits = self.sarc_head(sarc_h)
+
+        d_host_pre = None
+        if self.use_v15_loop_readout and u_span is not None:
+            sarc_h_1 = sarc_h
+            sarc_logits_1 = sarc_logits
+            sarc_p_1 = torch.sigmoid(sarc_logits_1.float()).to(h.dtype)
+            q_loop = self.loop_readout_q(torch.cat([sarc_h_1, att_h, sarc_p_1], dim=-1)).view(B, 2, self.sal_dim)
+            dq_scores = torch.matmul(q_loop, u_span.transpose(1, 2)).float() / math.sqrt(float(self.sal_dim))
+            sal_scores_2 = (
+                sal_scores_raw + torch.tanh(self.loop_readout_q_gate).float() * dq_scores
+            ).masked_fill(~safe_r[:, None, :], -1e4)
+            sal_w_2 = torch.softmax(sal_scores_2, dim=-1).to(h.dtype)
+            u_attn_2 = torch.matmul(sal_w_2, u_span)
+            u_delta = (u_attn_2 - u_attn_1).reshape(B, 2 * self.sal_dim)
+            ref_parts = [u_delta, sarc_h_1, att_h, sarc_p_1]
+            if film_h is not None:
+                ref_parts.append(film_h)
+            d_sarc, d_host_pre = self.loop_readout_refine(torch.cat(ref_parts, dim=-1)).chunk(2, dim=-1)
+            sarc_h = sarc_h_1 + torch.tanh(self.loop_readout_sarc_gate).to(h.dtype) * d_sarc
+            sarc_logits = self.sarc_head(sarc_h)
 
         py_pooled = None
         py_surf_raw = None
@@ -799,6 +918,8 @@ class YanwaiForPragmatics(PreTrainedModel):
             sarc_p_br = torch.sigmoid(sarc_logits.float()).to(h.dtype)
             s2h_res = self.sarc_to_host_bridge(torch.cat([sarc_h, att_h, sarc_p_br], dim=-1))
             host_h = host_h + torch.tanh(self.sarc_to_host_gate).to(h.dtype) * s2h_res
+        if d_host_pre is not None:
+            host_h = host_h + torch.tanh(self.loop_readout_host_gate).to(h.dtype) * d_host_pre
         host_logit = self.host_head(host_h)
 
         emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))

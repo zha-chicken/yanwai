@@ -23,6 +23,7 @@ import argparse
 import copy
 import gc
 import gzip
+import hashlib
 import inspect
 import json
 import logging
@@ -151,11 +152,65 @@ def _gzip_size_bytes(path: Path) -> int:
     return len(gzip.compress(data, compresslevel=6))
 
 
+def deduplicate_constant_initializers(model: onnx.ModelProto, min_elems: int = 64) -> Tuple[onnx.ModelProto, int, int]:
+    """Fold Identity weight-wrappers (emitted by torch.onnx.export for shared/looped layers!) and
+    merge byte-identical float/fp16 initializers (>= min_elems) by (dtype, dims, sha256) so both
+    INT8 dynamic quantization and INT4 MatMulNBitsQuantizer quantize and share weights cleanly."""
+    m = copy.deepcopy(model)
+    graph_outputs = {o.name for o in m.graph.output}
+
+    # 1. Eliminate Identity nodes (resolving transitive chains) so shared weights point directly to initializers!
+    id_map: Dict[str, str] = {}
+    kept_nodes = []
+    for n in m.graph.node:
+        if n.op_type == "Identity" and len(n.input) == 1 and len(n.output) == 1 and n.output[0] not in graph_outputs:
+            src = n.input[0]
+            while src in id_map:
+                src = id_map[src]
+            id_map[n.output[0]] = src
+        else:
+            kept_nodes.append(n)
+    if id_map:
+        for n in kept_nodes:
+            for i, inp in enumerate(n.input):
+                if inp in id_map:
+                    n.input[i] = id_map[inp]
+        del m.graph.node[:]
+        m.graph.node.extend(kept_nodes)
+
+    # 2. Merge byte-identical FLOAT / FLOAT16 initializers >= min_elems
+    seen: Dict[Tuple[int, Tuple[int, ...], str], str] = {}
+    remap: Dict[str, str] = {}
+    kept_inits = []
+    for init in m.graph.initializer:
+        if init.data_type in (TensorProto.FLOAT, TensorProto.FLOAT16):
+            arr = numpy_helper.to_array(init)
+            if arr.size >= min_elems:
+                key = (int(init.data_type), tuple(int(d) for d in init.dims), hashlib.sha256(arr.tobytes()).hexdigest())
+                if key in seen:
+                    remap[init.name] = seen[key]
+                    continue
+                seen[key] = init.name
+        kept_inits.append(init)
+
+    if remap:
+        for n in m.graph.node:
+            for i, inp in enumerate(n.input):
+                if inp in remap:
+                    n.input[i] = remap[inp]
+        del m.graph.initializer[:]
+        m.graph.initializer.extend(kept_inits)
+
+    return m, len(id_map), len(remap)
+
+
 def convert_gemm_to_matmul_add(model: onnx.ModelProto) -> Tuple[onnx.ModelProto, int]:
     """Convert standard Linear `Gemm(alpha=1, beta=1, transA=0, transB=1)` with constant weight B
-    into `MatMul(A, B^T) + Add(..., C)` so MatMulNBitsQuantizer can quantize 2D task-head projections."""
+    into `MatMul(A, B^T) + Add(..., C)` so MatMulNBitsQuantizer can quantize 2D task-head projections.
+    Caches `(b_name, trans_b) -> bt_name` so shared 2D Gemm weights stay shared."""
     m = copy.deepcopy(model)
     inits = {init.name: init for init in m.graph.initializer}
+    converted_cache: Dict[Tuple[str, int], str] = {}
     new_nodes = []
     converted = 0
 
@@ -176,13 +231,18 @@ def convert_gemm_to_matmul_add(model: onnx.ModelProto) -> Tuple[onnx.ModelProto,
             new_nodes.append(node)
             continue
 
-        b_arr = numpy_helper.to_array(inits[b_name])
-        if b_arr.ndim != 2:
-            new_nodes.append(node)
-            continue
-        b_t = np.ascontiguousarray(b_arr.T if trans_b == 1 else b_arr)
-        bt_name = f"{b_name}_as_matmul_T_{converted}"
-        m.graph.initializer.append(numpy_helper.from_array(b_t, name=bt_name))
+        cache_key = (b_name, trans_b)
+        if cache_key in converted_cache:
+            bt_name = converted_cache[cache_key]
+        else:
+            b_arr = numpy_helper.to_array(inits[b_name])
+            if b_arr.ndim != 2:
+                new_nodes.append(node)
+                continue
+            b_t = np.ascontiguousarray(b_arr.T if trans_b == 1 else b_arr)
+            bt_name = f"{b_name}_as_matmul_T_{converted}"
+            m.graph.initializer.append(numpy_helper.from_array(b_t, name=bt_name))
+            converted_cache[cache_key] = bt_name
 
         mm_out = f"{node.output[0]}_mm_{converted}" if len(node.input) >= 3 and node.input[2] else node.output[0]
         mm_node = helper.make_node(
@@ -307,6 +367,15 @@ def _inspect_onnx_stats(path: Path) -> Dict[str, Any]:
         dt_bytes[dt] += b
     raw_b = path.stat().st_size
     gz_b = _gzip_size_bytes(path)
+    mm_nbits = [n for n in m.graph.node if n.op_type == "MatMulNBits"]
+    mm_int = [n for n in m.graph.node if n.op_type == "MatMulInteger"]
+    extra_share: Dict[str, Any] = {}
+    if mm_nbits:
+        extra_share["unique_q4_weights"] = len({n.input[1] for n in mm_nbits if len(n.input) > 1})
+        extra_share["total_matmul_nbits"] = len(mm_nbits)
+    if mm_int:
+        extra_share["unique_int8_weights"] = len({n.input[1] for n in mm_int if len(n.input) > 1})
+        extra_share["total_matmul_integer"] = len(mm_int)
     return {
         "bytes": raw_b,
         "mib": round(raw_b / (1024 * 1024), 3),
@@ -327,6 +396,7 @@ def _inspect_onnx_stats(path: Path) -> Dict[str, Any]:
             )
             if op_counts[k] > 0
         },
+        **extra_share,
         "dtype_mib": {k: round(v / (1024 * 1024), 3) for k, v in sorted(dt_bytes.items(), key=lambda x: -x[1])},
     }
 
@@ -643,10 +713,15 @@ def export_fp32_pair(
     if not fp32_raw.exists():
         print(f"[export] Exporting raw FP32 -> {fp32_raw}", flush=True)
         torch.onnx.export(_OnnxWrapper(pred.net).eval(), dummy, str(fp32_raw), **export_kwargs)
+        m_raw, n_id0, n_dup0 = deduplicate_constant_initializers(onnx.load(str(fp32_raw)))
+        onnx.save(m_raw, str(fp32_raw))
+        if n_id0 or n_dup0:
+            print(f"[export] Deduped fp32_raw: folded {n_id0} Identity, merged {n_dup0} constant inits", flush=True)
     if not fp32_mm.exists():
         m_mm, n_conv = convert_gemm_to_matmul_add(onnx.load(str(fp32_raw)))
+        m_mm, n_id1, n_dup1 = deduplicate_constant_initializers(m_mm)
         onnx.save(m_mm, str(fp32_mm))
-        print(f"[export] Converted {n_conv} Gemm -> MatMul+Add -> {fp32_mm}", flush=True)
+        print(f"[export] Converted {n_conv} Gemm -> MatMul+Add (dedup id={n_id1}, inits={n_dup1}) -> {fp32_mm}", flush=True)
 
     if not fp32_sq_raw.exists() or not fp32_sq_mm.exists():
         cal_batches_raw = _build_clean_cal_batches(pred, n_cal=64, batch_size=32)
@@ -655,9 +730,14 @@ def export_fp32_pair(
         n_sm, kb_sm = _calibrate_and_apply_smoothquant(sq_net, cal_batches)
         print(f"[export] Applied SmoothQuant to {n_sm} BERT layers (+{kb_sm} KB) -> {fp32_sq_raw}", flush=True)
         torch.onnx.export(_OnnxWrapper(sq_net).eval(), dummy, str(fp32_sq_raw), **export_kwargs)
-        m_sq_mm, n_conv2 = convert_gemm_to_matmul_add(onnx.load(str(fp32_sq_raw)))
+        m_sq_raw, n_id2, n_dup2 = deduplicate_constant_initializers(onnx.load(str(fp32_sq_raw)))
+        onnx.save(m_sq_raw, str(fp32_sq_raw))
+        if n_id2 or n_dup2:
+            print(f"[export] Deduped fp32_sq_raw: folded {n_id2} Identity, merged {n_dup2} constant inits", flush=True)
+        m_sq_mm, n_conv2 = convert_gemm_to_matmul_add(m_sq_raw)
+        m_sq_mm, n_id3, n_dup3 = deduplicate_constant_initializers(m_sq_mm)
         onnx.save(m_sq_mm, str(fp32_sq_mm))
-        print(f"[export] Converted {n_conv2} SmoothQuant Gemm -> MatMul+Add -> {fp32_sq_mm}", flush=True)
+        print(f"[export] Converted {n_conv2} SmoothQuant Gemm -> MatMul+Add (dedup id={n_id3}, inits={n_dup3}) -> {fp32_sq_mm}", flush=True)
         del sq_net
 
     del pred
@@ -679,6 +759,29 @@ def quantize_variant(
             out_path.write_bytes(fp32_raw.read_bytes())
         return
 
+    def _verify_quantized_graph(path: Path, tag: str) -> None:
+        m_q = onnx.load(str(path))
+        init_names = [i.name for i in m_q.graph.initializer]
+        assert len(init_names) == len(set(init_names)), (
+            f"[{tag}] Duplicate ONNX initializer names in {path.name}: {len(init_names)} vs {len(set(init_names))}"
+        )
+        mm_nbits = [n for n in m_q.graph.node if n.op_type == "MatMulNBits"]
+        if mm_nbits:
+            uniq_q4 = len({n.input[1] for n in mm_nbits if len(n.input) > 1})
+            print(
+                f"  [quant-check] {tag}: unique_Q4={uniq_q4} / total_MatMulNBits={len(mm_nbits)} "
+                f"(shared_calls={len(mm_nbits) - uniq_q4}, unique_inits={len(init_names)})",
+                flush=True,
+            )
+        mm_int = [n for n in m_q.graph.node if n.op_type == "MatMulInteger"]
+        if mm_int:
+            uniq_b = len({n.input[1] for n in mm_int if len(n.input) > 1})
+            print(
+                f"  [quant-check] {tag}: unique_INT8={uniq_b} / total_MatMulInteger={len(mm_int)} "
+                f"(shared_calls={len(mm_int) - uniq_b}, unique_inits={len(init_names)})",
+                flush=True,
+            )
+
     if variant == "int8_sq":
         quantize_dynamic(
             model_input=str(fp32_sq_raw),
@@ -687,6 +790,7 @@ def quantize_variant(
             per_channel=True,
             op_types_to_quantize=["MatMul", "Gemm", "Gather"],
         )
+        _verify_quantized_graph(out_path, variant)
         return
 
     src_mm = fp32_sq_mm if "_sq_" in variant else fp32_mm
@@ -841,6 +945,8 @@ def quantize_variant(
         tmp.unlink(missing_ok=True)
     else:
         raise ValueError(f"Unknown variant: {variant}")
+
+    _verify_quantized_graph(out_path, variant)
 
 
 DEFAULT_VARIANTS = [

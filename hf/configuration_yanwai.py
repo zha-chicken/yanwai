@@ -20,6 +20,12 @@ class YanwaiConfig(BertConfig):
         use_v13_dyn_gate: bool = True,
         use_v13_sym_xattn: bool = True,
         use_v13_hint: bool = False,
+        use_v14_nonneg_py: bool = True,
+        use_v14_sarc_bridge: bool = True,
+        use_v14_salience_pool: bool = True,
+        use_v15_loop_readout: bool = True,
+        use_v15_uploop: bool = False,
+        v15_uploop_steps: int = 2,
         py_d_model=None,
         labels=None,
         calibration=None,
@@ -40,6 +46,12 @@ class YanwaiConfig(BertConfig):
         self.use_v13_dyn_gate = bool(use_v13_dyn_gate)
         self.use_v13_sym_xattn = bool(use_v13_sym_xattn)
         self.use_v13_hint = bool(use_v13_hint)
+        self.use_v14_nonneg_py = bool(use_v14_nonneg_py)
+        self.use_v14_sarc_bridge = bool(use_v14_sarc_bridge)
+        self.use_v14_salience_pool = bool(use_v14_salience_pool)
+        self.use_v15_loop_readout = bool(use_v15_loop_readout)
+        self.use_v15_uploop = bool(use_v15_uploop)
+        self.v15_uploop_steps = int(v15_uploop_steps)
         self.py_d_model = None if py_d_model is None else int(py_d_model)
         self.labels = list(
             labels or ("neutral", "joy", "sadness", "anger", "fear", "disgust", "surprise")

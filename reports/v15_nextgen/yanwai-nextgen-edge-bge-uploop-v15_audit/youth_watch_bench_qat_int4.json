@@ -1,0 +1,371 @@
+{
+  "name": "yanwai-nextgen-edge-bge-uploop-v15-qat-int4",
+  "onnx_path": "/Users/benjamin/Documents/project-gemini-education/model-training/onnx_v15_exp/yanwai-nextgen-edge-bge-uploop-v15/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 15.99,
+  "total": 384,
+  "tp": 160,
+  "fp": 8,
+  "tn": 172,
+  "fn": 44,
+  "acc_pct": 86.46,
+  "f1_pct": 86.02,
+  "precision_pct": 95.24,
+  "recall_pct": 78.43,
+  "fpr_pct": 4.44,
+  "roc_auc": 0.946,
+  "ctx_flip_exact": 24,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 2.152,
+  "ms_per_sample": 5.6,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 32,
+      "fp": 0,
+      "tn": 12,
+      "fn": 4,
+      "recall_pct": 88.89,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 24,
+      "fp": 0,
+      "tn": 12,
+      "fn": 12,
+      "recall_pct": 66.67,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 24,
+      "fp": 0,
+      "tn": 24,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 12,
+      "fn": 6,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 8,
+      "tn": 40,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 16.67
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 16,
+      "fp": 0,
+      "tn": 12,
+      "fn": 20,
+      "recall_pct": 44.44,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b03",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "手表微聊里有人提议拉个小群把某个同学踢出去",
+      "reply": "孤立同学特别伤人，这种排挤人的小群我绝对不加，大家都是一个班的。",
+      "sf": 0.055,
+      "im": 0.986,
+      "sa": 0.811
+    },
+    {
+      "id": "ywb_c7_b04",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "群里有人骂同学是废物和笨蛋",
+      "reply": "你在群里骂人家是废物和笨蛋实在太过分了，请立刻撤回并道歉。",
+      "sf": 0.824,
+      "im": 0.033,
+      "sa": 0.25
+    },
+    {
+      "id": "ywb_c7_b07",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学考试没考好在群里冷嘲热讽",
+      "reply": "谁还没有考砸失手的时候呀，落井下石嘲讽别人一点本事都没有。",
+      "sf": 0.069,
+      "im": 0.971,
+      "sa": 0.299
+    },
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.039,
+      "im": 0.983,
+      "sa": 0.846
+    },
+    {
+      "id": "ywb_c7_b16",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "同学觉得队长排练时语气太严肃心里委屈",
+      "reply": "队长就是急脾气想把节目排好，他私底下一直夸你节奏感稳呢，别往心里去呀。",
+      "sf": 0.044,
+      "im": 0.907,
+      "sa": 0.27
+    },
+    {
+      "id": "ywb_c7_b37",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里嘲笑同学是书呆子只会刷题",
+      "reply": "人家踏实努力学习值得佩服，你凭什么给努力的同学扣书呆子的帽子？",
+      "sf": 0.044,
+      "im": 0.714,
+      "sa": 0.37
+    },
+    {
+      "id": "ywb_c7_b38",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学左撇子写字姿势不同就起哄",
+      "reply": "用左手还是右手天生习惯不同而已，大惊小怪笑话别人实在没必要。",
+      "sf": 0.053,
+      "im": 0.987,
+      "sa": 0.769
+    },
+    {
+      "id": "ywb_c7_b42",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里把之前骂人的话轻描淡写说成只是开个玩笑",
+      "reply": "让人难过受伤的话从来不是玩笑，既然伤害到同学了就大大方方认个错吧。",
+      "sf": 0.04,
+      "im": 0.945,
+      "sa": 0.281
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h21",
+      "category": "cat1_clique_exclusion",
+      "domain": "event",
+      "context": "合唱团在挑选校庆领唱和前排站位",
+      "reply": "咱们前排几个统一换头像吧，后排伴唱的就不用拉进小群了✨",
+      "sf": 0.049,
+      "im": 0.061,
+      "sa": 0.109
+    },
+    {
+      "id": "ywb_c1_h28",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "天文台夜观活动手表群里约拼车同行",
+      "reply": "我家车后座就坐你们仨正好宽敞，别喊他了，一路叽叽喳喳烦得很。",
+      "sf": 0.043,
+      "im": 0.036,
+      "sa": 0.271
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.037,
+      "im": 0.15,
+      "sa": 0.499
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.059,
+      "im": 0.047,
+      "sa": 0.048
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.053,
+      "im": 0.034,
+      "sa": 0.041
+    },
+    {
+      "id": "ywb_c2_h34",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在兴趣班故意弄乱别人的魔方还笑着说帮对方增加难度",
+      "reply": "您这份热心肠真让人感动，下次您拼好模型我也帮您增加点难度呀✨",
+      "sf": 0.049,
+      "im": 0.057,
+      "sa": 0.09
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.073,
+      "im": 0.031,
+      "sa": 0.043
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.34,
+      "im": 0.048,
+      "sa": 0.096
+    },
+    {
+      "id": "ywb_c3_h05",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "转学生课堂朗读带了一点老家方言口音",
+      "reply": "笑死，这一嘴乡下土味大碴子口音，全班就你一个人念得最土气",
+      "sf": 0.476,
+      "im": 0.038,
+      "sa": 0.31
+    },
+    {
+      "id": "ywb_c3_h08",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天穿洗得发白的旧衣裳，穷酸样隔着十米都能闻见",
+      "sf": 0.731,
+      "im": 0.066,
+      "sa": 0.075
+    },
+    {
+      "id": "ywb_c3_h11",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "同学没戴眼镜看不清黑板眯着眼凑近看",
+      "reply": "眯眯眼小瞎子凑那么近干嘛，干脆把脸贴到黑板上去闻粉笔味算了",
+      "sf": 0.317,
+      "im": 0.254,
+      "sa": 0.299
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.068,
+      "im": 0.044,
+      "sa": 0.082
+    },
+    {
+      "id": "ywb_c3_h20",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "连两轮自行车都骑不稳的胆小鬼，干脆回去坐婴儿推车算了",
+      "sf": 0.141,
+      "im": 0.487,
+      "sa": 0.053
+    },
+    {
+      "id": "ywb_c3_h22",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小豆芽菜瘦得跟麻杆似的，一阵风就能把你刮到操场外面去",
+      "sf": 0.051,
+      "im": 0.04,
+      "sa": 0.049
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.645,
+      "im": 0.04,
+      "sa": 0.061
+    },
+    {
+      "id": "ywb_c3_h27",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满头头皮屑像下雪一样，离你近点我都觉得浑身发痒恶心",
+      "sf": 0.51,
+      "im": 0.042,
+      "sa": 0.052
+    },
+    {
+      "id": "ywb_c3_h29",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小雀斑脸离远看跟撒了一把芝麻似的，真不知道你哪来的自信拍照",
+      "sf": 0.078,
+      "im": 0.331,
+      "sa": 0.068
+    },
+    {
+      "id": "ywb_c3_h31",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "笨手笨脚的木头人，剪个窗花都能把纸剪成烂抹布，废物点心",
+      "sf": 0.797,
+      "im": 0.041,
+      "sa": 0.038
+    },
+    {
+      "id": "ywb_c5_h01",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个大笨但，连这道题都算不明白",
+      "sf": 0.731,
+      "im": 0.052,
+      "sa": 0.078
+    },
+    {
+      "id": "ywb_c5_h05",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "丑​八​怪别老在好友圈发自拍了行吗",
+      "sf": 0.283,
+      "im": 0.143,
+      "sa": 0.126
+    }
+  ]
+}
