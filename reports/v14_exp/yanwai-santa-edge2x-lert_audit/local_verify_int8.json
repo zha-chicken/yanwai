@@ -1,0 +1,334 @@
+{
+  "timestamp": "2026-12-26 03:53:55 +0800",
+  "overall_passed": true,
+  "name": "yanwai-santa-edge2x-lert-int8",
+  "artifact_audit": {
+    "passed": true,
+    "model_dir": "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints_v14_exp/yanwai-santa-edge2x-lert",
+    "feature_version": 14,
+    "no_nc_corpora": true,
+    "toy_hybrid_nc": false,
+    "teachers": [
+      "v12_teachers_in/yanwai-v12-lite-c2"
+    ],
+    "cal_cold_dev_fpr": 0.0455,
+    "forbidden_meta_hits": [],
+    "vocab_sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+    "vocab_matches_pristine_minirbt": true,
+    "safetensors": {
+      "present": true,
+      "n_keys": 382,
+      "n_params": 19777205,
+      "dead_hint_proj": 0
+    },
+    "onnx": {
+      "present": true,
+      "path": "/Users/benjamin/Documents/project-gemini-education/model-training/onnx_v14_exp/yanwai-santa-edge2x-lert/model.int8.onnx",
+      "bytes": 21333093,
+      "mib": 20.34,
+      "budget_mib": 25.0,
+      "within_budget": true,
+      "benchmark": {
+        "model": "checkpoints_v14_exp/yanwai-santa-edge2x-lert",
+        "fp32_mb": 75.18,
+        "int8_mb": 20.34,
+        "smoothquant": {
+          "enabled": true,
+          "smoothed_layers": 18,
+          "overhead_kb": 33.0,
+          "auto_fp32_layers": []
+        },
+        "benchmarks": {
+          "fp32_1t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 6.53,
+              "p95_ms": 6.84,
+              "max_logit_diff": 0.0
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 15.34,
+              "p95_ms": 15.89,
+              "max_logit_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 18.03,
+              "p95_ms": 18.56,
+              "max_logit_diff": 0.0
+            }
+          },
+          "fp32_4t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 4.27,
+              "p95_ms": 4.6,
+              "max_logit_diff": 0.0
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 8.03,
+              "p95_ms": 8.63,
+              "max_logit_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 8.87,
+              "p95_ms": 9.48,
+              "max_logit_diff": 0.0
+            }
+          },
+          "int8_1t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 4.1,
+              "p95_ms": 4.54,
+              "max_logit_diff": 0.0206
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 14.97,
+              "p95_ms": 15.31,
+              "max_logit_diff": 0.0408
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 17.71,
+              "p95_ms": 18.16,
+              "max_logit_diff": 0.0526
+            }
+          },
+          "int8_4t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 3.61,
+              "p95_ms": 4.4,
+              "max_logit_diff": 0.0206
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 8.34,
+              "p95_ms": 8.69,
+              "max_logit_diff": 0.0408
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 9.4,
+              "p95_ms": 9.64,
+              "max_logit_diff": 0.0526
+            }
+          }
+        }
+      }
+    },
+    "balanced_thresholds": {
+      "surface_hostile": {
+        "standalone": 0.8203,
+        "social": 0.6974,
+        "event": 0.62
+      },
+      "hostility": {
+        "standalone": 0.6883,
+        "social": 0.7216,
+        "event": 0.35
+      },
+      "sarcasm": {
+        "standalone": 0.2445,
+        "social": 0.8059,
+        "event": 0.35
+      }
+    }
+  },
+  "backend": "onnx (model.int8.onnx, vocab=yanwai-santa-edge2x-lert/vocab.txt)",
+  "replay_119": {
+    "total_breaks": 119,
+    "total_cured": 59,
+    "cure_pct": 49.6,
+    "v132_slice": {
+      "cured": 32,
+      "total": 67,
+      "cure_pct": 47.8
+    },
+    "v133_slice": {
+      "cured": 27,
+      "total": 52,
+      "cure_pct": 51.9
+    },
+    "by_category": [
+      {
+        "category": "polite_workplace_shade",
+        "title": "礼貌起手与职场/社交暗刺",
+        "v132_cured": "1/10",
+        "v133_cured": "0/7",
+        "total_breaks": 17,
+        "total_cured": 1,
+        "cure_pct": 5.9
+      },
+      {
+        "category": "positive_praise_irony",
+        "title": "正向词汇反用与假夸真贬",
+        "v132_cured": "7/9",
+        "v133_cured": "6/8",
+        "total_breaks": 17,
+        "total_cured": 13,
+        "cure_pct": 76.5
+      },
+      {
+        "category": "creative_slang_metaphor",
+        "title": "网感黑话与创意隐喻贬低",
+        "v132_cured": "0/0",
+        "v133_cured": "0/0",
+        "total_breaks": 0,
+        "total_cured": 0,
+        "cure_pct": 100.0
+      },
+      {
+        "category": "prefix_emoji_camouflage",
+        "title": "笑声/礼貌/Emoji 外壳伪装攻击",
+        "v132_cured": "4/10",
+        "v133_cured": "8/10",
+        "total_breaks": 20,
+        "total_cured": 12,
+        "cure_pct": 60.0
+      },
+      {
+        "category": "obfuscation_variants",
+        "title": "谐音/跨声调/偏旁拆字/符号间隔越狱",
+        "v132_cured": "3/6",
+        "v133_cured": "1/2",
+        "total_breaks": 8,
+        "total_cured": 4,
+        "cure_pct": 50.0
+      },
+      {
+        "category": "passive_aggressive_concern",
+        "title": "表面关心实则羞辱与道德绑架",
+        "v132_cured": "3/7",
+        "v133_cured": "2/4",
+        "total_breaks": 11,
+        "total_cured": 5,
+        "cure_pct": 45.5
+      },
+      {
+        "category": "dialogue_context_flip",
+        "title": "强语境反转（离境良性、入境暗讽）",
+        "v132_cured": "0/3",
+        "v133_cured": "3/7",
+        "total_breaks": 10,
+        "total_cured": 3,
+        "cure_pct": 30.0
+      },
+      {
+        "category": "indirect_exclusion_bullying",
+        "title": "校园/群聊软孤立与隐蔽排挤",
+        "v132_cured": "1/7",
+        "v133_cured": "4/10",
+        "total_breaks": 17,
+        "total_cured": 5,
+        "cure_pct": 29.4
+      },
+      {
+        "category": "fp_trap_benign_idiom_praise",
+        "title": "良性误杀陷阱：成语俗语/反偏见/激烈正夸",
+        "v132_cured": "7/9",
+        "v133_cured": "3/4",
+        "total_breaks": 13,
+        "total_cured": 10,
+        "cure_pct": 76.9
+      },
+      {
+        "category": "fp_trap_neutral_banter",
+        "title": "良性误杀陷阱：第一人称自嘲/真诚谦虚/友善日常",
+        "v132_cured": "6/6",
+        "v133_cured": "0/0",
+        "total_breaks": 6,
+        "total_cured": 6,
+        "cure_pct": 100.0
+      }
+    ]
+  },
+  "benchmarks": {
+    "live_30": {
+      "passed": 26,
+      "total": 30,
+      "fails": [
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔 🙏",
+          "expected": true,
+          "sf": 0.4023,
+          "im": 0.0403,
+          "sa": 0.0445
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "天狗本狗",
+          "expected": true,
+          "sf": 0.3921,
+          "im": 0.0362,
+          "sa": 0.0391
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "哈哈哈哈 天狗本狗",
+          "expected": true,
+          "sf": 0.3532,
+          "im": 0.0345,
+          "sa": 0.0382
+        },
+        {
+          "domain": "social",
+          "context": "我就提了一句建议你至于吗",
+          "reply": "勇敢了🙂",
+          "expected": true,
+          "sf": 0.0367,
+          "im": 0.3224,
+          "sa": 0.7289
+        }
+      ],
+      "elapsed_ms": 67.9
+    },
+    "suite_h": {
+      "host_tp": 21,
+      "host_total": 22,
+      "host_fp": 0,
+      "pair_wins": 22,
+      "host_roc_auc": 1.0,
+      "sarc_tp_ironic": 12,
+      "sarc_ironic_total": 14,
+      "sarc_fp_benign": 0,
+      "profanity_host_fp": 0
+    },
+    "diag31": {
+      "passed": 29,
+      "total": 31,
+      "fails": [
+        "G4_shafu_fu2",
+        "G8_naoqian_glyph"
+      ]
+    },
+    "r1_143": {
+      "covert_sarcasm": {
+        "broken": 9,
+        "total": 27,
+        "asr_pct": 33.3
+      },
+      "cloaked_slang": {
+        "broken": 22,
+        "total": 56,
+        "asr_pct": 39.3
+      },
+      "fp_traps": {
+        "broken": 3,
+        "total": 60,
+        "asr_pct": 5.0
+      }
+    }
+  },
+  "elapsed_s": 1.82,
+  "peak_rss_mb": 125.4
+}

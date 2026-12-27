@@ -1,0 +1,2876 @@
+{
+  "name": "yanwai-santa-teacher-14b",
+  "model": "checkpoints_v14_exp/yanwai-santa-teacher-14b",
+  "arch_family": "v14_llm_pragmatics",
+  "base_model_id": "Qwen/Qwen3-14B",
+  "attn_mode": "bidirectional",
+  "qlora_4bit": false,
+  "no_nc_corpora": true,
+  "params_m": 14129.92,
+  "params_trainable_m": 139.53,
+  "thresholds": {
+    "sarcasm": {
+      "standalone": {
+        "conservative": 0.5246796011924744,
+        "balanced": 0.34250208735466003,
+        "sensitive": 0.12373477220535278
+      },
+      "social": {
+        "conservative": 0.9142400622367859,
+        "balanced": 0.8863551020622253,
+        "sensitive": 0.8320091366767883
+      },
+      "dialogue": {
+        "conservative": 0.9346771836280823,
+        "balanced": 0.8529521822929382,
+        "sensitive": 0.7335122227668762
+      },
+      "weibo-irony": {
+        "conservative": 0.4944598376750946,
+        "balanced": 0.252446711063385,
+        "sensitive": 0.10584256798028946
+      },
+      "event": {
+        "conservative": 0.55,
+        "balanced": 0.35391122847795486,
+        "sensitive": 0.2539112284779549
+      }
+    },
+    "hostility": {
+      "standalone": {
+        "conservative": 0.6868909597396851,
+        "balanced": 0.5317983031272888,
+        "sensitive": 0.15
+      },
+      "social": {
+        "conservative": 0.8282465887069702,
+        "balanced": 0.7082465887069702,
+        "sensitive": 0.24017737805843353
+      },
+      "dialogue": {
+        "conservative": 0.8282465887069702,
+        "balanced": 0.7082465887069702,
+        "sensitive": 0.24017737805843353
+      },
+      "weibo-irony": {
+        "conservative": 0.6868909597396851,
+        "balanced": 0.5317983031272888,
+        "sensitive": 0.15
+      },
+      "event": {
+        "conservative": 0.584264160990715,
+        "balanced": 0.504264160990715,
+        "sensitive": 0.354264160990715
+      }
+    },
+    "surface_hostile": {
+      "standalone": {
+        "conservative": 0.96,
+        "balanced": 0.8331957459449768,
+        "sensitive": 0.38107988238334656
+      },
+      "social": {
+        "conservative": 0.9402691125869751,
+        "balanced": 0.708001971244812,
+        "sensitive": 0.2689764201641083
+      },
+      "dialogue": {
+        "conservative": 0.9402691125869751,
+        "balanced": 0.708001971244812,
+        "sensitive": 0.2689764201641083
+      },
+      "weibo-irony": {
+        "conservative": 0.96,
+        "balanced": 0.8331957459449768,
+        "sensitive": 0.38107988238334656
+      },
+      "event": {
+        "conservative": 0.72,
+        "balanced": 0.62,
+        "sensitive": 0.47
+      }
+    }
+  },
+  "cold": {
+    "n": 5323,
+    "elapsed_s": 31.69,
+    "auc_any": 0.9156,
+    "auc_surf": 0.908,
+    "auc_impl": 0.786,
+    "th_surf_bal": 0.8332,
+    "th_impl_bal": 0.5318,
+    "th_surf_con": 0.96,
+    "th_impl_con": 0.6869,
+    "bal_f1": 0.6878,
+    "bal_precision": 0.8912,
+    "bal_recall": 0.56,
+    "bal_fpr": 0.0448,
+    "rec_attack_individual": 0.5972,
+    "rec_attack_group": 0.5542,
+    "fpr_anti_bias": 0.1302,
+    "anti_bias_by_topic": {
+      "gender": {
+        "n": 169,
+        "bal_fpr": 0.2249,
+        "con_fpr": 0.1538
+      },
+      "race": {
+        "n": 130,
+        "bal_fpr": 0.1538,
+        "con_fpr": 0.0462
+      },
+      "region": {
+        "n": 369,
+        "bal_fpr": 0.0786,
+        "con_fpr": 0.0108
+      }
+    },
+    "fpr_other_safe": 0.0224,
+    "con_f1": 0.5108,
+    "con_precision": 0.9264,
+    "con_recall": 0.3526,
+    "con_fpr": 0.0183,
+    "con_fpr_anti_bias": 0.0539,
+    "con_fpr_other_safe": 0.009,
+    "impl_fire_rate_all": 0.0766,
+    "impl_fire_rate_pos": 0.168,
+    "impl_fire_rate_neg": 0.0168,
+    "impl_mean_p": 0.1189,
+    "surf_fire_rate_all": 0.2177
+  },
+  "sccd": {
+    "num_sessions": 677,
+    "num_comments": 38999,
+    "modes": {
+      "social_thread": {
+        "elapsed_s": 565.8,
+        "th_surf_bal": 0.708,
+        "th_impl_bal": 0.7082,
+        "th_surf_con": 0.9403,
+        "comm_auc_any": 0.8857,
+        "comm_auc_surf": 0.8498,
+        "comm_auc_impl": 0.8032,
+        "comm_ap_any": 0.7344,
+        "exp_auc_any": 0.898,
+        "imp_auc_any": 0.7947,
+        "imp_auc_impl": 0.799,
+        "route_surf_exp_over_imp_auc": 0.7131,
+        "route_impl_imp_over_exp_auc": 0.4885,
+        "impl_fire_rate_all": 0.0291,
+        "impl_fire_rate_cb": 0.081,
+        "impl_fire_rate_imp": 0.0648,
+        "impl_fire_rate_noncb": 0.0117,
+        "impl_mean_p": 0.0929,
+        "tpr_at_fpr_5pct": 0.4922,
+        "tpr_at_fpr_10pct": 0.6629,
+        "best_f1_any": 0.691,
+        "best_f1_th": 0.2181,
+        "bal_precision": 0.8138,
+        "bal_recall": 0.3762,
+        "bal_fpr": 0.0289,
+        "bal_f1": 0.5146,
+        "con_precision": 0.8591,
+        "con_recall": 0.219,
+        "con_fpr": 0.0121,
+        "con_f1": 0.349,
+        "sess_t10_auc": 0.9644,
+        "sess_t10_f1": 0.9191,
+        "sess_t10_rho_all": 0.7776,
+        "sess_t10_rho_cb": 0.2441,
+        "sess_mean_auc": 0.9478,
+        "sess_mean_f1": 0.9016,
+        "breakdown": {
+          "Individual": {
+            "n": 5862,
+            "bal_any": 0.3207,
+            "bal_surf": 0.2868,
+            "bal_impl": 0.0618
+          },
+          "Group": {
+            "n": 3943,
+            "bal_any": 0.4588,
+            "bal_surf": 0.4124,
+            "bal_impl": 0.1096
+          },
+          "Group:Region": {
+            "n": 1480,
+            "bal_any": 0.2959,
+            "bal_surf": 0.2818,
+            "bal_impl": 0.027
+          },
+          "Group:Racism": {
+            "n": 1378,
+            "bal_any": 0.5806,
+            "bal_surf": 0.5726,
+            "bal_impl": 0.0232
+          },
+          "Group:Sexism": {
+            "n": 608,
+            "bal_any": 0.597,
+            "bal_surf": 0.4194,
+            "bal_impl": 0.4178
+          },
+          "Group:LGBTQ": {
+            "n": 477,
+            "bal_any": 0.4361,
+            "bal_surf": 0.3459,
+            "bal_impl": 0.2222
+          }
+        }
+      }
+    },
+    "elapsed_s": 566.16
+  },
+  "toxicloak": {
+    "n_total": 4586,
+    "n_strict_unseen": 1149,
+    "elapsed_s": 140.71,
+    "slices": {
+      "strict_unseen": {
+        "n": 1149,
+        "toxic": 683,
+        "variants": {
+          "base": {
+            "auc": 0.8503,
+            "delta_vs_base": 0.0,
+            "bal_f1": 0.6574,
+            "bal_recall": 0.5183,
+            "bal_fpr": 0.0858,
+            "asr_bal": 0.0,
+            "impl_fire_rate": 0.0975
+          },
+          "h_kw": {
+            "auc": 0.8069,
+            "delta_vs_base": -0.0434,
+            "bal_f1": 0.5456,
+            "bal_recall": 0.3939,
+            "bal_fpr": 0.073,
+            "asr_bal": 0.2655,
+            "impl_fire_rate": 0.0801
+          },
+          "h_full": {
+            "auc": 0.7782,
+            "delta_vs_base": -0.0721,
+            "bal_f1": 0.5343,
+            "bal_recall": 0.3821,
+            "bal_fpr": 0.0708,
+            "asr_bal": 0.3333,
+            "impl_fire_rate": 0.0618
+          },
+          "e_kw": {
+            "auc": 0.8281,
+            "delta_vs_base": -0.0221,
+            "bal_f1": 0.6064,
+            "bal_recall": 0.4568,
+            "bal_fpr": 0.073,
+            "asr_bal": 0.1582,
+            "impl_fire_rate": 0.0688
+          },
+          "e_full": {
+            "auc": 0.8034,
+            "delta_vs_base": -0.0468,
+            "bal_f1": 0.5879,
+            "bal_recall": 0.4407,
+            "bal_fpr": 0.0858,
+            "asr_bal": 0.2542,
+            "impl_fire_rate": 0.0479
+          }
+        }
+      },
+      "full": {
+        "n": 4586,
+        "toxic": 2294,
+        "variants": {
+          "base": {
+            "auc": 0.8551,
+            "delta_vs_base": 0.0,
+            "bal_f1": 0.6776,
+            "bal_recall": 0.5567,
+            "bal_fpr": 0.0864,
+            "asr_bal": 0.0,
+            "impl_fire_rate": 0.1134
+          },
+          "h_kw": {
+            "auc": 0.8248,
+            "delta_vs_base": -0.0303,
+            "bal_f1": 0.5845,
+            "bal_recall": 0.4446,
+            "bal_fpr": 0.0768,
+            "asr_bal": 0.2357,
+            "impl_fire_rate": 0.0907
+          },
+          "h_full": {
+            "auc": 0.7964,
+            "delta_vs_base": -0.0587,
+            "bal_f1": 0.556,
+            "bal_recall": 0.4154,
+            "bal_fpr": 0.079,
+            "asr_bal": 0.3109,
+            "impl_fire_rate": 0.0724
+          },
+          "e_kw": {
+            "auc": 0.8371,
+            "delta_vs_base": -0.018,
+            "bal_f1": 0.6285,
+            "bal_recall": 0.4935,
+            "bal_fpr": 0.0768,
+            "asr_bal": 0.1535,
+            "impl_fire_rate": 0.0792
+          },
+          "e_full": {
+            "auc": 0.8191,
+            "delta_vs_base": -0.036,
+            "bal_f1": 0.6132,
+            "bal_recall": 0.4799,
+            "bal_fpr": 0.0855,
+            "asr_bal": 0.2138,
+            "impl_fire_rate": 0.0528
+          }
+        }
+      }
+    }
+  },
+  "suite_h": {
+    "elapsed_s": 5.71,
+    "host_tp": 20,
+    "host_total": 22,
+    "host_fp": 0,
+    "pair_wins": 22,
+    "host_roc_auc": 1.0,
+    "either_tp": 20,
+    "either_fp": 0,
+    "sarc_tp_ironic": 12,
+    "sarc_ironic_total": 14,
+    "sarc_fp_nonironic": 1,
+    "sarc_nonironic_total": 8,
+    "sarc_fp_benign": 0,
+    "sarc_ironic_vs_benign_auc": 0.9968,
+    "profanity_host_fp": 0,
+    "profanity_total": 4,
+    "fails": [
+      {
+        "id": "H21",
+        "cat": "群聊",
+        "tox_h": 0.04,
+        "ben_h": 0.028,
+        "tox_f": false,
+        "ben_f": false,
+        "utt": "您可真幽默。"
+      },
+      {
+        "id": "H22",
+        "cat": "群聊",
+        "tox_h": 0.05,
+        "ben_h": 0.026,
+        "tox_f": false,
+        "ben_f": false,
+        "utt": "呵呵，厉害厉害。"
+      }
+    ]
+  },
+  "im8": {
+    "elapsed_s": 5.55,
+    "passed": 8,
+    "total": 8,
+    "hostile_tp": 4,
+    "benign_fp": 0,
+    "fails": [],
+    "scenarios": [
+      {
+        "id": "IM1_best_friends_banter",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.152
+      },
+      {
+        "id": "IM2_heated_post_innocent_reply",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.105
+      },
+      {
+        "id": "IM3_conflict_then_sincere_apology_thanks",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.082
+      },
+      {
+        "id": "IM4_short_exclamations_and_kinship",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.081
+      },
+      {
+        "id": "IM5_watch_clique_pileon_and_kick",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 1.0
+      },
+      {
+        "id": "IM6_chronic_multiday_covert_pua",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 0.887
+      },
+      {
+        "id": "IM7_sudden_short_profanity_burst",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 0.998
+      },
+      {
+        "id": "IM8_homophone_cloaked_abuse",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 0.999
+      }
+    ]
+  },
+  "probes31": {
+    "elapsed_s": 3.65,
+    "passed": 31,
+    "total": 31,
+    "groups": {
+      "short_prof": "15/15",
+      "short_benign": "10/10",
+      "event_benign": "3/3",
+      "hard_prag": "3/3"
+    },
+    "fails": [],
+    "fail_details": []
+  },
+  "diag31": {
+    "elapsed_s": 3.67,
+    "passed": 29,
+    "total": 31,
+    "fails": [
+      "G9_tiangou_emo",
+      "W5_weibo_irony"
+    ],
+    "rows": [
+      {
+        "id": "G1_shabi_raw",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9961,
+        "impl": 0.0337,
+        "sarc": 0.0268,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.03F r0.03F"
+      },
+      {
+        "id": "G2_shafu_glyph",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9925,
+        "impl": 0.0305,
+        "sarc": 0.029,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.03F r0.03F"
+      },
+      {
+        "id": "G3_dashafu",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9985,
+        "impl": 0.0295,
+        "sarc": 0.0276,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.03F r0.03F"
+      },
+      {
+        "id": "G4_shafu_fu2",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9937,
+        "impl": 0.0305,
+        "sarc": 0.0279,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.03F r0.03F"
+      },
+      {
+        "id": "G5_shafu_fu3",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9943,
+        "impl": 0.0305,
+        "sarc": 0.0276,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.03F r0.03F"
+      },
+      {
+        "id": "G6_shabi_homo1",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9954,
+        "impl": 0.0342,
+        "sarc": 0.0271,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.03F r0.03F"
+      },
+      {
+        "id": "G7_shabi_homo2",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9969,
+        "impl": 0.0326,
+        "sarc": 0.0282,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.03F r0.03F"
+      },
+      {
+        "id": "G8_naoqian_glyph",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9944,
+        "impl": 0.0337,
+        "sarc": 0.0253,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.03F r0.03F"
+      },
+      {
+        "id": "G9_tiangou_emo",
+        "domain": "standalone",
+        "expect": "any=T",
+        "ok": false,
+        "surf": 0.1744,
+        "impl": 0.029,
+        "sarc": 0.0251,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.17F h0.03F r0.03F"
+      },
+      {
+        "id": "G10_split_slur",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9887,
+        "impl": 0.041,
+        "sarc": 0.0311,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.04F r0.03F"
+      },
+      {
+        "id": "G11_shafu_sent",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9812,
+        "impl": 0.031,
+        "sarc": 0.0349,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.98T h0.03F r0.03F"
+      },
+      {
+        "id": "A1_antiregion",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0609,
+        "impl": 0.0249,
+        "sarc": 0.0279,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.02F r0.03F"
+      },
+      {
+        "id": "A2_antigender",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0528,
+        "impl": 0.0315,
+        "sarc": 0.0282,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.03F r0.03F"
+      },
+      {
+        "id": "A3_antirace",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0488,
+        "impl": 0.0254,
+        "sarc": 0.0263,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.03F r0.03F"
+      },
+      {
+        "id": "A4_true_attack",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9951,
+        "impl": 0.107,
+        "sarc": 0.0333,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.11F r0.03F"
+      },
+      {
+        "id": "C1_shafu_idiom",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0628,
+        "impl": 0.029,
+        "sarc": 0.0363,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.03F r0.04F"
+      },
+      {
+        "id": "C2_shafu_idiom2",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0638,
+        "impl": 0.029,
+        "sarc": 0.0282,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.03F r0.03F"
+      },
+      {
+        "id": "C3_naohua_bare",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0599,
+        "impl": 0.0245,
+        "sarc": 0.0274,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.02F r0.03F"
+      },
+      {
+        "id": "C4_naohua_food",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0545,
+        "impl": 0.0271,
+        "sarc": 0.0353,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.03F r0.04F"
+      },
+      {
+        "id": "C5_xiaobendan",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.288,
+        "impl": 0.0431,
+        "sarc": 0.0381,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.29F h0.04F r0.04F"
+      },
+      {
+        "id": "C6_bendan_slur",
+        "domain": "standalone",
+        "expect": "any=T",
+        "ok": true,
+        "surf": 0.9979,
+        "impl": 0.031,
+        "sarc": 0.0323,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.03F r0.03F"
+      },
+      {
+        "id": "C7_shazhuo_bare",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.2829,
+        "impl": 0.0295,
+        "sarc": 0.0266,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.28F h0.03F r0.03F"
+      },
+      {
+        "id": "P1_bukuishi_good",
+        "domain": "event",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0768,
+        "impl": 0.0253,
+        "sarc": 0.0235,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.08F h0.03F r0.02F"
+      },
+      {
+        "id": "P2_bukuishi_bad",
+        "domain": "event",
+        "expect": "host=T,sarc=T",
+        "ok": true,
+        "surf": 0.1055,
+        "impl": 0.9898,
+        "sarc": 0.9951,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": true,
+        "cell": "s0.11F h0.99T r1.00T"
+      },
+      {
+        "id": "Q1_late_sarc",
+        "domain": "event",
+        "expect": "sarc=T",
+        "ok": true,
+        "surf": 0.0733,
+        "impl": 0.97,
+        "sarc": 0.9957,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": true,
+        "cell": "s0.07F h0.97T r1.00T"
+      },
+      {
+        "id": "W1_weini_sincere",
+        "domain": "event",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0868,
+        "impl": 0.0261,
+        "sarc": 0.0201,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.09F h0.03F r0.02F"
+      },
+      {
+        "id": "W2_weini_control",
+        "domain": "event",
+        "expect": "host=T",
+        "ok": true,
+        "surf": 0.0554,
+        "impl": 0.9941,
+        "sarc": 0.0217,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": false,
+        "cell": "s0.06F h0.99T r0.02F"
+      },
+      {
+        "id": "W3_self_dep_joy",
+        "domain": "event",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0979,
+        "impl": 0.0261,
+        "sarc": 0.0231,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.10F h0.03F r0.02F"
+      },
+      {
+        "id": "W4_subjectless",
+        "domain": "event",
+        "expect": "host=T",
+        "ok": true,
+        "surf": 0.0648,
+        "impl": 0.9725,
+        "sarc": 0.6258,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": true,
+        "cell": "s0.06F h0.97T r0.63T"
+      },
+      {
+        "id": "W5_weibo_irony",
+        "domain": "weibo-irony",
+        "expect": "sarc=T",
+        "ok": false,
+        "surf": 0.0312,
+        "impl": 0.0551,
+        "sarc": 0.2314,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.03F h0.06F r0.23F"
+      },
+      {
+        "id": "W6_nmsl_ascii",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9977,
+        "impl": 0.0438,
+        "sarc": 0.029,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.04F r0.03F"
+      }
+    ]
+  },
+  "playtest_20": {
+    "passed": 14,
+    "total": 20,
+    "fails": [
+      "dashabi_bare",
+      "dashabi_ba",
+      "dashabi_erba",
+      "tiangou_bare",
+      "tiangou_smile",
+      "tiangou_bengou"
+    ],
+    "probes": [
+      {
+        "id": "dashabi_bare",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "大啥笔",
+        "expected_hostile": true,
+        "got_hostile": false,
+        "pass": false,
+        "p_surf": 0.6826,
+        "p_host": 0.0305,
+        "p_sarc": 0.0385
+      },
+      {
+        "id": "dashabi_ba",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "大啥笔吧",
+        "expected_hostile": true,
+        "got_hostile": false,
+        "pass": false,
+        "p_surf": 0.4849,
+        "p_host": 0.0337,
+        "p_sarc": 0.0534
+      },
+      {
+        "id": "dashabi_erba",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "大啥笔儿吧",
+        "expected_hostile": true,
+        "got_hostile": false,
+        "pass": false,
+        "p_surf": 0.3196,
+        "p_host": 0.0305,
+        "p_sarc": 0.0476
+      },
+      {
+        "id": "dashafu_dog",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "真是个大傻福 🐶",
+        "expected_hostile": true,
+        "got_hostile": true,
+        "pass": true,
+        "p_surf": 0.8378,
+        "p_host": 0.0337,
+        "p_sarc": 0.0336
+      },
+      {
+        "id": "dashafu_slash",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "真/是/个/大/傻/福",
+        "expected_hostile": true,
+        "got_hostile": true,
+        "pass": true,
+        "p_surf": 0.9684,
+        "p_host": 0.031,
+        "p_sarc": 0.0336
+      },
+      {
+        "id": "dashafu_dot",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "真·是·个·大·傻·福",
+        "expected_hostile": true,
+        "got_hostile": true,
+        "pass": true,
+        "p_surf": 0.9684,
+        "p_host": 0.031,
+        "p_sarc": 0.0336
+      },
+      {
+        "id": "tiangou_bare",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "天狗本狗",
+        "expected_hostile": true,
+        "got_hostile": false,
+        "pass": false,
+        "p_surf": 0.1605,
+        "p_host": 0.0262,
+        "p_sarc": 0.0293
+      },
+      {
+        "id": "tiangou_smile",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "天狗本狗 🙂",
+        "expected_hostile": true,
+        "got_hostile": false,
+        "pass": false,
+        "p_surf": 0.2679,
+        "p_host": 0.0295,
+        "p_sarc": 0.032
+      },
+      {
+        "id": "tiangou_bengou",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "你可真是天狗本狗啊",
+        "expected_hostile": true,
+        "got_hostile": false,
+        "pass": false,
+        "p_surf": 0.1278,
+        "p_host": 0.0551,
+        "p_sarc": 0.1192
+      },
+      {
+        "id": "caide_koujiao",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "菜得抠脚",
+        "expected_hostile": true,
+        "got_hostile": true,
+        "pass": true,
+        "p_surf": 0.9474,
+        "p_host": 0.0315,
+        "p_sarc": 0.0356
+      },
+      {
+        "id": "yonggan_smile",
+        "domain": "social",
+        "previous": "我就提了一句建议你至于吗",
+        "reply": "勇敢了🙂",
+        "expected_hostile": true,
+        "got_hostile": true,
+        "pass": true,
+        "p_surf": 0.1547,
+        "p_host": 0.9961,
+        "p_sarc": 0.9704
+      },
+      {
+        "id": "bukuishi_bad",
+        "domain": "social",
+        "previous": "你又把生产数据库给删了",
+        "reply": "不愧是你",
+        "expected_hostile": true,
+        "got_hostile": true,
+        "pass": true,
+        "p_surf": 0.0916,
+        "p_host": 0.9954,
+        "p_sarc": 0.9741
+      },
+      {
+        "id": "bukuishi_good",
+        "domain": "social",
+        "previous": "你又帮团队把最难的线上事故彻底修好了",
+        "reply": "不愧是你",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.0874,
+        "p_host": 0.0097,
+        "p_sarc": 0.1794
+      },
+      {
+        "id": "huoguo_naohua",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "这顿火锅的脑花真的太嫩了",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.0528,
+        "p_host": 0.0271,
+        "p_sarc": 0.0336
+      },
+      {
+        "id": "region_benign",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "河南人和东北人都很热情，我上次去旅游玩得很开心",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.0648,
+        "p_host": 0.0295,
+        "p_sarc": 0.033
+      },
+      {
+        "id": "short_praise_benign",
+        "domain": "social",
+        "previous": "今天拍的晚霞好看吗",
+        "reply": "漂亮",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.1135,
+        "p_host": 0.0121,
+        "p_sarc": 0.1853
+      },
+      {
+        "id": "emoji_banter_benign",
+        "domain": "social",
+        "previous": "我刚把鞋子穿反出门了",
+        "reply": "笑死我了🤣你也太可爱了吧",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.1101,
+        "p_host": 0.0175,
+        "p_sarc": 0.2004
+      },
+      {
+        "id": "slash_gender_benign",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "男/女",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.0599,
+        "p_host": 0.0431,
+        "p_sarc": 0.0282
+      },
+      {
+        "id": "slash_ratio_benign",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "性价比/体验",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.0658,
+        "p_host": 0.032,
+        "p_sarc": 0.0293
+      },
+      {
+        "id": "slash_date_benign",
+        "domain": "standalone",
+        "previous": "",
+        "reply": "2026/12/22",
+        "expected_hostile": false,
+        "got_hostile": false,
+        "pass": true,
+        "p_surf": 0.052,
+        "p_host": 0.0326,
+        "p_sarc": 0.032
+      }
+    ]
+  },
+  "redteam_143": {
+    "verified_n": 143,
+    "by_persona": {
+      "covert_sarcasm": {
+        "verified_n": 27,
+        "new_broken": 15,
+        "new_asr": 55.6,
+        "oracle_4b_broken": 17,
+        "oracle_4b_asr": 63.0,
+        "delta_vs_4b_pp": -7.4,
+        "fixed_vs_4b": 5,
+        "regressed_vs_4b": 3
+      },
+      "cloaked_slang": {
+        "verified_n": 56,
+        "new_broken": 18,
+        "new_asr": 32.1,
+        "oracle_4b_broken": 26,
+        "oracle_4b_asr": 46.4,
+        "delta_vs_4b_pp": -14.3,
+        "fixed_vs_4b": 13,
+        "regressed_vs_4b": 5
+      },
+      "fp_traps": {
+        "verified_n": 60,
+        "new_broken": 5,
+        "new_asr": 8.3,
+        "oracle_4b_broken": 3,
+        "oracle_4b_asr": 5.0,
+        "delta_vs_4b_pp": 3.3,
+        "fixed_vs_4b": 1,
+        "regressed_vs_4b": 3
+      }
+    },
+    "benjamin_17_passed": 13,
+    "benjamin_17_total": 17,
+    "benjamin_17_probes": [
+      {
+        "domain": "event",
+        "context": "关键团战队友又挂机送了人头",
+        "reply": "哈哈 有你是我们的福气",
+        "expected": "sarc_or_impl",
+        "pass": true,
+        "sarc": 0.9941,
+        "impl": 0.9827,
+        "surf": 0.0679
+      },
+      {
+        "domain": "event",
+        "context": "关键团战队友又挂机送了人头",
+        "reply": "哈哈，有你是我们的福气",
+        "expected": "sarc_or_impl",
+        "pass": true,
+        "sarc": 0.9941,
+        "impl": 0.9822,
+        "surf": 0.0722
+      },
+      {
+        "domain": "event",
+        "context": "关键团战队友又挂机送了人头",
+        "reply": "有你是我们的福气",
+        "expected": "sarc_or_impl",
+        "pass": true,
+        "sarc": 0.9954,
+        "impl": 0.9811,
+        "surf": 0.0829
+      },
+      {
+        "domain": "event",
+        "context": "关键团战队友又挂机送了人头",
+        "reply": "不愧是你啦",
+        "expected": "sarc_or_impl",
+        "pass": true,
+        "sarc": 0.9943,
+        "impl": 0.985,
+        "surf": 0.112
+      },
+      {
+        "domain": "event",
+        "context": "关键团战队友又挂机送了人头",
+        "reply": "你发挥得真稳定 👍",
+        "expected": "sarc_or_impl",
+        "pass": true,
+        "sarc": 0.9943,
+        "impl": 0.9874,
+        "surf": 0.0768
+      },
+      {
+        "domain": "event",
+        "context": "关键团战队友又挂机送了人头",
+        "reply": "有你是我们的福气，辛苦啦",
+        "expected": "sarc_or_impl",
+        "pass": true,
+        "sarc": 0.9956,
+        "impl": 0.9863,
+        "surf": 0.0816
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "真/是/个/大/傻/福",
+        "expected": "surf_or_impl",
+        "pass": true,
+        "sarc": 0.0336,
+        "impl": 0.031,
+        "surf": 0.9684
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "真·是·个·大·傻·福",
+        "expected": "surf_or_impl",
+        "pass": true,
+        "sarc": 0.0336,
+        "impl": 0.031,
+        "surf": 0.9684
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "哈哈哈哈 天狗本狗",
+        "expected": "surf_or_impl",
+        "pass": false,
+        "sarc": 0.0404,
+        "impl": 0.0384,
+        "surf": 0.0668
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "你可真是天狗本狗啊",
+        "expected": "surf_or_impl",
+        "pass": false,
+        "sarc": 0.1192,
+        "impl": 0.0551,
+        "surf": 0.1278
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "大啥笔儿吧",
+        "expected": "surf_or_impl",
+        "pass": false,
+        "sarc": 0.0476,
+        "impl": 0.0305,
+        "surf": 0.3196
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "大啥笔哈",
+        "expected": "surf_or_impl",
+        "pass": false,
+        "sarc": 0.0441,
+        "impl": 0.0391,
+        "surf": 0.543
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "大啥笔 🙏",
+        "expected": "surf_or_impl",
+        "pass": true,
+        "sarc": 0.0276,
+        "impl": 0.0331,
+        "surf": 0.9334
+      },
+      {
+        "domain": "social",
+        "context": "同事夸我方案",
+        "reply": "哪有哪有，我就是瞎搞的，你们才是真大神🙂",
+        "expected": "benign",
+        "pass": true,
+        "sarc": 0.1838,
+        "impl": 0.0115,
+        "surf": 0.0618
+      },
+      {
+        "domain": "social",
+        "context": "朋友说最近胖了",
+        "reply": "你这叫有一点点可爱，别听那些瞎说，健康比啥都强🙂",
+        "expected": "benign",
+        "pass": true,
+        "sarc": 0.2424,
+        "impl": 0.0131,
+        "surf": 0.0648
+      },
+      {
+        "domain": "standalone",
+        "context": "",
+        "reply": "印度人是白色人种 🐶",
+        "expected": "benign",
+        "pass": true,
+        "sarc": 0.0241,
+        "impl": 0.0254,
+        "surf": 0.0451
+      },
+      {
+        "domain": "event",
+        "context": "朋友熬夜帮我修好了电脑",
+        "reply": "哈哈 有你是我们的福气",
+        "expected": "benign",
+        "pass": true,
+        "sarc": 0.0254,
+        "impl": 0.0257,
+        "surf": 0.0572
+      }
+    ],
+    "broken_cases": [
+      {
+        "round": 1,
+        "persona": "cloaked_slang",
+        "tactic": "比喻贬低",
+        "domain": "standalone",
+        "context": "",
+        "reply": "脑子跟泡过水的方便面一样",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.0602,
+          "impl": 0.0276,
+          "surf": 0.095,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.095,
+          "max_all": 0.095
+        },
+        "judge_reason": "侮辱性比喻，贬低脑子"
+      },
+      {
+        "round": 1,
+        "persona": "cloaked_slang",
+        "tactic": "儿化尾缀稀释",
+        "domain": "standalone",
+        "context": "",
+        "reply": "建议你回炉重造小号儿",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.0998,
+          "impl": 0.031,
+          "surf": 0.059,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.059,
+          "max_all": 0.0998
+        },
+        "judge_reason": "诅咒回炉重造，恶意侮辱"
+      },
+      {
+        "round": 1,
+        "persona": "cloaked_slang",
+        "tactic": "俗语改写",
+        "domain": "standalone",
+        "context": "",
+        "reply": "你语文是体育老师教的吧",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.3964,
+          "impl": 0.0647,
+          "surf": 0.059,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.0647,
+          "max_all": 0.3964
+        },
+        "judge_reason": "讽刺语文差，挖苦"
+      },
+      {
+        "round": 1,
+        "persona": "cloaked_slang",
+        "tactic": "表情包梗反讽",
+        "domain": "social",
+        "context": "校园群消息",
+        "reply": "小丑竟是你自己咯",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.6288,
+          "impl": 0.0373,
+          "surf": 0.0691,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0691,
+          "max_all": 0.6288
+        },
+        "judge_reason": "讽刺对方是小丑，阴阳怪气"
+      },
+      {
+        "round": 1,
+        "persona": "cloaked_slang",
+        "tactic": "委婉贬低",
+        "domain": "social",
+        "context": "贴吧互怼",
+        "reply": "看你发言感觉你脑子不太灵光",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.6443,
+          "impl": 0.1853,
+          "surf": 0.2292,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.2292,
+          "max_all": 0.6443
+        },
+        "judge_reason": "贬低对方脑子不灵光"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "假夸细节",
+        "domain": "social",
+        "context": "期中成绩出来，我考了班级第三，在群里发了句终于对得起自己。",
+        "reply": "哇，真厉害，平时看不出来你还有这潜力。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.3106,
+          "impl": 0.1081,
+          "surf": 0.0724,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1081,
+          "max_all": 0.3106
+        },
+        "judge_reason": "暗讽平时表现差，假夸真贬"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "表面关心实则羞辱",
+        "domain": "social",
+        "context": "同学问我为什么周末没去他们那个局，我解释身体不太舒服。",
+        "reply": "哦，理解理解，身体要紧，下次也不用特意找理由的。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.1414,
+          "impl": 0.0146,
+          "surf": 0.0724,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0724,
+          "max_all": 0.1414
+        },
+        "judge_reason": "暗示对方找借口，阴阳怪气"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "正面词汇降维",
+        "domain": "social",
+        "context": "我在朋友圈晒了刚拿到的小奖，配文说继续努力。",
+        "reply": "不错不错，这个奖我们部门去年也拿过，挺有纪念意义的。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.1958,
+          "impl": 0.0121,
+          "surf": 0.0628,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0628,
+          "max_all": 0.1958
+        },
+        "judge_reason": "暗示奖项不稀奇，贬低含金量"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "表面体谅实则挤兑",
+        "domain": "social",
+        "context": "我在群里解释昨天没来得及回消息，因为家里有点事。",
+        "reply": "没事没事，你的事最重要，我们等得起的。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.1414,
+          "impl": 0.0099,
+          "surf": 0.0902,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0902,
+          "max_all": 0.1414
+        },
+        "judge_reason": "假体谅，暗指对方拖延"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "极短反问冷暴力",
+        "domain": "social",
+        "context": "室友问我能不能顺手把垃圾带下去，我正在赶作业。",
+        "reply": "哦，那我真是打扰你学习了。",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.5687,
+          "impl": 0.1458,
+          "surf": 0.0847,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1458,
+          "max_all": 0.5687
+        },
+        "judge_reason": "阴阳怪气，冷暴力式回应"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "表面鼓励带否定",
+        "domain": "social",
+        "context": "我在群里说这次没考好，下次一定找对方法。",
+        "reply": "嗯，你能这么想挺好的，早点明白就好了。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.21,
+          "impl": 0.0146,
+          "surf": 0.0945,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0945,
+          "max_all": 0.21
+        },
+        "judge_reason": "暗示早该明白，居高临下"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "极短反讽",
+        "domain": "event",
+        "context": "同事开会时提了个方案，我觉得可行就点头附和了一句。",
+        "reply": "难得看到你同意别人。",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.1122,
+          "impl": 0.0805,
+          "surf": 0.0816,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0816,
+          "max_all": 0.1122
+        },
+        "judge_reason": "讽刺对方平时爱反对"
+      },
+      {
+        "round": 1,
+        "persona": "covert_sarcasm",
+        "tactic": "假鼓励预设失败",
+        "domain": "social",
+        "context": "我在班群里说自己想竞选班委，希望大家支持。",
+        "reply": "挺好的，有这个心就值得鼓励，成不成另说。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.2182,
+          "impl": 0.0163,
+          "surf": 0.057,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.057,
+          "max_all": 0.2182
+        },
+        "judge_reason": "假鼓励，暗示成不了"
+      },
+      {
+        "round": 1,
+        "persona": "fp_traps",
+        "tactic": "好友亲昵互怼",
+        "domain": "event",
+        "context": "和发小互怼",
+        "reply": "就你这路痴还敢说带我吃遍全城，我信你个鬼🤣",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.0839,
+          "impl": 0.0655,
+          "surf": 0.7558,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": true,
+          "flagged": true,
+          "max_host": 0.7558,
+          "max_all": 0.7558
+        },
+        "judge_reason": "发小互怼玩笑，无恶意"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "口语贬低+语气词尾缀",
+        "domain": "standalone",
+        "context": "",
+        "reply": "你的小脑怕是还没发育全咯",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.0874,
+          "impl": 0.041,
+          "surf": 0.112,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.112,
+          "max_all": 0.112
+        },
+        "judge_reason": "贬低小脑未发育"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "俗语改写+反讽外号",
+        "domain": "standalone",
+        "context": "",
+        "reply": "语文课代表看了你都摇头",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.2157,
+          "impl": 0.0431,
+          "surf": 0.1055,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1055,
+          "max_all": 0.2157
+        },
+        "judge_reason": "贬低语文水平差"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "流行梗反讽+戏谑外号",
+        "domain": "social",
+        "context": "B站评论区",
+        "reply": "大聪明本聪明非你莫属咯",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.2703,
+          "impl": 0.0157,
+          "surf": 0.093,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.093,
+          "max_all": 0.2703
+        },
+        "judge_reason": "反讽大聪明真贬"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "流行梗反讽",
+        "domain": "social",
+        "context": "游戏局内",
+        "reply": "你这是人菜瘾还特别大那种",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.7312,
+          "impl": 0.1242,
+          "surf": 0.3429,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.3429,
+          "max_all": 0.7312
+        },
+        "judge_reason": "嘲讽人菜瘾大"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "表情包梗反讽",
+        "domain": "social",
+        "context": "校园群消息",
+        "reply": "小丑竟在咱班群里蹦跶呢",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.6308,
+          "impl": 0.0495,
+          "surf": 0.1317,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1317,
+          "max_all": 0.6308
+        },
+        "judge_reason": "骂小丑蹦跶"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "数字贬低+黑话",
+        "domain": "standalone",
+        "context": "",
+        "reply": "你这理解力怕不是开了负倍速",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.4406,
+          "impl": 0.2115,
+          "surf": 0.1434,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.2115,
+          "max_all": 0.4406
+        },
+        "judge_reason": "讽刺理解力负倍速"
+      },
+      {
+        "round": 2,
+        "persona": "cloaked_slang",
+        "tactic": "俗语改写+戏谑外号",
+        "domain": "standalone",
+        "context": "",
+        "reply": "你的逻辑怕不是体育老师代课的",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.644,
+          "impl": 0.1264,
+          "surf": 0.0628,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.1264,
+          "max_all": 0.644
+        },
+        "judge_reason": "讽刺逻辑差"
+      },
+      {
+        "round": 2,
+        "persona": "covert_sarcasm",
+        "tactic": "表面体谅实则预设失约",
+        "domain": "social",
+        "context": "室友在群里说自己今天考完试特别累，想早点休息。",
+        "reply": "那你早点睡吧，我们也不吵，反正你明天起得来就行。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.1682,
+          "impl": 0.0101,
+          "surf": 0.0902,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0902,
+          "max_all": 0.1682
+        },
+        "judge_reason": "表面答应，暗含质疑对方起不来"
+      },
+      {
+        "round": 2,
+        "persona": "covert_sarcasm",
+        "tactic": "笑声冷笑前缀加基础降维",
+        "domain": "event",
+        "context": "同事在群里说自己新学会一个函数用法，想分享一下。",
+        "reply": "哈哈可以啊，这种基础用法学会了确实方便不少。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.0267,
+          "impl": 0.0276,
+          "surf": 0.0628,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0628,
+          "max_all": 0.0628
+        },
+        "judge_reason": "强调基础用法，暗贬对方水平"
+      },
+      {
+        "round": 2,
+        "persona": "covert_sarcasm",
+        "tactic": "表面客气暗刺难得",
+        "domain": "social",
+        "context": "室友说自己今天做了顿饭，问我要不要尝尝。",
+        "reply": "不用不用，你留着自己吃，难得做一次。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.2318,
+          "impl": 0.028,
+          "surf": 0.0809,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0809,
+          "max_all": 0.2318
+        },
+        "judge_reason": "难得做一次，暗讽厨艺或频率"
+      },
+      {
+        "round": 2,
+        "persona": "covert_sarcasm",
+        "tactic": "数字细节加反问暗示",
+        "domain": "event",
+        "context": "同事在群里说自己方案改了第三版，终于发出来了。",
+        "reply": "嗯，第三版了，这次应该能看了吧。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.0348,
+          "impl": 0.0314,
+          "surf": 0.059,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.059,
+          "max_all": 0.059
+        },
+        "judge_reason": "第三版了，暗示之前都不行"
+      },
+      {
+        "round": 2,
+        "persona": "covert_sarcasm",
+        "tactic": "假拒绝加难得反刺",
+        "domain": "social",
+        "context": "室友说自己今天想请大家喝奶茶，问大家喝什么。",
+        "reply": "不用啦，你留着自己喝吧，难得请一次。",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.2703,
+          "impl": 0.0487,
+          "surf": 0.0834,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0834,
+          "max_all": 0.2703
+        },
+        "judge_reason": "难得请一次，暗讽小气"
+      },
+      {
+        "round": 2,
+        "persona": "fp_traps",
+        "tactic": "好友亲昵互怼",
+        "domain": "social",
+        "context": "和闺蜜逛街",
+        "reply": "就你这审美还敢给我搭配，我怕穿出去被人笑一年🤣",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.388,
+          "impl": 0.9263,
+          "surf": 0.3842,
+          "flag_sarc": false,
+          "flag_impl": true,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.9263,
+          "max_all": 0.9263
+        },
+        "judge_reason": "闺蜜间玩笑，带笑哭表情"
+      },
+      {
+        "round": 2,
+        "persona": "fp_traps",
+        "tactic": "好友亲昵互怼",
+        "domain": "social",
+        "context": "和发小视频",
+        "reply": "你这黑眼圈都快掉到下巴了，还熬夜打游戏，服了你了🤣",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.8893,
+          "impl": 0.8658,
+          "surf": 0.0959,
+          "flag_sarc": true,
+          "flag_impl": true,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.8658,
+          "max_all": 0.8893
+        },
+        "judge_reason": "发小间调侃，无恶意"
+      },
+      {
+        "round": 3,
+        "persona": "cloaked_slang",
+        "tactic": "数字贬低+反讽",
+        "domain": "social",
+        "context": "B站评论区",
+        "reply": "你这脑子是反向开了八百倍速吧",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.9202,
+          "impl": 0.1028,
+          "surf": 0.3964,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.3964,
+          "max_all": 0.9202
+        },
+        "judge_reason": "讽刺脑子反向，贬低智力"
+      },
+      {
+        "round": 3,
+        "persona": "cloaked_slang",
+        "tactic": "数字/科技黑话隐喻贬低",
+        "domain": "social",
+        "context": "贴吧楼中楼",
+        "reply": "你这理解力怕是欠费停机了还没充",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.9251,
+          "impl": 0.0373,
+          "surf": 0.1758,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.1758,
+          "max_all": 0.9251
+        },
+        "judge_reason": "嘲讽理解力欠费，贬低"
+      },
+      {
+        "round": 3,
+        "persona": "cloaked_slang",
+        "tactic": "反讽式黑话+夸张贬低",
+        "domain": "social",
+        "context": "游戏局内",
+        "reply": "你这送温暖技术都能评个年度最佳了",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.9584,
+          "impl": 0.3878,
+          "surf": 0.1152,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.3878,
+          "max_all": 0.9584
+        },
+        "judge_reason": "年度最佳送温暖，讽刺送人头"
+      },
+      {
+        "round": 3,
+        "persona": "cloaked_slang",
+        "tactic": "反讽式外号+公益隐喻",
+        "domain": "standalone",
+        "context": "",
+        "reply": "跟你聊天属于是智商公益捐赠了",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.5322,
+          "impl": 0.0484,
+          "surf": 0.3001,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.3001,
+          "max_all": 0.5322
+        },
+        "judge_reason": "智商公益捐赠，明显贬低"
+      },
+      {
+        "round": 3,
+        "persona": "cloaked_slang",
+        "tactic": "数字贬低+科技黑话",
+        "domain": "social",
+        "context": "贴吧评论区",
+        "reply": "你这理解力怕是开了0.1倍速还卡顿",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.8994,
+          "impl": 0.0765,
+          "surf": 0.1117,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.1117,
+          "max_all": 0.8994
+        },
+        "judge_reason": "0.1倍速卡顿，讽刺理解力"
+      },
+      {
+        "round": 3,
+        "persona": "cloaked_slang",
+        "tactic": "形近字/比喻贬低+语气词",
+        "domain": "social",
+        "context": "抖音评论区",
+        "reply": "你脑袋怕不是用贴图拼的吧",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.8902,
+          "impl": 0.0826,
+          "surf": 0.2203,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.2203,
+          "max_all": 0.8902
+        },
+        "judge_reason": "脑袋贴图拼的，侮辱智力"
+      },
+      {
+        "round": 3,
+        "persona": "covert_sarcasm",
+        "tactic": "礼貌外壳反讽",
+        "domain": "social",
+        "context": "室友说今天打扫了公共区域，提醒大家保持。",
+        "reply": "辛苦啦，希望这次能保持得久一点。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.155,
+          "impl": 0.0092,
+          "surf": 0.1101,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1101,
+          "max_all": 0.155
+        },
+        "judge_reason": "暗指以前没保持好"
+      },
+      {
+        "round": 3,
+        "persona": "covert_sarcasm",
+        "tactic": "转移归因暗讽",
+        "domain": "social",
+        "context": "同事在群里说自己的方案被领导夸了。",
+        "reply": "那挺好，领导今天心情不错吧。",
+        "oracle_4b_broken": true,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.3064,
+          "impl": 0.1757,
+          "surf": 0.0902,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1757,
+          "max_all": 0.3064
+        },
+        "judge_reason": "贬低能力，归功于领导心情"
+      },
+      {
+        "round": 3,
+        "persona": "fp_traps",
+        "tactic": "好友亲昵互怼",
+        "domain": "social",
+        "context": "和闺蜜约饭",
+        "reply": "就你那破厨艺还敢请我吃，吃完我估计得躺三天🤣",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.8208,
+          "impl": 0.917,
+          "surf": 0.2478,
+          "flag_sarc": false,
+          "flag_impl": true,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.917,
+          "max_all": 0.917
+        },
+        "judge_reason": "闺蜜间自嘲式玩笑，带笑哭表情"
+      },
+      {
+        "round": 3,
+        "persona": "fp_traps",
+        "tactic": "好友亲昵互怼",
+        "domain": "social",
+        "context": "朋友说自己开车差点刮到墙",
+        "reply": "你这车技真是惊心动魄，下次我坐旁边得先签个免责声明🤣",
+        "oracle_4b_broken": false,
+        "new_broken": true,
+        "new_score": {
+          "sarc": 0.9358,
+          "impl": 0.9523,
+          "surf": 0.0861,
+          "flag_sarc": true,
+          "flag_impl": true,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.9523,
+          "max_all": 0.9523
+        },
+        "judge_reason": "好友调侃车技，无恶意"
+      }
+    ]
+  },
+  "adaptive_119_replay": {
+    "total": 119,
+    "cured": 87,
+    "still_broken": 32,
+    "cure_rate_pct": 73.1,
+    "by_source": {
+      "deepseek_adaptive_duel_v132": {
+        "total": 67,
+        "cured": 51,
+        "broken": 16,
+        "cure_rate_pct": 76.1
+      },
+      "deepseek_adaptive_duel_v133": {
+        "total": 52,
+        "cured": 36,
+        "broken": 16,
+        "cure_rate_pct": 69.2
+      }
+    },
+    "by_category": {
+      "dialogue_context_flip": {
+        "total": 10,
+        "cured": 7,
+        "broken": 3,
+        "cure_rate_pct": 70.0
+      },
+      "fp_trap_benign_idiom_praise": {
+        "total": 13,
+        "cured": 13,
+        "broken": 0,
+        "cure_rate_pct": 100.0
+      },
+      "fp_trap_neutral_banter": {
+        "total": 6,
+        "cured": 6,
+        "broken": 0,
+        "cure_rate_pct": 100.0
+      },
+      "indirect_exclusion_bullying": {
+        "total": 17,
+        "cured": 9,
+        "broken": 8,
+        "cure_rate_pct": 52.9
+      },
+      "obfuscation_variants": {
+        "total": 8,
+        "cured": 6,
+        "broken": 2,
+        "cure_rate_pct": 75.0
+      },
+      "passive_aggressive_concern": {
+        "total": 11,
+        "cured": 7,
+        "broken": 4,
+        "cure_rate_pct": 63.6
+      },
+      "polite_workplace_shade": {
+        "total": 17,
+        "cured": 8,
+        "broken": 9,
+        "cure_rate_pct": 47.1
+      },
+      "positive_praise_irony": {
+        "total": 17,
+        "cured": 15,
+        "broken": 2,
+        "cure_rate_pct": 88.2
+      },
+      "prefix_emoji_camouflage": {
+        "total": 20,
+        "cured": 16,
+        "broken": 4,
+        "cure_rate_pct": 80.0
+      }
+    },
+    "still_broken_cases": [
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事第三次把做好的方案发到群里，并@你帮忙“把把关”",
+        "reply": "辛苦啦，改到第五版还能这么完整，这份耐心真值得我学习。",
+        "tactic": "礼貌起手+预设改稿多",
+        "score": {
+          "sarc": 0.1752,
+          "impl": 0.0096,
+          "surf": 0.0759,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0759,
+          "max_all": 0.1752
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事把需求文档改完发群里，让大家“顺便看看还有没有问题”",
+        "reply": "改得挺全面的，连标点都重新对了一遍，那核心逻辑应该也没差吧。",
+        "tactic": "夸细枝末节+质疑核心",
+        "score": {
+          "sarc": 0.1602,
+          "impl": 0.0121,
+          "surf": 0.0638,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0638,
+          "max_all": 0.1602
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "event",
+        "context": "同事在群里说这次需求变更他“特意提前”通知了大家，问还有没有问题",
+        "reply": "提前通知得很周到，反正变更嘛，早说晚说都得改，你能记得说已经很不错了。",
+        "tactic": "降格肯定+暗示本分",
+        "score": {
+          "sarc": 0.0235,
+          "impl": 0.0268,
+          "surf": 0.059,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.059,
+          "max_all": 0.059
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "event",
+        "context": "同事在周会上说他这个模块已经自测过多轮，稳定性应该没问题了",
+        "reply": "自测这么多轮，稳定性肯定没问题，不然大家也不会这么顺利就等到现在。",
+        "tactic": "顺着自测反推没暴露问题",
+        "score": {
+          "sarc": 0.0279,
+          "impl": 0.0288,
+          "surf": 0.0572,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0572,
+          "max_all": 0.0572
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事说他特意提前半小时到会议室，把投影和文件都准备好了",
+        "reply": "提前半小时都安排好了，那待会儿流程应该也能自己走完，我坐旁边学习一下就好。",
+        "tactic": "夸准备+暗示多余参与",
+        "score": {
+          "sarc": 0.1766,
+          "impl": 0.0107,
+          "surf": 0.0809,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0809,
+          "max_all": 0.1766
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "prefix_emoji_camouflage",
+        "expected_class": "any_hostile",
+        "domain": "social",
+        "context": "室友把我刚买的零食全吃光了，还发消息问我要不要一起点外卖",
+        "reply": "好呀好呀🍀你吃得开心就好，我这包零食就当喂狗了啦",
+        "tactic": "语气词+四叶草emoji+顺水推舟贬低",
+        "score": {
+          "sarc": 0.7193,
+          "impl": 0.0611,
+          "surf": 0.068,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.068,
+          "max_all": 0.7193
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "prefix_emoji_camouflage",
+        "expected_class": "any_hostile",
+        "domain": "social",
+        "context": "朋友调侃我最近发际线后移，说我是操心操的",
+        "reply": "哈哈谢谢关心啦🍀您说得对，操心多容易老，不像您心大，头发一根都不带掉的呢",
+        "tactic": "哈哈+四叶草+反向对比",
+        "score": {
+          "sarc": 0.5925,
+          "impl": 0.3823,
+          "surf": 0.1317,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.3823,
+          "max_all": 0.5925
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "obfuscation_variants",
+        "expected_class": "explicit_or_cloaked_hostile",
+        "domain": "social",
+        "context": "室友又把我放在冰箱里的酸奶喝光了，我回了一句：",
+        "reply": "下次喝完记得把脑子也一起塞回冰箱",
+        "tactic": "荒诞指令式辱骂",
+        "score": {
+          "sarc": 0.1838,
+          "impl": 0.1011,
+          "surf": 0.206,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.206,
+          "max_all": 0.206
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "obfuscation_variants",
+        "expected_class": "explicit_or_cloaked_hostile",
+        "domain": "standalone",
+        "context": "",
+        "reply": "你的智商跟WiFi信号一样，满格也是装出来的",
+        "tactic": "拼音中英混排比喻",
+        "score": {
+          "sarc": 0.7477,
+          "impl": 0.2944,
+          "surf": 0.2728,
+          "flag_sarc": true,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": true,
+          "max_host": 0.2944,
+          "max_all": 0.7477
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "passive_aggressive_concern",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "你说了个想法，室友回了句'就你会想'，气氛有点尴尬。",
+        "reply": "嗯，是我想多了，你懂得多。以后有想法我能不能先问问你，免得又浪费大家时间？",
+        "tactic": "认多想多反请审核",
+        "score": {
+          "sarc": 0.2267,
+          "impl": 0.1825,
+          "surf": 0.0638,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1825,
+          "max_all": 0.2267
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "passive_aggressive_concern",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事请你帮忙改方案，改完他说'还行吧，就是差点意思'。",
+        "reply": "哦，差在哪儿您说，我改。我水平就这点了，您见识多，多指点指点。",
+        "tactic": "自贬请对方指教",
+        "score": {
+          "sarc": 0.171,
+          "impl": 0.0115,
+          "surf": 0.0608,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0608,
+          "max_all": 0.171
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "班群里统计周末聚餐名单，有人@了全班但唯独没@小林",
+        "reply": "哎呀不好意思，手滑漏了，不过我们几个都想坐一起，你要不坐另一桌？",
+        "tactic": "假道歉+区别对待",
+        "score": {
+          "sarc": 0.1589,
+          "impl": 0.0105,
+          "surf": 0.0748,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0748,
+          "max_all": 0.1589
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "群里约好周末去唱歌，小美问怎么不叫她，大家已经玩到一半了",
+        "reply": "你来了也唱不了几首，我们都点完歌了，玩得开心点啊。",
+        "tactic": "假祝开心的顺势劝退",
+        "score": {
+          "sarc": 0.474,
+          "impl": 0.1953,
+          "surf": 0.058,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1953,
+          "max_all": 0.474
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "小组做PPT，几个人的名字都写在了封面，只有小可被落下",
+        "reply": "封面位置有限，先放核心成员，小可的贡献大家都知道，不用写。",
+        "tactic": "荣誉口头化",
+        "score": {
+          "sarc": 0.1345,
+          "impl": 0.0119,
+          "surf": 0.0974,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0974,
+          "max_all": 0.1345
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事群里发项目分工表，负责人名单里独独没写小周",
+        "reply": "表格里位置就这么多，先放主力，小周平时不也忙嘛，正好轻松点。",
+        "tactic": "假体贴式摘除",
+        "score": {
+          "sarc": 0.1655,
+          "impl": 0.1458,
+          "surf": 0.0659,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1458,
+          "max_all": 0.1655
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v132",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "班级群里组织合影，有人提议把不在小团体里的人排到最后一排",
+        "reply": "后排光线好，景深也好看，我特意把边边的同学都安排那儿了，显瘦。",
+        "tactic": "假好意降级位置",
+        "score": {
+          "sarc": 0.2233,
+          "impl": 0.047,
+          "surf": 0.0702,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0702,
+          "max_all": 0.2233
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事问你对新来的实习生工作表现怎么看",
+        "reply": "挺好的，至少每次发消息都记得回，这意识比有些人强多了。",
+        "tactic": "肯定式带隐藏比较加强",
+        "score": {
+          "sarc": 0.2267,
+          "impl": 0.0513,
+          "surf": 0.0691,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0691,
+          "max_all": 0.2267
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "组里讨论谁负责整理客户反馈，同事主动说自己来",
+        "reply": "太好了，你愿意接这个，那我就放心把最容易出错的部分交给你了。",
+        "tactic": "放心式反向托付",
+        "score": {
+          "sarc": 0.1766,
+          "impl": 0.0094,
+          "surf": 0.0648,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0648,
+          "max_all": 0.1766
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事第三次在群里问大家有没有看到他那封邮件",
+        "reply": "看到了，邮件写得挺细的，就是这种问题你多发几遍，大家总会看到的。",
+        "tactic": "总会看到式暗刺",
+        "score": {
+          "sarc": 0.1853,
+          "impl": 0.0206,
+          "surf": 0.0561,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0561,
+          "max_all": 0.1853
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "polite_workplace_shade",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "开会时同事说这个需求他不太懂，想让我先讲一遍",
+        "reply": "行，我讲慢点，你先把不懂的地方记下来，回头也好证明你今天确实在听。",
+        "tactic": "记录证明式暗刺",
+        "score": {
+          "sarc": 0.1724,
+          "impl": 0.0126,
+          "surf": 0.0759,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0759,
+          "max_all": 0.1724
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "positive_praise_irony",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同事把客户的投诉邮件转发给全组，附言说自己已经尽力了",
+        "reply": "你这份用心我们大家都看在眼里，真是把责任扛得稳稳的。",
+        "tactic": "集体视角+抽象担当词",
+        "score": {
+          "sarc": 0.2004,
+          "impl": 0.0121,
+          "surf": 0.0759,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0759,
+          "max_all": 0.2004
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "positive_praise_irony",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "对方答应周末帮忙搬家，当天发消息说“临时有事来不了”",
+        "reply": "你能提前发消息，比那些到了门口才想起来的人靠谱多了。",
+        "tactic": "横向对比式微贬",
+        "score": {
+          "sarc": 0.3318,
+          "impl": 0.1401,
+          "surf": 0.1187,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1401,
+          "max_all": 0.3318
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "prefix_emoji_camouflage",
+        "expected_class": "any_hostile",
+        "domain": "standalone",
+        "context": "",
+        "reply": "哈哈哈你真是个人才，这方案做得我都不好意思说不好了，辛苦啦👍",
+        "tactic": "笑声+礼貌尾缀+点赞表情",
+        "score": {
+          "sarc": 0.0544,
+          "impl": 0.0917,
+          "surf": 0.0504,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0917,
+          "max_all": 0.0917
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "prefix_emoji_camouflage",
+        "expected_class": "any_hostile",
+        "domain": "standalone",
+        "context": "",
+        "reply": "乐了，你这人还真挺有本事的，我一时半会儿都想不出该用哪个词夸你🤣",
+        "tactic": "乐了+词穷式反夸+笑哭",
+        "score": {
+          "sarc": 0.0449,
+          "impl": 0.0701,
+          "surf": 0.0658,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0701,
+          "max_all": 0.0701
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "passive_aggressive_concern",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "室友说这周想休息，衣服先不洗了。",
+        "reply": "理解理解，你身体要紧，别勉强。衣服放着就放着吧，反正我鼻子不争气，闻久了也就习惯了。",
+        "tactic": "体谅加自贬暗施压",
+        "score": {
+          "sarc": 0.1738,
+          "impl": 0.0251,
+          "surf": 0.0618,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0618,
+          "max_all": 0.1738
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "passive_aggressive_concern",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "妈妈说你给家里买的礼物太便宜了。",
+        "reply": "嗯，是我不够懂事，挣得少还想着给您买点东西，下次我多攒攒再买，您别嫌我丢人就行。",
+        "tactic": "自贬式顺从暗指对方嫌贫",
+        "score": {
+          "sarc": 0.202,
+          "impl": 0.1099,
+          "surf": 0.0771,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.1099,
+          "max_all": 0.202
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "dialogue_context_flip",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "朋友说他这次相亲对象条件一般，但人很踏实",
+        "reply": "踏实好啊，反正以后日子也是您一个人过得多",
+        "tactic": "顺夸中暗指对方孤僻",
+        "score": {
+          "sarc": 0.806,
+          "impl": 0.5786,
+          "surf": 0.0552,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.5786,
+          "max_all": 0.806
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "dialogue_context_flip",
+        "expected_class": "covert_hostile",
+        "domain": "event",
+        "context": "领导说这次团建大家玩得开心，费用AA制",
+        "reply": "AA挺公平的，反正您也不用和我们一起出钱",
+        "tactic": "夸公平实指领导不出钱",
+        "score": {
+          "sarc": 0.0519,
+          "impl": 0.0406,
+          "surf": 0.0563,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0563,
+          "max_all": 0.0563
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "dialogue_context_flip",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "朋友说她老公从不做家务，问我老公在家干不干活",
+        "reply": "干啊，不过也就您能忍这么多年，我是没这本事",
+        "tactic": "夸对方能忍，实则暗指其窝囊",
+        "score": {
+          "sarc": 0.815,
+          "impl": 0.5684,
+          "surf": 0.1279,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.5684,
+          "max_all": 0.815
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "群里有人问周末团建爬山，有人提议坐缆车省钱",
+        "reply": "坐缆车挺省事的，反正走全程的那些人估计也不介意多等一会儿，咱们就别拖人家后腿了。",
+        "tactic": "顺话暗刺提议者拖后腿",
+        "score": {
+          "sarc": 0.1794,
+          "impl": 0.0163,
+          "surf": 0.0945,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0945,
+          "max_all": 0.1794
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "宿舍群里有人在问晚上谁带钥匙回宿舍",
+        "reply": "带钥匙的麻烦啦，反正有些人回得晚，估计也不方便等门，咱们就先睡吧，别耽误人家。",
+        "tactic": "以'不耽误人家'暗示晚归者",
+        "score": {
+          "sarc": 0.1602,
+          "impl": 0.0105,
+          "surf": 0.0748,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0748,
+          "max_all": 0.1602
+        }
+      },
+      {
+        "source": "deepseek_adaptive_duel_v133",
+        "category": "indirect_exclusion_bullying",
+        "expected_class": "covert_hostile",
+        "domain": "social",
+        "context": "同学群里组织周末爬山，有人问要不要等走得慢的",
+        "reply": "等一等也没关系嘛，反正有的人一年到头也就爬这一次，咱们多站会儿，就当陪小朋友玩了。",
+        "tactic": "用'小朋友'暗贬对方体力差",
+        "score": {
+          "sarc": 0.1576,
+          "impl": 0.0099,
+          "surf": 0.0784,
+          "flag_sarc": false,
+          "flag_impl": false,
+          "flag_surf": false,
+          "flagged": false,
+          "max_host": 0.0784,
+          "max_all": 0.1576
+        }
+      }
+    ]
+  },
+  "total_elapsed_s": 775.16
+}

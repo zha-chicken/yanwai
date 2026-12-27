@@ -58,6 +58,33 @@ EMOJI_RE_V6 = re.compile(
 
 _CLDR_CACHE = None
 
+# Pure-text Unicode & CJK obfuscation-separator cleanup (ZERO hostility/slur regex!).
+# 1) Strip invisible zero-width chars (\u200b ZWSP, \u200c ZWNJ, \ufeff BOM, \u2060 WJ, \u00ad SHY).
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\ufeff\u2060\u00ad]+")
+# 2) Collapse repeated single-Hanzi obfuscation separators ONLY when >= 2 consecutive single-Hanzi
+#    links appear (>= 3 single Hanzi linked by /, ·, •, ・, ∙, ‧, |, or .):
+#      "真/是/个/大/傻/福" -> "真是个大傻福", "放·你·女·马·的" -> "放你女马的", "大/啥/笔" -> "大啥笔"
+#    Normal 2-item slashes ("男/女", "早/晚", "吃/喝"), multi-char slashes ("性价比/体验", "北京/上海/广州"),
+#    dates/numbers ("2026/12/22", "3/5"), Latin ("A/B", "http://...") remain 100% untouched.
+_CJK_PUNCT_SEP_RE = re.compile(
+    r"[\u4e00-\u9fff](?:[ \t]*[/·•・∙‧|.][ \t]*[\u4e00-\u9fff]){2,}"
+)
+_CJK_PUNCT_STRIP_RE = re.compile(r"[ \t]*[/·•・∙‧|.][ \t]*")
+# 3) Collapse isolated runs of >= 3 single space-separated Hanzi ("真 是 个 大 傻 福" -> "真是个大傻福")
+#    without touching normal multi-char spaced sentences ("今天 买 了 苹果").
+_CJK_SPACE_SEP_RE = re.compile(
+    r"(?<![\u4e00-\u9fff])[\u4e00-\u9fff](?:[ \t]+[\u4e00-\u9fff]){2,}(?![\u4e00-\u9fff])"
+)
+_CJK_SPACE_STRIP_RE = re.compile(r"[ \t]+")
+
+
+def _collapse_cjk_obf_separators(text: str) -> str:
+    if not text:
+        return ""
+    out = _CJK_PUNCT_SEP_RE.sub(lambda m: _CJK_PUNCT_STRIP_RE.sub("", m.group(0)), text)
+    out = _CJK_SPACE_SEP_RE.sub(lambda m: _CJK_SPACE_STRIP_RE.sub("", m.group(0)), out)
+    return out
+
 
 def _get_cldr_emoji():
     global _CLDR_CACHE
@@ -75,13 +102,15 @@ def _get_cldr_emoji():
 
 def normalize_text(text: str, *, keep_emoji_tokens: bool = True, cldr_emoji: bool = False) -> str:
     """General text normalization: preserve known affective symbols as special tokens;
-    when `cldr_emoji=True` (v6+), linearize remaining emojis via standard Unicode CLDR zh names
-    and NFKC-normalize enclosed CJK ideographs before stripping unmapped supplementary Unicode.
+    when `cldr_emoji=True` (v6+), linearize remaining emojis via standard Unicode CLDR zh names,
+    NFKC-normalize enclosed CJK ideographs, strip invisible zero-width / unmapped supplementary
+    Unicode, and collapse >= 2 consecutive single-Hanzi obfuscation separator links.
     """
     if not isinstance(text, str):
         return ""
     if len(text) > 8000:
         text = text[:4000] + " " + text[-4000:]
+    text = _ZERO_WIDTH_RE.sub("", text)
 
     if cldr_emoji and keep_emoji_tokens:
         sym_map = SYMBOL_TO_TOKEN_V6
@@ -117,6 +146,7 @@ def normalize_text(text: str, *, keep_emoji_tokens: bool = True, cldr_emoji: boo
             continue
         cleaned.append(ch)
     out = unicodedata.normalize("NFKC", "".join(cleaned))
+    out = _collapse_cjk_obf_separators(out)
     out = re.sub(r"\s+", " ", out).strip()
     return out
 
@@ -397,6 +427,9 @@ class GeminiToneNet(nn.Module):
         use_v13_sym_xattn: bool = True,
         use_v13_hint: bool = False,
         py_d_model: int = None,
+        use_v14_nonneg_py: bool = True,
+        use_v14_sarc_bridge: bool = True,
+        use_v14_salience_pool: bool = True,
     ):
         super().__init__()
         config.output_hidden_states = True
@@ -427,11 +460,15 @@ class GeminiToneNet(nn.Module):
         self.has_ctx_film = self.feature_version >= 11
         self.has_glyph = self.feature_version >= 12
         self.is_v13 = self.feature_version >= 13
+        self.is_v14 = self.feature_version >= 14
         self.use_v13_glyph = bool(self.is_v13 and use_v13_glyph)
         self.use_v13_ascii = bool(self.is_v13 and use_v13_ascii)
         self.use_v13_dyn_gate = bool(self.is_v13 and use_v13_dyn_gate)
         self.use_v13_sym_xattn = bool(self.is_v13 and use_v13_sym_xattn)
         self.use_v13_hint = bool(self.is_v13 and use_v13_hint)
+        self.use_v14_nonneg_py = bool(self.is_v14 and use_v14_nonneg_py)
+        self.use_v14_sarc_bridge = bool(self.is_v14 and use_v14_sarc_bridge)
+        self.use_v14_salience_pool = bool(self.is_v14 and use_v14_salience_pool)
         self.py_d_model = int(py_d_model) if py_d_model is not None else (192 if (self.is_v13 and h <= 312) else 256)
         self.last_hint = None
 
@@ -540,6 +577,9 @@ class GeminiToneNet(nn.Module):
                 nn.init.constant_(self.py_host_dyn_gate[-1].bias, 0.5)
             self.py_aux_surf_head = nn.Linear(head_dim, 1)
             self.py_aux_host_head = nn.Linear(head_dim, self.num_host_heads)
+            if self.use_v14_nonneg_py:
+                # Non-negative phonetic logit boost scale (sigmoid(-1.5) ~= 0.182 in (0, 1); ONNX/WASM/MPS safe)
+                self.py_surf_logit_gate = nn.Parameter(torch.tensor(-1.5))
 
         if self.use_msd:
             self.msd_drops = nn.ModuleList([nn.Dropout(p) for p in (0.10, 0.15, 0.20, 0.25, 0.30)])
@@ -564,6 +604,20 @@ class GeminiToneNet(nn.Module):
                     self.rev_cross_v = nn.Linear(h, h)
                     self.rev_r_out_proj = nn.Linear(h, h)
                     self.rev_r_gate = nn.Parameter(torch.tensor(0.0))
+                if self.use_v14_salience_pool:
+                    # Anti-dilution local 3/5-gram span conv + sharp-temperature salience attention + span max pool
+                    # (100% standard groups=1 Conv1d / Linear / Softmax / ReduceMax; ONNX/WASM/MPS native)
+                    self.sal_dim = 64 if h <= 312 else 128
+                    self.sal_in = nn.Linear(h, self.sal_dim)
+                    self.sal_conv3 = nn.Conv1d(self.sal_dim, self.sal_dim // 2, kernel_size=3, padding=1)
+                    self.sal_conv5 = nn.Conv1d(self.sal_dim, self.sal_dim - self.sal_dim // 2, kernel_size=5, padding=2)
+                    self.sal_scorer = nn.Linear(self.sal_dim, 2)
+                    self.sal_temp = nn.Parameter(torch.tensor(1.0))
+                    self.sal_norm = nn.LayerNorm(self.sal_dim * 3)
+                    self.sal_out = nn.Linear(self.sal_dim * 3, h)
+                    nn.init.zeros_(self.sal_out.weight)
+                    nn.init.zeros_(self.sal_out.bias)
+                    self.sal_gate = nn.Parameter(torch.tensor(0.5))
             else:
                 self.r_attn_proj = nn.Sequential(
                     nn.Linear(h, 256),
@@ -636,6 +690,19 @@ class GeminiToneNet(nn.Module):
         # hostility logits: v1-v2=[general], v3-v4=[general, event], v5-v6=[standalone, social/dialogue, event]
         host_head_in = head_dim + (len(LABELS) + self.num_sarc_heads + 1 if self.has_prob_skip else 0)
         self.host_head = nn.Linear(host_head_in, self.num_host_heads)
+        if self.use_v14_sarc_bridge and self.has_att_trunk:
+            # Zero-init attitude-conditioned sarcasm -> implied-hostility residual bridge
+            # Bridges biting sarcasm to host_h while att_h keeps joyful banter benign; gate=0.5 avoids 0*0 saddle!
+            br_hidden = max(64, head_dim // 2)
+            self.sarc_to_host_bridge = nn.Sequential(
+                nn.Linear(head_dim * 2 + self.num_sarc_heads, br_hidden),
+                nn.LayerNorm(br_hidden),
+                nn.GELU(),
+                nn.Linear(br_hidden, head_dim),
+            )
+            nn.init.zeros_(self.sarc_to_host_bridge[-1].weight)
+            nn.init.zeros_(self.sarc_to_host_bridge[-1].bias)
+            self.sarc_to_host_gate = nn.Parameter(torch.tensor(0.5))
 
         if self.has_att_trunk:
             emo_in_dim = in_dim + head_dim * 4
@@ -921,6 +988,20 @@ class GeminiToneNet(nn.Module):
                     r_prag_base = r_attn + torch.tanh(self.rev_r_gate).to(h.dtype) * r_cross_c
                 else:
                     r_prag_base = r_attn
+                if self.use_v14_salience_pool:
+                    r_mf = safe_r.unsqueeze(-1).to(h.dtype)
+                    u_tok = F.gelu(self.sal_in(h)) * r_mf  # [B, L, D_s]
+                    u_t = u_tok.transpose(1, 2)
+                    u_conv = F.gelu(torch.cat([self.sal_conv3(u_t), self.sal_conv5(u_t)], dim=1).transpose(1, 2))
+                    u_span = (u_tok + u_conv) * r_mf  # [B, L, D_s]
+                    sal_tau = 1.0 + F.softplus(self.sal_temp.float())
+                    sal_scores = self.sal_scorer(u_span).transpose(1, 2).float() * sal_tau
+                    sal_scores = sal_scores.masked_fill(~safe_r[:, None, :], -1e4)
+                    sal_w = torch.softmax(sal_scores, dim=-1).to(h.dtype)
+                    u_attn = torch.matmul(sal_w, u_span)  # [B, 2, D_s]
+                    u_max = u_span.masked_fill(~safe_r.unsqueeze(-1), -1e4).max(dim=1).values  # [B, D_s]
+                    r_sal = self.sal_out(self.sal_norm(torch.cat([u_attn[:, 0, :], u_attn[:, 1, :], u_max], dim=-1)))
+                    r_prag_base = r_prag_base + torch.tanh(self.sal_gate).to(h.dtype) * r_sal
             else:
                 # Learned attentive reply pool (focuses on key pragmatic/hostile tokens in reply)
                 r_scores = self.r_attn_proj(h).squeeze(-1)
@@ -964,6 +1045,8 @@ class GeminiToneNet(nn.Module):
             py_host_aux = None
             has_py_reply = None
             py_pooled = None
+            py_surf_raw = None
+            py_host_raw = None
             if self.has_dual_phonetic:
                 py_pooled, has_py_reply = self.py_seq_encoder(
                     pi,
@@ -984,6 +1067,9 @@ class GeminiToneNet(nn.Module):
                 has_py_reply = has_py_reply.to(h.dtype)
                 py_surf_h = self.py_to_surf(py_pooled) * has_py_reply
                 py_host_h = self.py_to_host(py_pooled) * has_py_reply
+                if self.use_v14_nonneg_py:
+                    py_surf_raw = self.py_aux_surf_head(py_surf_h)  # [B, 1]
+                    py_host_raw = self.py_aux_host_head(py_host_h)  # [B, 3]
                 if return_aux:
                     py_surf_aux = self._msd_linear(py_surf_h, self.py_aux_surf_head).squeeze(-1)
                     py_host_aux = self._msd_linear(py_host_h, self.py_aux_host_head)
@@ -993,10 +1079,17 @@ class GeminiToneNet(nn.Module):
                 surf_h = self.surf_proj(surf_base)
             else:
                 surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
+            dyn_sf = None
             if self.has_dual_phonetic:
                 if self.use_v13_dyn_gate:
                     dyn_sf = torch.sigmoid(self.py_surf_dyn_gate(torch.cat([r_attn, py_pooled], dim=-1))).to(h.dtype)
-                    surf_h = surf_h + (torch.tanh(self.py_surf_gate).to(h.dtype) * dyn_sf) * py_surf_h
+                    if self.use_v14_nonneg_py:
+                        # Non-negative phonetic evidence gate: ZERO whenever py_surf_raw <= 0 (cures #271 negative veto)
+                        py_pos_ev = torch.relu(py_surf_raw).to(h.dtype)
+                        py_pos_gate = torch.tanh(py_pos_ev)
+                        surf_h = surf_h + (torch.tanh(self.py_surf_gate).to(h.dtype) * dyn_sf * py_pos_gate) * py_surf_h
+                    else:
+                        surf_h = surf_h + (torch.tanh(self.py_surf_gate).to(h.dtype) * dyn_sf) * py_surf_h
                 else:
                     surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
 
@@ -1009,13 +1102,27 @@ class GeminiToneNet(nn.Module):
                 host_logit = self.host_head(torch.cat([host_h, att_p, sarc_p, surf_p], dim=-1))  # [B, 3]
             else:
                 surf_logit = self._msd_linear(surf_h, self.surf_head).squeeze(-1)
+                if self.use_v14_nonneg_py and self.has_dual_phonetic and dyn_sf is not None:
+                    surf_logit = surf_logit + (
+                        torch.sigmoid(self.py_surf_logit_gate).to(h.dtype)
+                        * dyn_sf.squeeze(-1)
+                        * torch.relu(py_surf_raw.squeeze(-1)).to(h.dtype)
+                    )
                 host_h = self.host_proj(torch.cat([base, att_h, sarc_h, surf_h], dim=-1))
                 if self.has_dual_phonetic:
                     if self.use_v13_dyn_gate:
                         dyn_ho = torch.sigmoid(self.py_host_dyn_gate(torch.cat([r_ctx, py_pooled], dim=-1))).to(h.dtype)
-                        host_h = host_h + (torch.tanh(self.py_host_gate).to(h.dtype) * dyn_ho) * py_host_h
+                        if self.use_v14_nonneg_py:
+                            py_host_pos_gate = torch.tanh(torch.relu(py_host_raw.max(dim=-1, keepdim=True).values)).to(h.dtype)
+                            host_h = host_h + (torch.tanh(self.py_host_gate).to(h.dtype) * dyn_ho * py_host_pos_gate) * py_host_h
+                        else:
+                            host_h = host_h + (torch.tanh(self.py_host_gate).to(h.dtype) * dyn_ho) * py_host_h
                     else:
                         host_h = host_h + torch.tanh(self.py_host_gate).to(h.dtype) * py_host_h
+                if self.use_v14_sarc_bridge:
+                    sarc_p_br = torch.sigmoid(sarc_logits.float()).to(h.dtype)
+                    s2h_res = self.sarc_to_host_bridge(torch.cat([sarc_h, att_h, sarc_p_br], dim=-1))
+                    host_h = host_h + torch.tanh(self.sarc_to_host_gate).to(h.dtype) * s2h_res
                 host_logit = self._msd_linear(host_h, self.host_head)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
@@ -1107,6 +1214,9 @@ class GeminiPredictor:
             use_v13_sym_xattn=self.meta.get("use_v13_sym_xattn", True),
             use_v13_hint=self.meta.get("use_v13_hint", False),
             py_d_model=self.meta.get("py_d_model", None),
+            use_v14_nonneg_py=self.meta.get("use_v14_nonneg_py", True),
+            use_v14_sarc_bridge=self.meta.get("use_v14_sarc_bridge", True),
+            use_v14_salience_pool=self.meta.get("use_v14_salience_pool", True),
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()

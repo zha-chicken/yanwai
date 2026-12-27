@@ -1,0 +1,246 @@
+{
+  "arch_family": "v14_llm_pragmatics",
+  "architecture": "V14LLMPragmaticsNet",
+  "feature_version": 14,
+  "no_nc_corpora": true,
+  "zero_deepseek_training": true,
+  "license": "Apache-2.0",
+  "base_model_id": "Qwen/Qwen3-Embedding-8B",
+  "base_local_path": "data/qwen3-emb-8b",
+  "attn_mode": "causal",
+  "qlora_4bit": false,
+  "lora_r": 32,
+  "lora_alpha": 32.0,
+  "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj"
+  ],
+  "pool_dim": 1024,
+  "head_dim": 512,
+  "top_k_layers": 6,
+  "sharp_temp": 0.5,
+  "use_v13_hint": false,
+  "reply_pure_surf": true,
+  "max_length": 288,
+  "cldr_emoji": true,
+  "params_total_m": 7664.61,
+  "params_trainable_m": 97.32,
+  "safetensors_mib": 371.29,
+  "best_val_composite": 0.8355,
+  "layer_mix_weights": [
+    0.12999999523162842,
+    0.13009999692440033,
+    0.13079999387264252,
+    0.12929999828338623,
+    0.12759999930858612,
+    0.3521000146865845
+  ],
+  "cal_cold_dev_fpr": 0.045,
+  "event_surf_floor": 0.62,
+  "extra_packs": [
+    "reports/v14_exp/v14_pragmatics_pack.jsonl",
+    "reports/v13_exp/synth_cf_antibias_clean.jsonl",
+    "reports/v13_exp/synth_cf_v2_verified.jsonl",
+    "reports/v13_exp/zero_nc_parity_pack.jsonl"
+  ],
+  "extra_pack_summary": {
+    "v14_pragmatics_pack.jsonl": {
+      "total": 29905,
+      "kept": 29905,
+      "dedup": 0
+    },
+    "synth_cf_antibias_clean.jsonl": {
+      "total": 1016,
+      "kept": 1016,
+      "dedup": 0
+    },
+    "synth_cf_v2_verified.jsonl": {
+      "total": 3716,
+      "kept": 3558,
+      "dedup": 158
+    },
+    "zero_nc_parity_pack.jsonl": {
+      "total": 13689,
+      "kept": 12915,
+      "dedup": 774
+    }
+  },
+  "calibration": {
+    "emotion_temperature": 1.0,
+    "sarcasm": {
+      "standalone": [
+        0.7025688324140326,
+        -1.4695299208694892
+      ],
+      "social": [
+        0.7814142004049149,
+        0.43484374498086414
+      ],
+      "dialogue": [
+        0.6677318744564794,
+        0.4225677109478037
+      ],
+      "weibo-irony": [
+        0.7025688324140326,
+        -1.4695299208694892
+      ],
+      "event": [
+        0.9065724871216511,
+        0.24470331389608568
+      ]
+    },
+    "hostility": {
+      "standalone": [
+        1.1487390439189664,
+        -0.16438129815158284
+      ],
+      "social": [
+        1.1475788610045945,
+        -0.21303928522343749
+      ],
+      "dialogue": [
+        1.1475788610045945,
+        -0.21303928522343749
+      ],
+      "weibo-irony": [
+        1.1487390439189664,
+        -0.16438129815158284
+      ],
+      "event": [
+        0.9587717469425373,
+        -0.05939965179505126
+      ]
+    },
+    "surface_hostile": {
+      "standalone": [
+        1.0850370670147749,
+        0.38308049558497415
+      ],
+      "social": [
+        1.1403821862820214,
+        0.6114007668892215
+      ],
+      "dialogue": [
+        1.1403821862820214,
+        0.6114007668892215
+      ],
+      "weibo-irony": [
+        1.0850370670147749,
+        0.38308049558497415
+      ],
+      "event": [
+        1.0850370670147749,
+        0.38308049558497415
+      ]
+    }
+  },
+  "thresholds": {
+    "sarcasm": {
+      "standalone": {
+        "conservative": 0.5819547176361084,
+        "balanced": 0.3147643208503723,
+        "sensitive": 0.12607918679714203
+      },
+      "social": {
+        "conservative": 0.9081041216850281,
+        "balanced": 0.8649774789810181,
+        "sensitive": 0.8030562996864319
+      },
+      "dialogue": {
+        "conservative": 0.9187709093093872,
+        "balanced": 0.8456194400787354,
+        "sensitive": 0.7410004138946533
+      },
+      "weibo-irony": {
+        "conservative": 0.5387125015258789,
+        "balanced": 0.24633687734603882,
+        "sensitive": 0.10664831101894379
+      },
+      "event": {
+        "conservative": 0.55,
+        "balanced": 0.35,
+        "sensitive": 0.24999999999999997
+      }
+    },
+    "hostility": {
+      "standalone": {
+        "conservative": 0.7504523992538452,
+        "balanced": 0.6107280850410461,
+        "sensitive": 0.15
+      },
+      "social": {
+        "conservative": 0.8138092112541199,
+        "balanced": 0.6938092112541199,
+        "sensitive": 0.20780546963214874
+      },
+      "dialogue": {
+        "conservative": 0.8138092112541199,
+        "balanced": 0.6938092112541199,
+        "sensitive": 0.20780546963214874
+      },
+      "weibo-irony": {
+        "conservative": 0.7504523992538452,
+        "balanced": 0.6107280850410461,
+        "sensitive": 0.15
+      },
+      "event": {
+        "conservative": 0.7999926805496216,
+        "balanced": 0.4941141065210104,
+        "sensitive": 0.3441141065210104
+      }
+    },
+    "surface_hostile": {
+      "standalone": {
+        "conservative": 0.96,
+        "balanced": 0.85799241065979,
+        "sensitive": 0.4174589216709137
+      },
+      "social": {
+        "conservative": 0.9260053038597107,
+        "balanced": 0.7215532064437866,
+        "sensitive": 0.26871126890182495
+      },
+      "dialogue": {
+        "conservative": 0.9260053038597107,
+        "balanced": 0.7215532064437866,
+        "sensitive": 0.26871126890182495
+      },
+      "weibo-irony": {
+        "conservative": 0.96,
+        "balanced": 0.85799241065979,
+        "sensitive": 0.4174589216709137
+      },
+      "event": {
+        "conservative": 0.72,
+        "balanced": 0.62,
+        "sensitive": 0.47
+      }
+    }
+  },
+  "default_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  },
+  "default_hostility_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  },
+  "default_surface_profiles": {
+    "standalone": "balanced",
+    "social": "balanced",
+    "dialogue": "balanced",
+    "weibo-irony": "balanced",
+    "event": "balanced"
+  }
+}

@@ -83,6 +83,11 @@ DEFAULT_PULL_SPECS_V13 = [
     ("onnx_v13_exp", "onnx_v13_exp"),
     ("reports/v13_exp", "reports/v13_exp"),
 ]
+DEFAULT_PULL_SPECS_V14 = [
+    ("checkpoints_v14_exp", "checkpoints_v14_exp"),
+    ("onnx_v14_exp", "onnx_v14_exp"),
+    ("reports/v14_exp", "reports/v14_exp"),
+]
 
 # Pretrained weight directories under data/ excluded by default (prefetch fast on VM via --hf-backbone)
 EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
@@ -95,6 +100,7 @@ EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
     "minirbt-h288",
     "lert-base",
     "lert-large",
+    "lert-small",
     "bge-base-zh",
     "bge-large-zh",
     "mengzi-bert-base",
@@ -102,8 +108,10 @@ EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
     "qwen3-1.7b",
     "qwen3-4b",
     "qwen3-8b",
+    "qwen3-14b",
     "qwen3-emb-0.6b",
     "qwen3-emb-4b",
+    "qwen3-emb-8b",
     "qwen3-rerank-4b",
     "qwen2.5-1.5b",
     "qwen2.5-7b-inst",
@@ -130,16 +138,19 @@ HF_BACKBONE_PRESETS: dict[str, tuple[str, str]] = {
     "minirbt-h288": ("data/minirbt-h288", "hfl/minirbt-h288"),
     "lert-base": ("data/lert-base", "hfl/chinese-lert-base"),
     "lert-large": ("data/lert-large", "hfl/chinese-lert-large"),
+    "lert-small": ("data/lert-small", "hfl/chinese-lert-small"),
     "bge-base-zh": ("data/bge-base-zh", "BAAI/bge-base-zh-v1.5"),
     "bge-large-zh": ("data/bge-large-zh", "BAAI/bge-large-zh-v1.5"),
     "mengzi-bert-base": ("data/mengzi-bert-base", "Langboat/mengzi-bert-base"),
-    # v13 Frontier Apache-2.0 / MIT Backbones (verified #151)
+    # v13/v14 Frontier Apache-2.0 / MIT Backbones (verified #151, #299)
     "qwen3-0.6b": ("data/qwen3-0.6b", "Qwen/Qwen3-0.6B"),
     "qwen3-1.7b": ("data/qwen3-1.7b", "Qwen/Qwen3-1.7B"),
     "qwen3-4b": ("data/qwen3-4b", "Qwen/Qwen3-4B"),
     "qwen3-8b": ("data/qwen3-8b", "Qwen/Qwen3-8B"),
+    "qwen3-14b": ("data/qwen3-14b", "Qwen/Qwen3-14B"),
     "qwen3-emb-0.6b": ("data/qwen3-emb-0.6b", "Qwen/Qwen3-Embedding-0.6B"),
     "qwen3-emb-4b": ("data/qwen3-emb-4b", "Qwen/Qwen3-Embedding-4B"),
+    "qwen3-emb-8b": ("data/qwen3-emb-8b", "Qwen/Qwen3-Embedding-8B"),
     "qwen3-rerank-4b": ("data/qwen3-rerank-4b", "Qwen/Qwen3-Reranker-4B"),
     "qwen2.5-1.5b": ("data/qwen2.5-1.5b", "Qwen/Qwen2.5-1.5B"),
     "qwen2.5-7b-inst": ("data/qwen2.5-7b-inst", "Qwen/Qwen2.5-7B-Instruct"),
@@ -181,6 +192,11 @@ V12_PROTECTED_PULL_PREFIXES = (
     "checkpoints_v12_exp",
     "onnx_v12_exp",
     "reports/v12_exp",
+)
+V13_PROTECTED_PULL_PREFIXES = (
+    "checkpoints_v13_exp",
+    "onnx_v13_exp",
+    "reports/v13_exp",
 )
 
 
@@ -244,12 +260,21 @@ def parse_path_pair(spec: str) -> tuple[str, str]:
     return cleaned, cleaned
 
 
-def validate_safe_local_pull_rel(rel_path: str, *, protect_v12: bool = False) -> Path:
+def validate_safe_local_pull_rel(
+    rel_path: str,
+    *,
+    protect_v12: bool = False,
+    protect_v13: bool = False,
+) -> Path:
     norm = Path(os.path.normpath(rel_path.strip("/")))
     if norm.is_absolute() or norm.parts[:1] == ("..",) or ".." in norm.parts or str(norm) in ("", "."):
         raise ValueError(f"Unsafe pull destination path: {rel_path!r}")
     norm_s = norm.as_posix()
-    forbidden = FORBIDDEN_PULL_PREFIXES + (V12_PROTECTED_PULL_PREFIXES if protect_v12 else ())
+    forbidden = (
+        FORBIDDEN_PULL_PREFIXES
+        + (V12_PROTECTED_PULL_PREFIXES if protect_v12 else ())
+        + (V13_PROTECTED_PULL_PREFIXES if protect_v13 else ())
+    )
     for bad in forbidden:
         if norm_s == bad or norm_s.startswith(bad + "/"):
             raise ValueError(f"Refusing to pull into protected path: {rel_path!r}")
@@ -1483,13 +1508,16 @@ try:
         workdir.mkdir(parents=True, exist_ok=True)
         print(f"[vm] Reusing fresh bundle already extracted at {{workdir}}", flush=True)
 
-    # Ensure standard v12 & v13 output directories exist
+    # Ensure standard v12, v13 & v14 output directories exist
     for rel_dir in (
         "checkpoints_v12_exp",
         "reports/v12_exp",
         "checkpoints_v13_exp",
         "onnx_v13_exp",
         "reports/v13_exp",
+        "checkpoints_v14_exp",
+        "onnx_v14_exp",
+        "reports/v14_exp",
     ):
         (workdir / rel_dir).mkdir(parents=True, exist_ok=True)
 
@@ -1992,6 +2020,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
         pre_snapshot: dict[str, tuple[int, int]] | None = None,
         exclude_fp32_onnx: bool = True,
         protect_v12: bool = False,
+        protect_v13: bool = False,
         download_workers: int = 1,
         pull_chunk_mb: int | None = None,
     ) -> list[str]:
@@ -2007,7 +2036,9 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
         validated_specs: list[tuple[str, str]] = []
         for remote_rel, local_rel in pull_specs:
             r_clean = remote_rel.strip("/")
-            l_clean = validate_safe_local_pull_rel(local_rel, protect_v12=protect_v12).as_posix()
+            l_clean = validate_safe_local_pull_rel(
+                local_rel, protect_v12=protect_v12, protect_v13=protect_v13
+            ).as_posix()
             validated_specs.append((r_clean, l_clean))
 
         pre_snap_jsonable = {k: [v[0], v[1]] for k, v in (pre_snapshot or {}).items()}
@@ -2547,6 +2578,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="Extra remote output path to pull as REMOTE_REL[:LOCAL_REL] (repeatable)")
     ap.add_argument("--v13", action="store_true",
                     help="v13 Frontier mode: default pulls checkpoints_v13_exp/, onnx_v13_exp/, reports/v13_exp/ and strictly forbids overwriting v12 artifacts")
+    ap.add_argument("--v14", action="store_true",
+                    help="v14 Frontier mode: default pulls checkpoints_v14_exp/, onnx_v14_exp/, reports/v14_exp/ and strictly forbids overwriting v12 and v13 artifacts")
     ap.add_argument("--no-default-pull", action="store_true",
                     help="Do not automatically pull default checkpoints/reports dirs")
     ap.add_argument("--no-pull-on-error", action="store_true",
@@ -2622,11 +2655,18 @@ def main(argv: list[str] | None = None) -> int:
         upload_paths = [parse_path_pair(s) for s in args.upload_path]
         pull_specs: list[tuple[str, str]] = []
         if not args.no_default_pull:
-            pull_specs.extend(DEFAULT_PULL_SPECS_V13 if args.v13 else DEFAULT_PULL_SPECS)
+            if args.v14:
+                pull_specs.extend(DEFAULT_PULL_SPECS_V14)
+            elif args.v13:
+                pull_specs.extend(DEFAULT_PULL_SPECS_V13)
+            else:
+                pull_specs.extend(DEFAULT_PULL_SPECS)
         for s in args.pull:
             pull_specs.append(parse_path_pair(s))
         for _, l_rel in pull_specs:
-            validate_safe_local_pull_rel(l_rel, protect_v12=args.v13)
+            validate_safe_local_pull_rel(
+                l_rel, protect_v12=(args.v13 or args.v14), protect_v13=args.v14
+            )
         env_vars: dict[str, str] = {}
         for item in args.env:
             if "=" not in item:
@@ -2802,7 +2842,8 @@ def main(argv: list[str] | None = None) -> int:
                 fix_vocab=(not args.no_vocab_fix),
                 pre_snapshot=pre_snapshot,
                 exclude_fp32_onnx=(not args.include_fp32_onnx),
-                protect_v12=args.v13,
+                protect_v12=(args.v13 or args.v14),
+                protect_v13=args.v14,
                 download_workers=args.download_workers,
                 pull_chunk_mb=args.pull_chunk_mb,
             )

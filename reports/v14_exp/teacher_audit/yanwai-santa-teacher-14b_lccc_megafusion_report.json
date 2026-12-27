@@ -1,0 +1,24 @@
+{
+  "n_rows": 69313,
+  "mode": "logit_zscore",
+  "teachers": [
+    {
+      "name": "yanwai-santa-teacher-14b",
+      "weight": 0.45
+    },
+    {
+      "name": "yanwai-santa-teacher-8b",
+      "weight": 0.3
+    },
+    {
+      "name": "v14_lccc_balanced_mix",
+      "weight": 0.25
+    }
+  ],
+  "mean_p_comb": 0.3068,
+  "mean_p_sarc": 0.4373,
+  "mean_agree_w": 0.6941,
+  "frac_high_disagree_ge_0.25": 0.0573,
+  "corr_teacher0_vs_last": 0.7323,
+  "rows_sha1": "eb70df9f249f1904f66b5f2b85f82d763f80e55b"
+}

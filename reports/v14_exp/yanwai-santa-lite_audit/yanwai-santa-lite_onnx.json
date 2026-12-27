@@ -1,0 +1,106 @@
+{
+  "model": "checkpoints_v14_exp/yanwai-santa-lite",
+  "fp32_mb": 471.5,
+  "int8_mb": 133.99,
+  "smoothquant": {
+    "enabled": true,
+    "smoothed_layers": 34,
+    "overhead_kb": 138.0,
+    "auto_fp32_layers": [
+      [
+        "bert.encoder.layer.8.output.dense",
+        0.1121
+      ],
+      [
+        "bert.encoder.layer.3.output.dense",
+        0.0776
+      ]
+    ],
+    "excluded_nodes": [
+      "/net/bert/encoder/layer.3/output/dense/MatMul",
+      "/net/bert/encoder/layer.8/output/dense/linear/MatMul"
+    ]
+  },
+  "benchmarks": {
+    "fp32_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 39.59,
+        "p95_ms": 40.47,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 92.67,
+        "p95_ms": 94.97,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 112.29,
+        "p95_ms": 115.0,
+        "max_logit_diff": 0.0
+      }
+    },
+    "fp32_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 13.76,
+        "p95_ms": 14.2,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 30.53,
+        "p95_ms": 30.98,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 35.48,
+        "p95_ms": 36.02,
+        "max_logit_diff": 0.0
+      }
+    },
+    "int8_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 19.15,
+        "p95_ms": 19.46,
+        "max_logit_diff": 0.1271
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 84.03,
+        "p95_ms": 85.13,
+        "max_logit_diff": 0.045
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 98.52,
+        "p95_ms": 102.42,
+        "max_logit_diff": 0.0174
+      }
+    },
+    "int8_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 9.08,
+        "p95_ms": 9.27,
+        "max_logit_diff": 0.1271
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 28.66,
+        "p95_ms": 29.27,
+        "max_logit_diff": 0.045
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 34.32,
+        "p95_ms": 37.51,
+        "max_logit_diff": 0.0174
+      }
+    }
+  }
+}

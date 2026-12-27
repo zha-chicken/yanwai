@@ -1,0 +1,41 @@
+{
+  "leakage_audit": {
+    "dropped_count": 10519,
+    "resumed_from_verified_stage1": true
+  },
+  "redteam_dropped": 6,
+  "selection_stats": {
+    "pool_clean_candidates": 589838,
+    "selected_counts": {
+      "bucket_b_demo_hardneg": 16250,
+      "bucket_m_metaphor_sarc": 6437,
+      "bucket_b_uncert": 8750,
+      "bucket_c_benign": 43301,
+      "bucket_a_hot": 25262
+    },
+    "selected_total": 100000,
+    "frac_p_sarc_ge_05": 0.0644,
+    "reply_len_p50": 10.0
+  },
+  "fusion_report": {
+    "n_rows": 100000,
+    "mode": "logit_zscore",
+    "teachers": [
+      {
+        "name": "yanwai-v12-lite-c2",
+        "weight": 0.45
+      },
+      {
+        "name": "v13_qwen3_emb_4b_causal",
+        "weight": 0.55
+      }
+    ],
+    "mean_p_comb": 0.2364,
+    "mean_p_sarc": 0.4163,
+    "mean_agree_w": 0.7214,
+    "frac_high_disagree_ge_0.25": 0.0926,
+    "corr_teacher0_vs_last": 0.6176,
+    "rows_sha1": "04ef7d46b37a5e1514a7dcbebf114c8d6bff10e5"
+  },
+  "rows_sha1": "04ef7d46b37a5e1514a7dcbebf114c8d6bff10e5"
+}

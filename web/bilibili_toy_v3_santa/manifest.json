@@ -1,0 +1,22 @@
+{
+  "compression": "gzip",
+  "modelName": "yanwai-santa-edge2x-lert-v2",
+  "modelFile": "model.int8_sq.onnx",
+  "runtimeLabel": "WebAssembly Pure-INT8",
+  "modelSHA256": "b725e1d07819104ae6ead2a3a5e80d56dfdc37e05d44d20a1cff35ce75653498",
+  "wasmSHA256": "207d02be4591c156b0a98f024f3d58005b5b04c92274d759fb390338c63559ea",
+  "modelByteLength": 18237933,
+  "modelGzipByteLength": 15964153,
+  "wasmByteLength": 11246032,
+  "modelParts": [
+    "./assets/model/m0.txt",
+    "./assets/model/m1.txt",
+    "./assets/model/m2.txt",
+    "./assets/model/m3.txt",
+    "./assets/model/m4.txt",
+    "./assets/model/m5.txt"
+  ],
+  "wasmParts": [
+    "./assets/ort/ort-wasm.p0.txt"
+  ]
+}

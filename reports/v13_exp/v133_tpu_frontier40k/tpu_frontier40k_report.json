@@ -1,0 +1,46 @@
+{
+  "selected_n": 40000,
+  "disjoint_from_lccc_v3_100k": true,
+  "quadruple_zero_leakage_gate": true,
+  "tag_counts": {
+    "gaming_esports_hot": 4000,
+    "gaming_esports_benign": 3920,
+    "self_dep_hard": 973,
+    "counter_speech_hard": 4200,
+    "counter_speech_diverse": 1250,
+    "polite_praise_sarc": 5000,
+    "polite_praise_warm": 5000,
+    "hard_hot": 7828,
+    "boundary_uncert": 7829
+  },
+  "bench_coarse_lite_rps": 1934.3,
+  "bench_emb_rps": 93.1,
+  "bench_bi_rps": 94.0,
+  "tpu_compile_cache_hit_pct": 99.9,
+  "fusion_report": {
+    "n_rows": 40000,
+    "mode": "logit_zscore",
+    "teachers": [
+      {
+        "name": "yanwai-v12-lite-c2",
+        "weight": 0.2
+      },
+      {
+        "name": "v13_qwen3_emb_4b_causal",
+        "weight": 0.4
+      },
+      {
+        "name": "v13_qwen3_4b_bi",
+        "weight": 0.4
+      }
+    ],
+    "mean_p_comb": 0.1846,
+    "mean_p_sarc": 0.397,
+    "mean_agree_w": 0.7177,
+    "frac_high_disagree_ge_0.25": 0.0807,
+    "corr_teacher0_vs_last": 0.5602,
+    "rows_sha1": "a81efa9461b1605be9cdf03e6f0bf2decde6df70"
+  },
+  "gz_mb": 3.72,
+  "npz_mb": 1.98
+}

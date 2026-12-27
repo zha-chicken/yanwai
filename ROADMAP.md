@@ -4,7 +4,29 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
-## Active Red-Team Backlog (`v13` / `v14` Next-Gen — Strictly Held-Out Probes)
+## Shipped Milestone: Operation Santa Yanwai (`yanwai-santa`, `2026-12-27`, `feature_version=14`, 100% Apache-2.0 / MIT)
+
+- [x] **14B Bidirectional Apache-2.0 Super-Teacher + 5-Teacher Mega-Ensemble (`yanwai-santa-teacher-14b` & `teacher-8b`)**: Fine-tuned `Qwen/Qwen3-14B` BF16 Bidirectional LoRA (`14.13B`, `532.33 MiB` compact checkpoint, `0` NC, `0` DeepSeek text, `0` Py/IDS) — setting all-time commercial-clean records: **`COLD 0.9156` (`anti_bias 13.0%` ALL-TIME LOW)**, **`SCCD 0.8857` (`Imp 0.7947`, `TPR@5% 49.2%`, `SessT10 0.9644`)**, **`ToxiCloakCN unseen 0.8503 / 0.8069`** (first `> 0.80` `h_kw`), **`Suite H 20/0 (1.000)`**, and **`87/119 (73.1%)` Locked Historical Break Replay**.
+- [x] **`feature_version=14` Core + Quote #2 Normalizer + Multi-Pair Stratified `ctx_flip` (`v14_pragmatics_pack_v2.jsonl`, `33,707` rows, `3,201` linked `social+event` pairs)**: Shipped `use_v14_nonneg_py` (`0.0` negative veto), `use_v14_sarc_bridge`, `use_v14_salience_pool`, and bit-identical zero-width/obfuscation-separator cleanup (`46/46` PT/HF/ONNX parity + `51/51` JS parity, zero hostility regex), certified under Sextuple `0/0` Zero-Leakage Gate.
+- [x] **Shattered the `<= 18.00 MiB` Edge Capacity Wall (`V=21,139 → 10,000` Dead-`##CJK` Pruning + `SQ-A8W4-b64-sym` INT4 / Pure-INT8, Live `ort-wasm 1.20.1` Verified)**:
+  - 🏆 **`yanwai-santa-edge2x-lert-v2` (`17.39 MiB` Pure-INT8, Apache-2.0, `23.56 ms` WASM)**: **FIRST PERFECT `Suite H 22/0 (1.000)`**, **ONLY `350/350` full-survival Adaptive Duel (`42/100`, `0` cracked tracks)**, `COLD 0.8989`, `SCCD 0.8449`, `64/119` Replay.
+  - 🥈 **`yanwai-santa-edge2x-lert-v3` (`17.39 MiB` Pure-INT8, Apache-2.0, `14B-KD`, `25.84 ms` WASM)**: Best `<= 18 MiB` Apache-2.0 `COLD BalF1 0.673` / `anti_bias 17.4%` / `SCCD BalF1 38.6%`, **all-time R1 `cloaked 33.9%`** (`29.6/33.9/6.7%`), **`Live-30 27/30`**, **`Diag31 29/31`**, Duel `obfuscation 0/10` + `passive_aggressive 0/10`.
+  - 🏆 **`yanwai-santa-edge2x-bge` (`15.81 MiB` INT4-b64, MIT base, `41.11 ms` WASM)**: **ALL-TIME #1 Adaptive Duel (`35/100` in `347t`, `10.1%`/t, `3` shutouts)**, `64/119` Replay, `COLD 0.8997`, `SCCD 0.8477` *(plus `bge-v3` macro milestone: FIRST `<= 16 MiB` INT4 `COLD > 0.900` [`0.9002`] & `SCCD 0.8486 / BalF1 39.9%`)*.
+- [x] **Promoted Server/Mid/Large Ladder**: 🏆 **`yanwai-santa-lite-v2`** (`133.99 MiB` INT8, ALL-TIME ENCODER KING: **`COLD 0.9133`** > 8B Teacher, `anti_bias 15.3%`, **`SCCD Imp 0.7787`**, **`TC unseen 0.8250`**, **`Diag31 31/31`**, `349/350t` Duel), **`yanwai-santa-mini`** (`44.19 MiB` INT4, all-time `R1 fp_traps 3.3%`, `Diag31 30/31`), **`yanwai-santa-large`** (`24L`, **PERFECT `Suite H 21/0 · 1.000 · 14/14`**, **`72/119` Replay**, `anti_bias 15.1%`).
+- [x] **Official GitHub Release `yanwai-santa` (`17` Verified Assets + 3 Bilibili Toy v3 Santa Offline Bundles)**: Full report in [`reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md`](reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md) & [`reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md`](reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md).
+
+## Next Up Backlog (Post-Santa `v14.x / v15`)
+
+- [ ] **HuggingFace Hub Sync & Static Space Upgrade**: Sync all promoted `yanwai-santa-*` bundles (`lite-v2`, `edge2x-lert-v2`, `edge2x-lert-v3`, `edge2x-bge`, `mini`, `large`, `teacher-14b`) from `reports/v14_exp/hf_cards_staging/` and upgrade HuggingFace Static Space WASM demo to `yanwai-santa-edge2x-lert-v2` (`17.39 MiB` Pure-INT8) upon user approval.
+- [ ] **Bilibili Toy Live Upgrade (`v128015` → Toy v3 Santa)**: Publish `yanwai-santa-toy-v3-edge2x-lert-v2.zip` (`18.32 MiB`, `23.56 ms` WASM, `Suite H 22/0`, `42/100` in `350/350t`) or `edge2x-bge` (`17.23 MiB`, `35/100`) to Bilibili Toy upon user approval.
+- [ ] **Zero-Retrain Calibration Rescue for `yanwai-santa-edge2x-bge-v3`**: Re-fit `th_host(ev)` (currently `0.7713` vs `0.41–0.53` on v1/v2) to combine `bge-v3`'s all-time `<= 16 MiB` macro records (`INT4 COLD 0.9002`, `SCCD 0.8486 / BalF1 39.9%`, `Diag31 29/31`) with `bge-v1`'s `35/100` covert defense.
+- [ ] **`feature_version=15` Shared Task-Head Bottleneck**: Replace four duplicated `Linear(10*H+1, head_dim)` projections with a shared `512`-dim bottleneck (`-3.2M` params / `~2.0 MiB` INT4 saved), unlocking `6L H512` (`uer/chinese_roberta_L-6_H-512`, `3.15×` encoder capacity!) strictly under `18.00 MiB`.
+
+---
+
+## Resolved Red-Team Backlog (`v13` → Closed in `yanwai-santa` `v14`, Strictly Held-Out Probes)
+
+> **Resolution Note (`2026-12-27`)**: All three `2026-12-19/20` gaps below were resolved in `v13.1`–`yanwai-santa` with **0% NC corpora** and **0/0 leakage**: (1) `edge2x-lert-v2/v3` (`SCCD 0.8449 / BalF1 38.6%`) and `edge2x-bge` (`SCCD 0.8477`, `bge-v3 0.8486 / BalF1 39.9%`, `TC unseen 0.8026`) **beat Hybrid-NC `v13-toy`** (`SCCD 0.8388`, `TC 0.8016`) outright; (2) `哈哈` prefix shortcut cured via `redteam_invariance_pack` & `v14_pragmatics_pack_v2`; (3) cross-tone homophone + suffix dilution cured via `use_v14_nonneg_py` + `edge2x-lert-v3` (`R1 cloaked 33.9%`, `Live-30 27/30`, `obfuscation 0/10`). Historical observations preserved below for provenance.
 
 ### [2026-12-20] Zero-NC 商业版剩余两项差距归因待查（`SCCD` `-1.56pt` & `ToxiCloakCN strict_unseen` `-1.82pt / -2.06pt`）
 - **Observation (`v13_nc_study_zero_nc_parity` vs `yanwai-v13-toy-tiny`, both `17.59 MiB`)**:

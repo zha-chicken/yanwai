@@ -44,6 +44,25 @@ EMOJI_SPECS_V6: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
 
 DEFAULT_CLDR_PATH = Path(__file__).resolve().parent / "cldr_emoji_zh.json"
 
+# Pure-text Unicode & CJK obfuscation-separator cleanup (100% bit-identical to zhtone/gemini_model.py).
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\ufeff\u2060\u00ad]+")
+_CJK_PUNCT_SEP_RE = re.compile(
+    r"[\u4e00-\u9fff](?:[ \t]*[/·•・∙‧|.][ \t]*[\u4e00-\u9fff]){2,}"
+)
+_CJK_PUNCT_STRIP_RE = re.compile(r"[ \t]*[/·•・∙‧|.][ \t]*")
+_CJK_SPACE_SEP_RE = re.compile(
+    r"(?<![\u4e00-\u9fff])[\u4e00-\u9fff](?:[ \t]+[\u4e00-\u9fff]){2,}(?![\u4e00-\u9fff])"
+)
+_CJK_SPACE_STRIP_RE = re.compile(r"[ \t]+")
+
+
+def _collapse_cjk_obf_separators(text: str) -> str:
+    if not text:
+        return ""
+    out = _CJK_PUNCT_SEP_RE.sub(lambda m: _CJK_PUNCT_STRIP_RE.sub("", m.group(0)), text)
+    out = _CJK_SPACE_SEP_RE.sub(lambda m: _CJK_SPACE_STRIP_RE.sub("", m.group(0)), out)
+    return out
+
 
 def _is_cjk(cp: int) -> bool:
     return (
@@ -120,13 +139,23 @@ class PureChineseWordPieceTokenizer:
         for tok, syms in EMOJI_SPECS_V6:
             for s in syms:
                 self.sym_to_tok[s.lower()] = tok
+        self.sym_to_tok_legacy: Dict[str, str] = dict(self.sym_to_tok)
+        self.sym_to_tok_legacy["🐶"] = "[EMO_DOGE]"
         sym_keys = sorted(self.sym_to_tok.keys(), key=len, reverse=True)
         self.emoji_re = re.compile("|".join(re.escape(k) for k in sym_keys), re.IGNORECASE)
+        leg_keys = sorted(self.sym_to_tok_legacy.keys(), key=len, reverse=True)
+        self.emoji_re_legacy = re.compile("|".join(re.escape(k) for k in leg_keys), re.IGNORECASE)
 
         self.cldr_map = cldr_map or {}
         if self.cldr_map:
-            cldr_keys = sorted(self.cldr_map.keys(), key=len, reverse=True)
-            self.cldr_re: Optional[re.Pattern] = re.compile("|".join(re.escape(k) for k in cldr_keys))
+            cldr_keys = sorted(
+                [k for k in self.cldr_map.keys() if k.lower() not in self.sym_to_tok],
+                key=len,
+                reverse=True,
+            )
+            self.cldr_re: Optional[re.Pattern] = (
+                re.compile("|".join(re.escape(k) for k in cldr_keys)) if cldr_keys else None
+            )
         else:
             self.cldr_re = None
 
@@ -134,13 +163,43 @@ class PureChineseWordPieceTokenizer:
         self.special_re = re.compile("(" + "|".join(re.escape(k) for k in sp_keys) + ")")
 
     def normalize(self, text: str) -> str:
-        if not text:
+        if not isinstance(text, str):
             return ""
-        s = unicodedata.normalize("NFKC", str(text)).strip()
-        s = self.emoji_re.sub(lambda m: f" {self.sym_to_tok[m.group().lower()]} ", s)
-        if self.cldr_emoji and self.cldr_re is not None:
-            s = self.cldr_re.sub(lambda m: self.cldr_map.get(m.group(), m.group()), s)
-        return " ".join(s.split())
+        if len(text) > 8000:
+            text = text[:4000] + " " + text[-4000:]
+        text = _ZERO_WIDTH_RE.sub("", text)
+
+        if self.cldr_emoji:
+            sym_map = self.sym_to_tok
+            sym_re = self.emoji_re
+        else:
+            sym_map = self.sym_to_tok_legacy
+            sym_re = self.emoji_re_legacy
+
+        text = sym_re.sub(lambda m: f" {sym_map[m.group().lower()]} ", text)
+
+        if self.cldr_emoji:
+            text = "".join(
+                unicodedata.normalize("NFKC", ch) if 0x1F200 <= ord(ch) <= 0x1F2FF else ch
+                for ch in text
+            )
+            if self.cldr_re is not None:
+                text = self.cldr_re.sub(lambda m: self.cldr_map.get(m.group(), m.group()), text)
+
+        cleaned = []
+        for ch in text:
+            cp = ord(ch)
+            if cp in (0xFE0E, 0xFE0F, 0x200D):
+                continue
+            if cp >= 0x10000:
+                continue
+            if 0x2600 <= cp <= 0x27BF or 0x2300 <= cp <= 0x23FF:
+                continue
+            cleaned.append(ch)
+        out = unicodedata.normalize("NFKC", "".join(cleaned))
+        out = _collapse_cjk_obf_separators(out)
+        out = re.sub(r"\s+", " ", out).strip()
+        return out
 
     def _basic_tokenize(self, text: str) -> List[str]:
         chars: List[str] = []
@@ -346,7 +405,7 @@ class YanwaiOnnxPredictor:
 
         sarc_p = _sigmoid(float(sarc_l[0][idx]) * float(sc[0]) + float(sc[1]))
         impl_p = _sigmoid(float(host_l[0][idx]) * float(hc[0]) + float(hc[1]))
-        surf_p = _sigmoid(float(surf_l[0][0]) * float(fc[0]) + float(fc[1]))
+        surf_p = _sigmoid(float(np.asarray(surf_l).reshape(-1)[0]) * float(fc[0]) + float(fc[1]))
 
         ths = self.meta.get("thresholds", {})
         s_th = float(ths.get("sarcasm", {}).get(dom, {}).get(profile, 0.5))

@@ -116,8 +116,12 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
     """Load compatible weights from a v1/v2/v3 checkpoint, expanding vocab/heads when upgrading to v3."""
     dst_sd = net.state_dict()
     new_sd = {}
+    v14_optional_prefixes = ("py_surf_logit_gate", "sarc_to_host_", "sal_")
     for k, dst_t in dst_sd.items():
         if k not in src_sd:
+            if getattr(net, "is_v14", False) and k.startswith(v14_optional_prefixes):
+                new_sd[k] = dst_t
+                continue
             raise KeyError(f"Missing parameter in init checkpoint: {k}")
         src_t = src_sd[k]
         if src_t.shape == dst_t.shape:
@@ -1887,6 +1891,7 @@ def sample_epoch_indices(
     event_repeats: int = 16,
     clean_cold: bool = False,
     v13_extra_repeats: int = 3,
+    v13_ctx_flip_repeats: int = 1,
 ):
     """Balanced multi-source epoch sampling preventing any single corpus or class from drowning others."""
     idxs = []
@@ -2040,8 +2045,17 @@ def sample_epoch_indices(
     # 12. Opt-in v13 Frontier verified counterfactual curriculum
     if "v13_extra" in train_pools and v13_extra_repeats > 0:
         off = offsets["v13_extra"]
-        v13_range = list(range(off, off + len(train_pools["v13_extra"])))
-        idxs.extend(v13_range * int(v13_extra_repeats))
+        v13_rows = train_pools["v13_extra"]
+        v13_cf_rep = max(int(v13_extra_repeats), int(v13_ctx_flip_repeats))
+        if v13_cf_rep > int(v13_extra_repeats):
+            for i, r in enumerate(v13_rows):
+                st = r.subtype or ""
+                is_cf = ("ctx_flip" in st) or ("v14v2_" in st)
+                rep = v13_cf_rep if is_cf else int(v13_extra_repeats)
+                idxs.extend([off + i] * rep)
+        else:
+            v13_range = list(range(off, off + len(v13_rows)))
+            idxs.extend(v13_range * int(v13_extra_repeats))
 
     return np.asarray(idxs, dtype=np.int64)
 
@@ -2093,6 +2107,8 @@ def run(args):
     surf_route_weight = float(getattr(args, "surf_route_weight", 0.0))
     rdrop_weight = float(getattr(args, "rdrop_weight", 0.0))
     ctx_flip_margin_weight = float(getattr(args, "ctx_flip_margin_weight", 0.0))
+    ctx_flip_every = max(1, int(getattr(args, "ctx_flip_every", 4)))
+    ctx_flip_k = max(1, int(getattr(args, "ctx_flip_k", 6)))
     surf_inv_weight = float(getattr(args, "surf_inv_weight", 0.0))
     hint_kd_weight = float(getattr(args, "hint_kd_weight", 0.0))
     kd_agree_gate = bool(getattr(args, "kd_agree_gate", False))
@@ -2109,6 +2125,9 @@ def run(args):
     use_v13_dyn_gate = not bool(getattr(args, "no_v13_dyn_gate", False))
     use_v13_sym_xattn = not bool(getattr(args, "no_v13_sym_xattn", False))
     use_v13_hint = bool(getattr(args, "use_v13_hint", False)) or (hint_kd_weight > 0.0)
+    use_v14_nonneg_py = not bool(getattr(args, "no_v14_nonneg_py", False))
+    use_v14_sarc_bridge = not bool(getattr(args, "no_v14_sarc_bridge", False))
+    use_v14_salience_pool = not bool(getattr(args, "no_v14_salience_pool", False))
     py_d_model = int(getattr(args, "py_d_model", 0)) or None
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
@@ -2129,6 +2148,7 @@ def run(args):
     kd_cache_dir = str(getattr(args, "kd_cache_dir", "") or "").strip()
     v13_extra_jsonl = list(getattr(args, "v13_extra_jsonl", None) or [])
     v13_extra_repeats = int(getattr(args, "v13_extra_repeats", 3))
+    v13_ctx_flip_repeats = int(getattr(args, "v13_ctx_flip_repeats", 1))
     v13_external_kd_npz = list(getattr(args, "v13_external_kd_npz", None) or [])
     v13_external_kd_weights = [float(x) for x in (getattr(args, "v13_external_kd_weights", None) or [])]
     v13_kd_align_scale = not bool(getattr(args, "no_v13_kd_align_scale", False))
@@ -2169,6 +2189,14 @@ def run(args):
                 ("use_v13_sym_xattn", use_v13_sym_xattn),
                 ("use_v13_hint", use_v13_hint),
                 ("py_d_model", py_d_model),
+            ):
+                if k_name in sig_params:
+                    extra_kw[k_name] = k_val
+        if feature_version >= 14:
+            for k_name, k_val in (
+                ("use_v14_nonneg_py", use_v14_nonneg_py),
+                ("use_v14_sarc_bridge", use_v14_sarc_bridge),
+                ("use_v14_salience_pool", use_v14_salience_pool),
             ):
                 if k_name in sig_params:
                     extra_kw[k_name] = k_val
@@ -2457,11 +2485,47 @@ def run(args):
             flush=True,
         )
 
-    # Index minimal-pair context flips (identical reply under opposite contexts) for ctx_flip_margin_loss
+    # Index minimal-pair context flips (identical reply under opposite contexts) for ctx_flip_margin_loss.
+    # 1) Honor explicit pair_id pairs from v13_extra (exact scenario pairing, zero dropped pairs).
+    # 2) For all remaining rows sharing (is_ev, norm(reply)), pair ALL zip(pos, neg) instead of [0] only!
     ctx_flip_pairs = []
+    ctx_flip_pairs_social = []
+    ctx_flip_pairs_event = []
     if ctx_flip_margin_weight > 0.0:
+        paired_via_pid = set()
+        seen_pairs = set()
+        if "v13_extra" in offsets and v13_cf_meta.get("ctx_flip_pairs"):
+            v13_off = offsets["v13_extra"]
+            for pos_rel, neg_rel in v13_cf_meta["ctx_flip_pairs"]:
+                pi, ni = v13_off + int(pos_rel), v13_off + int(neg_rel)
+                rp, rn = all_train[pi], all_train[ni]
+                if not (rp.previous.strip() and rn.previous.strip()):
+                    continue
+                if rp.source != rn.source:
+                    continue
+                is_ev_k = rp.source in ("event_synth", "v13_llm_cf_event")
+                paired_via_pid.add(pi)
+                paired_via_pid.add(ni)
+                if rp.hostility == 1 and rn.hostility == 0:
+                    key = (pi, ni, "host", is_ev_k)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        ctx_flip_pairs.append(key)
+                if rp.sarcasm == 1 and rn.sarcasm == 0:
+                    key = (pi, ni, "sarc", is_ev_k)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        ctx_flip_pairs.append(key)
+                elif rp.sarcasm == 0 and rn.sarcasm == 1:
+                    key = (ni, pi, "sarc", is_ev_k)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        ctx_flip_pairs.append(key)
+
         by_rep = defaultdict(list)
         for i, r in enumerate(all_train):
+            if i in paired_via_pid:
+                continue
             if r.previous.strip() and r.source in ("contrastive", "event_synth", "v13_llm_cf", "v13_llm_cf_event"):
                 by_rep[(r.source in ("event_synth", "v13_llm_cf_event"), norm(r.reply))].append(i)
         for (is_ev_k, _), idxs_k in by_rep.items():
@@ -2471,11 +2535,24 @@ def run(args):
             h_neg = [j for j in idxs_k if all_train[j].hostility == 0 and all_train[j].sarcasm in (-1, 0)]
             s_pos = [j for j in idxs_k if all_train[j].sarcasm == 1]
             s_neg = [j for j in idxs_k if all_train[j].sarcasm == 0 and all_train[j].hostility in (-1, 0)]
-            if h_pos and h_neg:
-                ctx_flip_pairs.append((h_pos[0], h_neg[0], "host", is_ev_k))
-            if s_pos and s_neg:
-                ctx_flip_pairs.append((s_pos[0], s_neg[0], "sarc", is_ev_k))
-        print(f"  [v12 Margin] Indexed {len(ctx_flip_pairs)} exact same-utterance context-flip pairs", flush=True)
+            for pi, ni in zip(h_pos, h_neg):
+                key = (pi, ni, "host", is_ev_k)
+                if key not in seen_pairs:
+                    seen_pairs.add(key)
+                    ctx_flip_pairs.append(key)
+            for pi, ni in zip(s_pos, s_neg):
+                key = (pi, ni, "sarc", is_ev_k)
+                if key not in seen_pairs:
+                    seen_pairs.add(key)
+                    ctx_flip_pairs.append(key)
+        ctx_flip_pairs_social = [p for p in ctx_flip_pairs if not p[3]]
+        ctx_flip_pairs_event = [p for p in ctx_flip_pairs if p[3]]
+        print(
+            f"  [v12 Margin] Indexed {len(ctx_flip_pairs)} exact same-utterance context-flip pairs "
+            f"(social={len(ctx_flip_pairs_social)}, event={len(ctx_flip_pairs_event)}, "
+            f"every={ctx_flip_every}, k={ctx_flip_k})",
+            flush=True,
+        )
 
     def _cap_pool(rs, cap):
         if cap <= 0 or len(rs) <= cap:
@@ -2510,6 +2587,7 @@ def run(args):
         event_repeats=event_repeats,
         clean_cold=eff_clean_cold,
         v13_extra_repeats=v13_extra_repeats,
+        v13_ctx_flip_repeats=v13_ctx_flip_repeats,
     )
     emo_y0 = train_y[sample_idx0, 0]
     freq = np.bincount(emo_y0[emo_y0 >= 0], minlength=7).astype(np.float64)
@@ -2529,6 +2607,10 @@ def run(args):
         "py_host_gate",
         "max_damp",
         "rev_r_gate",
+        "py_surf_logit_gate",
+        "sarc_to_host_gate",
+        "sal_gate",
+        "sal_temp",
     )
     grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
@@ -2648,6 +2730,13 @@ def run(args):
         if net.has_dual_phonetic:
             metrics["py_surf_gate"] = round(float(torch.tanh(net.py_surf_gate).item()), 4)
             metrics["py_host_gate"] = round(float(torch.tanh(net.py_host_gate).item()), 4)
+            if getattr(net, "use_v14_nonneg_py", False):
+                metrics["py_sf_lgate"] = round(float(torch.sigmoid(net.py_surf_logit_gate).item()), 4)
+        if getattr(net, "use_v14_sarc_bridge", False) and hasattr(net, "sarc_to_host_gate"):
+            metrics["s2h_gate"] = round(float(torch.tanh(net.sarc_to_host_gate).item()), 4)
+        if getattr(net, "use_v14_salience_pool", False) and hasattr(net, "sal_gate"):
+            metrics["sal_gate"] = round(float(torch.tanh(net.sal_gate).item()), 4)
+            metrics["sal_tau"] = round(float((1.0 + F.softplus(net.sal_temp.float())).item()), 3)
         if net.has_ctx_film:
             metrics["film_g_norm"] = round(float(net.ctx_film_gamma.weight.norm().item()), 4)
             metrics["film_b_norm"] = round(float(net.ctx_film_beta.weight.norm().item()), 4)
@@ -2771,6 +2860,7 @@ def run(args):
             event_repeats=event_repeats,
             clean_cold=eff_clean_cold,
             v13_extra_repeats=v13_extra_repeats,
+            v13_ctx_flip_repeats=v13_ctx_flip_repeats,
         )
         order = rng.permutation(ep_indices)
         batches = buckets(train_packed, order, args.batch_size, shuffle=True, rng=rng)
@@ -3162,15 +3252,31 @@ def run(args):
                 )
                 loss = loss + rdrop_weight * rd_loss
 
-            # 6e. Minimal-pair context-flip margin loss (once per 4 optimizer steps on first micro-batch)
+            # 6e. Minimal-pair context-flip margin loss (stratified social + event on first micro-batch)
             extra_unscaled_loss = None
-            if ctx_flip_margin_weight > 0.0 and ctx_flip_pairs and is_first_in_win and (opt_win % 4 == 1 or max_steps > 0):
-                k_mp = min(6, len(ctx_flip_pairs))
-                pick_mp = rng.choice(len(ctx_flip_pairs), size=k_mp, replace=False)
+            if ctx_flip_margin_weight > 0.0 and ctx_flip_pairs and is_first_in_win and (opt_win % ctx_flip_every == (1 % ctx_flip_every) or max_steps > 0):
+                picked_pairs = []
+                if ctx_flip_pairs_social and ctx_flip_pairs_event:
+                    k_ev = min(len(ctx_flip_pairs_event), max(1, ctx_flip_k // 2))
+                    k_soc = min(len(ctx_flip_pairs_social), ctx_flip_k - k_ev)
+                    rem = ctx_flip_k - (k_ev + k_soc)
+                    if rem > 0 and len(ctx_flip_pairs_event) > k_ev:
+                        add_ev = min(rem, len(ctx_flip_pairs_event) - k_ev)
+                        k_ev += add_ev
+                        rem -= add_ev
+                    if rem > 0 and len(ctx_flip_pairs_social) > k_soc:
+                        k_soc += min(rem, len(ctx_flip_pairs_social) - k_soc)
+                    for pi_e in rng.choice(len(ctx_flip_pairs_event), size=k_ev, replace=False):
+                        picked_pairs.append(ctx_flip_pairs_event[int(pi_e)])
+                    for pi_s in rng.choice(len(ctx_flip_pairs_social), size=k_soc, replace=False):
+                        picked_pairs.append(ctx_flip_pairs_social[int(pi_s)])
+                else:
+                    k_mp = min(ctx_flip_k, len(ctx_flip_pairs))
+                    for pi_mp in rng.choice(len(ctx_flip_pairs), size=k_mp, replace=False):
+                        picked_pairs.append(ctx_flip_pairs[int(pi_mp)])
                 mp_packed = []
                 mp_meta = []
-                for pi_mp in pick_mp:
-                    pos_i, neg_i, kind_mp, is_ev_mp = ctx_flip_pairs[int(pi_mp)]
+                for pos_i, neg_i, kind_mp, is_ev_mp in picked_pairs:
                     mp_packed.append(train_packed[pos_i])
                     mp_packed.append(train_packed[neg_i])
                     mp_meta.append((kind_mp, is_ev_mp))
@@ -3874,11 +3980,19 @@ def run(args):
         if net.has_surface_head and fl_evc is not None and platt_surf is not None:
             m_evf = cal_y["event"][:, 6] >= 0
             p_evf = expit(platt_surf[0] * fl_evc[m_evf] + platt_surf[1])
-            ev_f_bal = max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.05, min_floor=0.40)
-            ev_f_con = max(ev_f_bal + 0.10, max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.02, min_floor=0.60))
+            # In honest_cal + cold_dev guard mode (v13.2+), keep reply-pure event surface floor aligned
+            # with social surface calibration (>= 0.62) so affectionate event teasing (0.45-0.55) doesn't FP.
+            if honest_cal and cal_cold_dev_fpr > 0.0:
+                ev_f_floor = max(0.62, float(th_surf_soc["balanced"]) - 0.14)
+                ev_f_con_floor = max(0.80, ev_f_floor + 0.14)
+            else:
+                ev_f_floor = 0.40
+                ev_f_con_floor = 0.60
+            ev_f_bal = max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.05, min_floor=ev_f_floor)
+            ev_f_con = max(ev_f_bal + 0.10, max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.02, min_floor=ev_f_con_floor))
             ev_f_sen = min(ev_f_bal - 0.15, max_margin_threshold(p_evf, cal_y["event"][m_evf, 6], 0.12, min_floor=0.22))
             th_ev_surf = {
-                "conservative": float(np.clip(ev_f_con, 0.25, 0.92)),
+                "conservative": float(np.clip(ev_f_con, 0.25, 0.94)),
                 "balanced": float(ev_f_bal),
                 "sensitive": float(np.clip(ev_f_sen, 0.10, ev_f_bal)),
             }
@@ -3950,6 +4064,9 @@ def run(args):
         "use_v13_dyn_gate": bool(getattr(net, "use_v13_dyn_gate", use_v13_dyn_gate if feature_version >= 13 else False)),
         "use_v13_sym_xattn": bool(getattr(net, "use_v13_sym_xattn", use_v13_sym_xattn if feature_version >= 13 else False)),
         "use_v13_hint": bool(getattr(net, "use_v13_hint", use_v13_hint if feature_version >= 13 else False)),
+        "use_v14_nonneg_py": bool(getattr(net, "use_v14_nonneg_py", use_v14_nonneg_py if feature_version >= 14 else False)),
+        "use_v14_sarc_bridge": bool(getattr(net, "use_v14_sarc_bridge", use_v14_sarc_bridge if feature_version >= 14 else False)),
+        "use_v14_salience_pool": bool(getattr(net, "use_v14_salience_pool", use_v14_salience_pool if feature_version >= 14 else False)),
         "py_d_model": getattr(net, "py_d_model", py_d_model),
         "grad_accum": grad_accum,
         "grad_ckpt": grad_ckpt,

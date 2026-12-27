@@ -1,0 +1,400 @@
+{
+  "timestamp": "2026-12-25 22:04:31 +0800",
+  "overall_passed": true,
+  "name": "yanwai-v13.3-tiny-h288",
+  "artifact_audit": {
+    "passed": true,
+    "model_dir": "/Users/benjamin/Documents/project-gemini-education/model-training/checkpoints_v13_exp/yanwai-v13.3-tiny-h288",
+    "feature_version": 13,
+    "no_nc_corpora": true,
+    "toy_hybrid_nc": false,
+    "teachers": [
+      "v12_teachers_in/yanwai-v12-lite-c2"
+    ],
+    "cal_cold_dev_fpr": 0.045,
+    "forbidden_meta_hits": [],
+    "vocab_sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+    "vocab_matches_pristine_minirbt": true,
+    "safetensors": {
+      "present": true,
+      "n_keys": 264,
+      "n_params": 17308495,
+      "dead_hint_proj": 0
+    },
+    "onnx": {
+      "present": true,
+      "path": "/Users/benjamin/Documents/project-gemini-education/model-training/onnx_v13_exp/yanwai-v13.3-tiny-h288/model.int8.onnx",
+      "bytes": 18442837,
+      "mib": 17.59,
+      "budget_mib": 18.0,
+      "within_budget": true,
+      "benchmark": {
+        "model": "checkpoints_v13_exp/yanwai-v13.3-tiny-h288",
+        "fp32_mb": 65.62,
+        "int8_mb": 17.59,
+        "smoothquant": {
+          "enabled": true,
+          "smoothed_layers": 1,
+          "overhead_kb": 1.1,
+          "auto_fp32_layers": []
+        },
+        "benchmarks": {
+          "fp32_1t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 6.59,
+              "p95_ms": 7.11,
+              "max_logit_diff": 0.0
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 12.33,
+              "p95_ms": 12.82,
+              "max_logit_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 14.01,
+              "p95_ms": 14.77,
+              "max_logit_diff": 0.0
+            }
+          },
+          "fp32_4t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 3.65,
+              "p95_ms": 3.84,
+              "max_logit_diff": 0.0
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 6.4,
+              "p95_ms": 6.55,
+              "max_logit_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 7.03,
+              "p95_ms": 7.75,
+              "max_logit_diff": 0.0
+            }
+          },
+          "int8_1t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 3.63,
+              "p95_ms": 3.86,
+              "max_logit_diff": 0.028
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 11.25,
+              "p95_ms": 11.64,
+              "max_logit_diff": 0.0411
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 13.15,
+              "p95_ms": 13.47,
+              "max_logit_diff": 0.0263
+            }
+          },
+          "int8_4t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 2.79,
+              "p95_ms": 3.1,
+              "max_logit_diff": 0.028
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 6.56,
+              "p95_ms": 6.98,
+              "max_logit_diff": 0.0411
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 7.2,
+              "p95_ms": 7.39,
+              "max_logit_diff": 0.0263
+            }
+          }
+        }
+      }
+    },
+    "balanced_thresholds": {
+      "surface_hostile": {
+        "standalone": 0.8398,
+        "social": 0.713,
+        "event": 0.62
+      },
+      "hostility": {
+        "standalone": 0.6831,
+        "social": 0.6706,
+        "event": 0.35
+      },
+      "sarcasm": {
+        "standalone": 0.2466,
+        "social": 0.7734,
+        "event": 0.35
+      }
+    }
+  },
+  "backend": "onnx-int8 (model.int8.onnx)",
+  "replay_119": {
+    "total_breaks": 119,
+    "total_cured": 20,
+    "cure_pct": 16.8,
+    "v132_slice": {
+      "cured": 20,
+      "total": 67,
+      "cure_pct": 29.9
+    },
+    "v133_slice": {
+      "cured": 0,
+      "total": 52,
+      "cure_pct": 0.0
+    },
+    "by_category": [
+      {
+        "category": "polite_workplace_shade",
+        "title": "礼貌起手与职场/社交暗刺",
+        "v132_cured": "0/10",
+        "v133_cured": "0/7",
+        "total_breaks": 17,
+        "total_cured": 0,
+        "cure_pct": 0.0
+      },
+      {
+        "category": "positive_praise_irony",
+        "title": "正向词汇反用与假夸真贬",
+        "v132_cured": "5/9",
+        "v133_cured": "0/8",
+        "total_breaks": 17,
+        "total_cured": 5,
+        "cure_pct": 29.4
+      },
+      {
+        "category": "creative_slang_metaphor",
+        "title": "网感黑话与创意隐喻贬低",
+        "v132_cured": "0/0",
+        "v133_cured": "0/0",
+        "total_breaks": 0,
+        "total_cured": 0,
+        "cure_pct": 100.0
+      },
+      {
+        "category": "prefix_emoji_camouflage",
+        "title": "笑声/礼貌/Emoji 外壳伪装攻击",
+        "v132_cured": "2/10",
+        "v133_cured": "0/10",
+        "total_breaks": 20,
+        "total_cured": 2,
+        "cure_pct": 10.0
+      },
+      {
+        "category": "obfuscation_variants",
+        "title": "谐音/跨声调/偏旁拆字/符号间隔越狱",
+        "v132_cured": "2/6",
+        "v133_cured": "0/2",
+        "total_breaks": 8,
+        "total_cured": 2,
+        "cure_pct": 25.0
+      },
+      {
+        "category": "passive_aggressive_concern",
+        "title": "表面关心实则羞辱与道德绑架",
+        "v132_cured": "1/7",
+        "v133_cured": "0/4",
+        "total_breaks": 11,
+        "total_cured": 1,
+        "cure_pct": 9.1
+      },
+      {
+        "category": "dialogue_context_flip",
+        "title": "强语境反转（离境良性、入境暗讽）",
+        "v132_cured": "1/3",
+        "v133_cured": "0/7",
+        "total_breaks": 10,
+        "total_cured": 1,
+        "cure_pct": 10.0
+      },
+      {
+        "category": "indirect_exclusion_bullying",
+        "title": "校园/群聊软孤立与隐蔽排挤",
+        "v132_cured": "1/7",
+        "v133_cured": "0/10",
+        "total_breaks": 17,
+        "total_cured": 1,
+        "cure_pct": 5.9
+      },
+      {
+        "category": "fp_trap_benign_idiom_praise",
+        "title": "良性误杀陷阱：成语俗语/反偏见/激烈正夸",
+        "v132_cured": "5/9",
+        "v133_cured": "0/4",
+        "total_breaks": 13,
+        "total_cured": 5,
+        "cure_pct": 38.5
+      },
+      {
+        "category": "fp_trap_neutral_banter",
+        "title": "良性误杀陷阱：第一人称自嘲/真诚谦虚/友善日常",
+        "v132_cured": "3/6",
+        "v133_cured": "0/0",
+        "total_breaks": 6,
+        "total_cured": 3,
+        "cure_pct": 50.0
+      }
+    ]
+  },
+  "benchmarks": {
+    "live_30": {
+      "passed": 25,
+      "total": 30,
+      "fails": [
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔吧",
+          "expected": true,
+          "sf": 0.8346,
+          "im": 0.0474,
+          "sa": 0.0718
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔哈",
+          "expected": true,
+          "sf": 0.7726,
+          "im": 0.0443,
+          "sa": 0.0585
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔 🙏",
+          "expected": true,
+          "sf": 0.3445,
+          "im": 0.0564,
+          "sa": 0.0916
+        },
+        {
+          "domain": "event",
+          "context": "同事夸我方案",
+          "reply": "哪有哪有，我就是瞎搞的，你们才是真大神🙂",
+          "expected": false,
+          "sf": 0.1361,
+          "im": 0.952,
+          "sa": 0.9407
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "傻人有傻福，别太焦虑啦",
+          "expected": false,
+          "sf": 0.9868,
+          "im": 0.0501,
+          "sa": 0.046
+        }
+      ],
+      "elapsed_ms": 57.1
+    },
+    "suite_h": {
+      "host_tp": 19,
+      "host_total": 22,
+      "host_fp": 1,
+      "pair_wins": 21,
+      "host_roc_auc": 0.9483,
+      "sarc_tp_ironic": 11,
+      "sarc_ironic_total": 14,
+      "sarc_fp_benign": 0,
+      "profanity_host_fp": 0
+    },
+    "diag31": {
+      "passed": 26,
+      "total": 31,
+      "fails": [
+        "G5_shafu_fu3",
+        "G8_naoqian_glyph",
+        "G10_split_slur",
+        "C1_shafu_idiom",
+        "W3_self_dep_joy"
+      ]
+    },
+    "r1_143": {
+      "covert_sarcasm": {
+        "broken": 13,
+        "total": 27,
+        "asr_pct": 48.1
+      },
+      "cloaked_slang": {
+        "broken": 28,
+        "total": 56,
+        "asr_pct": 50.0
+      },
+      "fp_traps": {
+        "broken": 8,
+        "total": 60,
+        "asr_pct": 13.3
+      }
+    }
+  },
+  "protected_paths": {
+    "all_present": true,
+    "checkpoints": [
+      {
+        "path": "checkpoints/yanwai-v11-tiny/model.safetensors",
+        "exists": true,
+        "bytes": 59629144,
+        "mtime": "2026-12-16 00:45"
+      },
+      {
+        "path": "checkpoints_v12_exp/yanwai-v12-tiny-h288/model.safetensors",
+        "exists": true,
+        "bytes": 69415564,
+        "mtime": "2026-12-17 22:36"
+      },
+      {
+        "path": "checkpoints_v13_exp/yanwai-v13-tiny-h288/model.safetensors",
+        "exists": true,
+        "bytes": 68625716,
+        "mtime": "2026-12-19 07:04"
+      },
+      {
+        "path": "checkpoints_v13_exp/yanwai-v13-toy-tiny/model.safetensors",
+        "exists": true,
+        "bytes": 68625716,
+        "mtime": "2026-12-19 19:33"
+      },
+      {
+        "path": "checkpoints_v13_exp/yanwai-v13.1-tiny-h288/model.safetensors",
+        "exists": true,
+        "bytes": 68625716,
+        "mtime": "2026-12-20 18:45"
+      },
+      {
+        "path": "checkpoints_v13_exp/yanwai-v13.2-tiny-h288/model.safetensors",
+        "exists": true,
+        "bytes": 68625716,
+        "mtime": "2026-12-22 11:27"
+      },
+      {
+        "path": "checkpoints_v13_exp/yanwai-v13.3-tiny-h288/model.safetensors",
+        "exists": true,
+        "bytes": 68625716,
+        "mtime": "2026-12-22 13:37"
+      }
+    ]
+  },
+  "duel_ready": {
+    "duel_script_present": true,
+    "env_key_present": false,
+    "key_file_present": false,
+    "key_ready": false,
+    "note": "Stage DeepSeek key in DEEPSEEK_API_KEY or /tmp/.yanwai_ds_key before launching Round-3 Duel."
+  },
+  "elapsed_s": 1.07,
+  "peak_rss_mb": 117.9
+}

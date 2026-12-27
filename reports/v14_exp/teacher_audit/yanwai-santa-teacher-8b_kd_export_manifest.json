@@ -1,0 +1,34 @@
+{
+  "teacher": "yanwai-santa-teacher-8b",
+  "base_kd_npz": "/tmp/kd_cache_v14/yanwai-santa-teacher-8b_train.npz",
+  "scored_packs": [
+    {
+      "in_jsonl": "reports/v14_exp/v14_pragmatics_pack.jsonl",
+      "out_npz": "/tmp/kd_cache_v14/yanwai-santa-teacher-8b_pragmatics_pack.npz",
+      "n_rows": 29905,
+      "size_mib": 3.03,
+      "rows_sha1": "59f4ea9bfab53271276ffc0276a8e1a519f19da9",
+      "mean_p_comb": 0.5453,
+      "mean_p_sarc": 0.3545,
+      "mean_p_host": 0.3767,
+      "mean_p_surf": 0.2246,
+      "elapsed_s": 117.2,
+      "labeled_host_auc": 1.0,
+      "labeled_host_pos_mean_p": 0.9942,
+      "labeled_host_neg_mean_p": 0.0819,
+      "labeled_sarc_auc": 1.0
+    },
+    {
+      "in_jsonl": "reports/v14_exp/v14_lccc_balanced_mix.jsonl.gz",
+      "out_npz": "/tmp/kd_cache_v14/yanwai-santa-teacher-8b_lccc_balanced_mix.npz",
+      "n_rows": 69313,
+      "size_mib": 6.81,
+      "rows_sha1": "eb70df9f249f1904f66b5f2b85f82d763f80e55b",
+      "mean_p_comb": 0.3053,
+      "mean_p_sarc": 0.382,
+      "mean_p_host": 0.1244,
+      "mean_p_surf": 0.2164,
+      "elapsed_s": 283.1
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "model": "checkpoints_v14_exp/yanwai-santa-edge2x-lert-v2",
+  "fp32_mb": 75.18,
+  "int8_mb": 20.34,
+  "smoothquant": {
+    "enabled": true,
+    "smoothed_layers": 18,
+    "overhead_kb": 33.0,
+    "auto_fp32_layers": []
+  },
+  "benchmarks": {
+    "fp32_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 8.53,
+        "p95_ms": 8.7,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 16.98,
+        "p95_ms": 17.36,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 19.47,
+        "p95_ms": 19.74,
+        "max_logit_diff": 0.0
+      }
+    },
+    "fp32_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 4.25,
+        "p95_ms": 4.51,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 8.17,
+        "p95_ms": 8.35,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 9.03,
+        "p95_ms": 9.25,
+        "max_logit_diff": 0.0
+      }
+    },
+    "int8_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 4.15,
+        "p95_ms": 4.6,
+        "max_logit_diff": 0.0504
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 15.04,
+        "p95_ms": 15.33,
+        "max_logit_diff": 0.2311
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 17.98,
+        "p95_ms": 18.44,
+        "max_logit_diff": 0.0221
+      }
+    },
+    "int8_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 3.49,
+        "p95_ms": 3.98,
+        "max_logit_diff": 0.0504
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 8.61,
+        "p95_ms": 8.78,
+        "max_logit_diff": 0.2311
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 9.87,
+        "p95_ms": 10.16,
+        "max_logit_diff": 0.0221
+      }
+    }
+  }
+}

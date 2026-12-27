@@ -21,8 +21,11 @@ onnx_v10/
 onnx_v11/
 onnx_v12_exp/
 onnx_v13_exp/
+onnx_v14_exp/
 checkpoints_v12_exp/
 checkpoints_v13_exp/
+checkpoints_v14_exp/
+dist/
 bilibili_toy/
 bilibili_toy_meta/
 logs/
@@ -31,10 +34,14 @@ hf_bundles/
 # Experimental logs, caches, large synthetic JSONLs & scratch files
 *.npz
 *.log
+*.jsonl.gz
 reports/v12_exp/cl_v2_data/
 reports/v13_exp/*.jsonl
+reports/v14_exp/*.jsonl
 reports/v13_exp/redteam_audit/fuzz_results.json
 reports/v13_exp/v131_audit/fuzz_after/fuzz_results.json
+web/bilibili_toy_v3_santa/assets/model/m*.txt
+web/bilibili_toy_v3_santa/assets/ort/ort-wasm.p0.txt
 v8_result.txt
 v8_stress_test.sh
 v9_result.txt

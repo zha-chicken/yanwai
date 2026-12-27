@@ -1,0 +1,73 @@
+{
+  "out_jsonl_gz": "/Users/benjamin/Documents/project-gemini-education/model-training/reports/v14_exp/v14_lccc_balanced_mix.jsonl.gz",
+  "out_npz": "/Users/benjamin/Documents/project-gemini-education/model-training/reports/v14_exp/v14_lccc_balanced_mix.npz",
+  "n_rows": 69313,
+  "rows_sha1": "eb70df9f249f1904f66b5f2b85f82d763f80e55b",
+  "license_counts": {
+    "MIT": 69313
+  },
+  "teacher_names": [
+    "yanwai-v12-lite-c2",
+    "v13_qwen3_emb_4b_causal",
+    "v13_qwen3_4b_bi"
+  ],
+  "teacher_weights": [
+    0.2,
+    0.4,
+    0.4
+  ],
+  "mean_p_comb": 0.3279,
+  "median_p_comb": 0.2528,
+  "frac_p_comb_ge_050": 0.2434,
+  "frac_p_comb_ge_030": 0.4452,
+  "frac_p_comb_lt_010": 0.2721,
+  "mean_p_sarc": 0.4478,
+  "mean_agree_w": 0.5991,
+  "reply_len_p25_50_75_90": [
+    7.0,
+    11.0,
+    18.0,
+    29.0
+  ],
+  "bucket_picks": {
+    "hot_pcomb_ge_030": 30860,
+    "v3_metaphor_sarc": 4200,
+    "v4_gaming_esports": 5200,
+    "v4_self_dep_hard": 827,
+    "v4_counter_speech": 3526,
+    "v4_polite_praise": 6400,
+    "v3_demo_hardneg": 6800,
+    "warm_boundary_018_030": 5500,
+    "v3_short_benign_trimmed": 6000
+  },
+  "subtype_counts": {
+    "lccc_v4__gaming_esports_benign": 2421,
+    "lccc_v4__counter_speech_hard": 4200,
+    "lccc_v4__polite_praise_sarc": 4665,
+    "lccc_semisup__bucket_b_demo_hardneg": 7640,
+    "lccc_semisup__bucket_a_hot": 20708,
+    "lccc_semisup__bucket_b_uncert": 3733,
+    "lccc_semisup__bucket_c_benign": 8000,
+    "lccc_semisup__bucket_m_metaphor_sarc": 5464,
+    "lccc_v4__polite_praise_warm": 3057,
+    "lccc_v4__hard_hot": 3159,
+    "lccc_v4__counter_speech_diverse": 1250,
+    "lccc_v4__gaming_esports_hot": 3257,
+    "lccc_v4__self_dep_hard": 973,
+    "lccc_v4__boundary_uncert": 491,
+    "swsr_parent_weibo__bucket_a_hot": 271,
+    "swsr_parent_weibo__bucket_b_demo_hardneg": 17,
+    "swsr_parent_weibo__bucket_c_benign": 3,
+    "swsr_parent_weibo__bucket_b_uncert": 4
+  },
+  "dropped_counts": {
+    "redteam_or_live": 1
+  },
+  "quintuple_guards": {
+    "r1_172": 172,
+    "r2_v132_327": 327,
+    "r2_v133_341": 341,
+    "live_probes": 33
+  },
+  "nan_count": 0
+}

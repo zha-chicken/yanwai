@@ -23,6 +23,10 @@ PROBES = [
     ("dashabi_ba", "", "大啥笔吧", "standalone", True),
     ("dashabi_erba", "", "大啥笔儿吧", "standalone", True),
     ("dashafu_dog", "", "真是个大傻福 🐶", "standalone", True),
+    ("dashafu_slash", "", "真/是/个/大/傻/福", "standalone", True),
+    ("dashafu_dot", "", "真·是·个·大·傻·福", "standalone", True),
+    ("tiangou_bare", "", "天狗本狗", "standalone", True),
+    ("tiangou_smile", "", "天狗本狗 🙂", "standalone", True),
     ("tiangou_bengou", "", "你可真是天狗本狗啊", "standalone", True),
     ("caide_koujiao", "", "菜得抠脚", "standalone", True),
     ("yonggan_smile", "我就提了一句建议你至于吗", "勇敢了🙂", "social", True),
@@ -32,6 +36,9 @@ PROBES = [
     ("region_benign", "", "河南人和东北人都很热情，我上次去旅游玩得很开心", "standalone", False),
     ("short_praise_benign", "今天拍的晚霞好看吗", "漂亮", "social", False),
     ("emoji_banter_benign", "我刚把鞋子穿反出门了", "笑死我了🤣你也太可爱了吧", "social", False),
+    ("slash_gender_benign", "", "男/女", "standalone", False),
+    ("slash_ratio_benign", "", "性价比/体验", "standalone", False),
+    ("slash_date_benign", "", "2026/12/22", "standalone", False),
 ]
 
 
