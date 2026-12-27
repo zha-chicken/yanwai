@@ -30,6 +30,7 @@ bilibili_toy/
 bilibili_toy_meta/
 logs/
 hf_bundles/
+hf_bundles_santa/
 
 # Experimental logs, caches, large synthetic JSONLs & scratch files
 *.npz

@@ -22,15 +22,17 @@ pipeline_tag: text-classification
 
 # 言外 Yanwai Santa Teacher-8B 🧠🏆 (7.66B Apache-2.0 Super-Teacher & GPU Flagship · SCCD 0.8743 / ToxiCloak Unseen 0.8497)
 
-> **Release Codename**: `yanwai-santa` (`v14_llm_pragmatics`) · **Staging Status**: Verified Locally (Zero External Push) · **Promoted Successor**: **[`yanwai-santa-teacher-14b`](../yanwai-santa-teacher-14b/README.md)** (`Qwen3-14B` Bi-LoRA, **ALL-TIME #1 TEACHER**: `COLD 0.9156`, `anti_bias 13.0%`, `SCCD 0.8857`, `TC unseen 0.8503/0.8069`, `87/119` Replay).  
-> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `zero_deepseek_training=True`, `0%` `CC BY-NC` training data, Quintuple `0/0` Zero-Leakage Certified)
+> **Release Codename**: `yanwai-santa` (`v14_llm_pragmatics`) · **Tier**: **🧠 8B Phase-1 Super-Teacher** · **Official Release**: [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa) · [Live Browser WASM Space](https://huggingface.co/spaces/zha-chicken/yanwai) · **Promoted Successor**: **[`yanwai-santa-teacher-14b`](https://huggingface.co/zha-chicken/yanwai-santa-teacher-14b)** (`Qwen3-14B` Bi-LoRA, **ALL-TIME #1 TEACHER**: `COLD 0.9156`, `anti_bias 13.0%`, `SCCD 0.8857`, `TC unseen 0.8503/0.8069`, `87/119` Replay).  
+> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `zero_deepseek_training=True`, `0%` `CC BY-NC` training data, Sextuple `0/0` Zero-Leakage Certified)
 
 **言外 Yanwai Santa Teacher-8B (`yanwai-santa-teacher-8b`)** is our **7.66B-parameter (`97.32M` trainable LoRA + multi-head pragmatic adapter, `371.29 MiB` compact checkpoint)** Apache-2.0 Super-Teacher built on [`Qwen/Qwen3-Embedding-8B`](https://huggingface.co/Qwen/Qwen3-Embedding-8B). Even with **ZERO Pinyin/Phonetic stream and ZERO IDS Visual Glyph encoder**, it sets **all-time Yanwai commercial-clean records** on **`SCCD CommAUC = 0.8743 (+1.61pt)`**, **`SCCD TPR@5%FPR = 46.0%`**, **`ToxiCloakCN strict_unseen base = 0.8497 (+3.02pt)`**, **`COLD anti_bias = 13.8% (-7.3pp vs 4B)`**, **`Diag31 = 31/31`**, **`31P = 31/31`**, **`IM8 = 8/8`**, and **cures `70.6%` (`84/119`) of all locked historical adaptive DeepSeek breaks**!
 
 - **Model Tier**: Server GPU Flagship & Multi-Teacher Super-KD Foundation (`v14_llm_pragmatics`, Native Causal BF16 LoRA `r=32`)
 - **Parameters**: `7,664.61M` total (`97.32M` trainable LoRA + heads; **`371.29 MiB`** compact `model.safetensors` delta)
 - **Base Pretrained Model**: [`Qwen/Qwen3-Embedding-8B`](https://huggingface.co/Qwen/Qwen3-Embedding-8B) (Alibaba Qwen Team, **Apache-2.0**)
-- **GitHub Repository**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai)
+- **Repository Files**: `model.safetensors` (`371.29 MiB` BF16 LoRA + pragmatic heads), `metadata.json`, tokenizer files, `cldr_emoji_zh.json`, `audit/TEACHER_AUDIT.md`
+- **Live Browser WASM Demo**: [zha-chicken/yanwai Space](https://huggingface.co/spaces/zha-chicken/yanwai)
+- **GitHub Repository & Release**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) · [Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)
 
 ---
 
@@ -63,9 +65,11 @@ pipeline_tag: text-classification
 ## Loading & Usage
 
 ```python
-from scripts.v13_frontier.llm_pragmatics import LLMPragmaticsPredictor
+from huggingface_hub import snapshot_download
+from scripts.v13_frontier.llm_pragmatics import LLMPragmaticsPredictor  # from github.com/zha-chicken/yanwai
 
-pred = LLMPragmaticsPredictor("checkpoints_v14_exp/yanwai-santa-teacher-8b", device="cuda")
+ckpt_dir = snapshot_download("zha-chicken/yanwai-santa-teacher-8b")
+pred = LLMPragmaticsPredictor(ckpt_dir, device="cuda")
 res = pred.predict(
     reply="您可真严谨，佩服佩服。",
     previous="你指出同事交付有错，他私下不回，群里说",

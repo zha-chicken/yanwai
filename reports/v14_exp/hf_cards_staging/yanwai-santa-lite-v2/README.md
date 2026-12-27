@@ -22,7 +22,7 @@ pipeline_tag: text-classification
 
 # 言外 Yanwai Santa Lite-v2 🖥️🏆 (12L ALL-TIME ENCODER KING · 133.99 MiB INT8 · COLD 0.9133 / SCCD Imp 0.7787 / Diag31 31/31 — Apache-2.0)
 
-> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Promotion Status**: **🏆 PROMOTED SERVER / CPU FLAGSHIP** (replaces `yanwai-santa-lite` v1; Verified Locally `#377`/`#378`, Zero External Push)  
+> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Tier**: **🏆 Promoted Server / CPU Flagship** · **Official Release**: [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa) · [Live Browser WASM Space](https://huggingface.co/spaces/zha-chicken/yanwai)  
 > **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Sextuple `0/0` Zero-Leakage Certified)
 
 **言外 Yanwai Santa Lite-v2 (`yanwai-santa-lite-v2`)** is our **5-Teacher `14B` Mega-Ensemble distilled `12L H=768` (`123.37M` params, `133.99 MiB` SmoothQuant INT8 ONNX)** server flagship—and the **strongest encoder model in Yanwai history**. At **`1/3` the size of `24L large`** and **`1/60` the size of `8B Teacher`**, it **BEATS BOTH `24L yanwai-santa-large` AND `7.66B yanwai-santa-teacher-8b` on `COLD AUC` (`0.9133` INT8!) and `SCCD Implicit AUC` (`0.7787`!)**, hits **PERFECT `Diag31 31/31`**, **`Suite H 21/0`**, **`IM8 8/8`**, slashes `COLD anti_bias` to **`15.3%` (`-2.0pp` vs `lite` v1)**, and survives **`349/350` live Round-4 Adaptive DeepSeek Duel turns** (`46/100`, `3/20` FP traps, `prefix_emoji 7/10`)!
@@ -30,11 +30,12 @@ pipeline_tag: text-classification
 - **Model Tier**: **Promoted Production CPU Server Flagship** (`12L H=768`, 5-Teacher `14B` Mega-Ensemble + `v14_pragmatics_pack_v2` + `fv=14`)
 - **Parameters**: `123.37M` (`12L, h=768`)
 - **Base Pretrained Model**: [`hfl/chinese-lert-base`](https://huggingface.co/hfl/chinese-lert-base) (HFL, **Apache-2.0**)
-- **Primary ONNX Artifact**: `model.int8.onnx` (SmoothQuant + Auto-Top-2 FP32 fallback)
+- **Primary ONNX Artifact**: `onnx/model.int8.onnx` (SmoothQuant + Auto-Top-2 FP32 fallback)
   - **Size**: **`133.99 MiB`** (`140,499,474 B`, `3.52×` smaller than `471.10 MiB` safetensors)
   - **Parity vs PyTorch FP32**: **EXACT / +0.0001 on COLD (`INT8 0.9133` vs `PT 0.9132`)** and ToxiCloakCN (`INT8 0.8250` vs `PT 0.8248`), `max_logit_diff = 0.0104–0.0351`
   - **Native CPU p50**: **`9.71 / 29.27 / 34.28 ms`** (4T, `6 / 41 / 50` tok) · `~276 MB` RSS
-- **GitHub Repository**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai)
+- **Live Browser WASM Demo**: [zha-chicken/yanwai Space](https://huggingface.co/spaces/zha-chicken/yanwai)
+- **GitHub Repository & Release**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) · [Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)
 
 ---
 
@@ -65,8 +66,13 @@ res = model.predict(
 print(res["flags"], round(res["implied_hostility_probability"], 3))
 
 # Zero-PyTorch SmoothQuant INT8 ONNX (133.99 MiB, ~9.7-34.3ms 4T CPU):
+# from huggingface_hub import hf_hub_download
 # from zhtone.onnx_predictor import YanwaiOnnxPredictor
-# pred = YanwaiOnnxPredictor("model.int8.onnx", "vocab.txt", "metadata.json")
+# pred = YanwaiOnnxPredictor(
+#     onnx_path=hf_hub_download(repo_id, "onnx/model.int8.onnx"),
+#     vocab_path=hf_hub_download(repo_id, "vocab.txt"),
+#     meta_path=hf_hub_download(repo_id, "metadata.json"),
+# )
 ```
 
 ---

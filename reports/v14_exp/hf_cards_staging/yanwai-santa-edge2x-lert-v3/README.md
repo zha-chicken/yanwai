@@ -24,20 +24,21 @@ pipeline_tag: text-classification
 
 # 言外 Yanwai Santa Edge2x-LERT-v3 🥈 (17.39 MiB Pure-INT8 `14B-KD` Balanced Companion · R1 Cloaked 33.9% / Live-30 27/30 / Diag31 29/31 — Apache-2.0)
 
-> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Promotion Status**: **🥈 BALANCED `14B-KD` PURE-INT8 EDGE COMPANION** (Verified Locally `#382`/`#383`/`#387`, Zero External Push; pair with **[`yanwai-santa-edge2x-lert-v2`](../yanwai-santa-edge2x-lert-v2/README.md)** for `Suite H 22/0` & `42/100` Duel)  
-> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Sextuple `0/0` Zero-Leakage Certified)
+> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Tier**: **🥈 Balanced `14B-KD` Pure-INT8 Edge Companion** · **Official Release**: [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa) · [Live Browser WASM Space](https://huggingface.co/spaces/zha-chicken/yanwai)  
+> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Sextuple `0/0` Zero-Leakage Certified; pair with **[`yanwai-santa-edge2x-lert-v2`](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-lert-v2)** for `Suite H 22/0` & `42/100` Duel)
 
 **言外 Yanwai Santa Edge2x-LERT-v3 (`yanwai-santa-edge2x-lert-v3`)** distills our **5-Teacher `14B` Mega-Ensemble (`0.35 Santa-14B + 0.30 Santa-8B + 0.15 Emb-4B + 0.10 Bi-4B + 0.10 v12-lite-c2`)** into **`12L H=256` (`17.39 MiB` Pure SmoothQuant INT8 / `10.38 MiB` INT4)**—delivering the **highest `<= 18 MiB` Apache-2.0 `COLD BalF1` (`0.6730` INT8 / `0.6762` PT)**, **lowest `<= 18 MiB` `anti_bias` (`17.4%` INT8)**, **all-time `<= 18 MiB` Apache-2.0 `SCCD BalF1` (`38.6%`)**, **all-time encoder record on R1 `cloaked_slang` (`33.9%` ASR; full R1 `29.6/33.9/6.7%`)**, **new `v14` edge record `Live-30 27/30`**, **`Diag31 29/31` (matching `24L large` & `14B Teacher`!)**, and **TWO `0/10` Round-5 Adaptive Duel shutouts (`obfuscation_variants 0/10` & `passive_aggressive_concern 0/10`)**!
 
 - **Model Tier**: **Balanced `14B-KD` `<= 18.00 MiB` Pure-INT8 Precision/Anti-Cloaking Companion** (`12L H=256`, 5-Teacher `14B` Mega-Ensemble + `fv=14`)
 - **Parameters**: `16.65M` (`V=10,000` ONNX) / `19.50M` (`V=21,139` PyTorch) · **`9.48M` encoder**
 - **Base Pretrained Model**: [`hfl/chinese-lert-small`](https://huggingface.co/hfl/chinese-lert-small) (HFL, **Apache-2.0**)
-- **Primary ONNX Artifact (`V=10,000` Pure-INT8)**: `model.int8_sq.onnx` + `vocab.pruned_10000.txt`
+- **Primary ONNX Artifact (`V=10,000` Pure-INT8)**: `onnx/model.int8_sq.onnx` + `onnx/vocab.pruned_10000.txt`
   - **Size**: **`17.39 MiB`** (`18,236,444 B` / `15.25 MiB` gzip) · pure opset-17 `MatMulInteger`
   - **Parity vs PyTorch FP32**: **`max_logit_diff = 0.0358 / 0.0248 / 0.0405`**
-  - **Native CPU p50**: **`3.53 / 8.23 / 9.40 ms`** (4T, `6 / 41 / 50` tok)
-- **Ultra-Tiny INT4 Companion Export**: `model.int4_full_sq_b64_sym_a8w4.onnx` = **`10.38 MiB`** (`9.13 MiB` gzip · `COLD 0.8989` · `Live-30 27/30` · `119-Replay 63/119`)
-- **GitHub Repository**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai)
+  - **Native CPU p50**: **`3.53 / 8.23 / 9.40 ms`** (4T, `6 / 41 / 50` tok) · **`25.84 ms`** live `onnxruntime-web 1.20.1` WASM
+- **Ultra-Tiny INT4 Companion Export**: `onnx/model.int4_full_sq_b64_sym_a8w4.onnx` (`10.38 MiB` / `9.13 MiB` gzip · `COLD 0.8989` · `Live-30 27/30` · `119-Replay 63/119`) + `onnx/metadata.int4_full_sq_b64_sym_a8w4.json`
+- **Live Browser WASM Demo**: [zha-chicken/yanwai Space](https://huggingface.co/spaces/zha-chicken/yanwai)
+- **GitHub Repository & Release**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) · [Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)
 
 ---
 
@@ -54,13 +55,31 @@ pipeline_tag: text-classification
 
 ## Quick Start
 
+### 1. PyTorch / Transformers (`trust_remote_code=True`, Zero External Deps)
+
 ```python
+from transformers import AutoModel, AutoTokenizer
+
+repo_id = "zha-chicken/yanwai-santa-edge2x-lert-v3"
+tokenizer = AutoTokenizer.from_pretrained(repo_id)
+model = AutoModel.from_pretrained(repo_id, trust_remote_code=True)
+model.eval()
+
+print(model.predict(reply="大啥笔儿吧", domain="standalone", tokenizer=tokenizer)["flags"])
+print(model.predict(reply="傻人有傻福", domain="standalone", tokenizer=tokenizer)["flags"])
+```
+
+### 2. Zero-PyTorch `17.39 MiB` Pure-INT8 ONNX (`onnxruntime` + `numpy` Only)
+
+```python
+from huggingface_hub import hf_hub_download
 from zhtone.onnx_predictor import YanwaiOnnxPredictor
 
+repo_id = "zha-chicken/yanwai-santa-edge2x-lert-v3"
 pred = YanwaiOnnxPredictor(
-    onnx_path="model.int8_sq.onnx",
-    vocab_path="vocab.pruned_10000.txt",
-    meta_path="metadata.json",
+    onnx_path=hf_hub_download(repo_id, "onnx/model.int8_sq.onnx"),
+    vocab_path=hf_hub_download(repo_id, "onnx/vocab.pruned_10000.txt"),
+    meta_path=hf_hub_download(repo_id, "metadata.json"),
 )
 print(pred.predict(reply="大啥笔儿吧", domain="standalone")["flags"])
 print(pred.predict(reply="傻人有傻福", domain="standalone")["flags"])

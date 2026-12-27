@@ -24,18 +24,19 @@ pipeline_tag: text-classification
 
 # 言外 Yanwai Santa Mini ⭐ (44.19 MiB INT4 / 76.83 MiB INT8 Ultra-Low-FP Mid-Edge — Apache-2.0)
 
-> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Staging Status**: Verified Locally (Zero External Push)  
-> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Quintuple `0/0` Zero-Leakage Certified)
+> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Tier**: **⭐ Mid-Edge Ultra-Low-FP CPU Champion** · **Official Release**: [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa) · [Live Browser WASM Space](https://huggingface.co/spaces/zha-chicken/yanwai)  
+> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Sextuple `0/0` Zero-Leakage Certified)
 
 **言外 Yanwai Santa Mini (`yanwai-santa-mini`)** is a **`6L H=768` (`78.23M` params)** desktop/mobile/local-server pragmatics model whose **`44.19 MiB` SmoothQuant INT4 (`SQ-A8W4-b64-sym`)** export cuts size **`-42.5%`** vs INT8 (`76.83 MiB`) and **`-52.9%`** vs `yanwai-v12-mini` (`93.89 MiB`), runs **`1.48×` faster on 1T CPU**, and sets an **all-time Yanwai family record of just `3.3%` (`2/60`) on DeepSeek R1 `fp_traps`** alongside **`Diag31 30/31`**, **`COLD 0.9038`**, **`SCCD 0.8523`**, and **`ToxiCloakCN unseen 0.8132`**!
 
 - **Model Tier**: Mid-Edge / Desktop / Local-CPU Ultra-Low-FP Champion (`6L H=768`, 4-Teacher `Santa-8B` Super-KD + `fv=14`)
 - **Parameters**: `78.23M` (`6L, h=768`)
 - **Base Pretrained Model**: [`hfl/rbt6`](https://huggingface.co/hfl/rbt6) (HFL, **Apache-2.0**)
-- **Recommended ONNX Artifact**: `model.int4_full_sq_b64_sym_a8w4.onnx` + `metadata.int4_full_sq_b64_sym_a8w4.json`
+- **Recommended ONNX Artifact**: `onnx/model.int4_full_sq_b64_sym_a8w4.onnx` + `onnx/metadata.int4_full_sq_b64_sym_a8w4.json`
   - **Size**: **`44.19 MiB`** (`46,336,580 B` / `39.23 MiB` gzip) · `5.98 / 22.39 / 26.56 ms` p50 (4T CPU) · **`154 MB` RSS** (`1.48×` faster 1T on Live-30 than INT8!)
-- **Alternative Pure-INT8 Artifact**: `model.int8.onnx` = **`76.83 MiB`** (`80,557,448 B`), `5.59 / 16.44 / 19.19 ms` p50 (4T CPU), `max_logit_diff = 0.0208–0.0891`
-- **GitHub Repository**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai)
+- **Alternative Pure-INT8 Artifact**: `onnx/model.int8.onnx` = **`76.83 MiB`** (`80,557,448 B`), `5.59 / 16.44 / 19.19 ms` p50 (4T CPU), `max_logit_diff = 0.0208–0.0891`
+- **Live Browser WASM Demo**: [zha-chicken/yanwai Space](https://huggingface.co/spaces/zha-chicken/yanwai)
+- **GitHub Repository & Release**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) · [Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)
 
 ---
 
@@ -59,6 +60,15 @@ model.eval()
 
 print(model.predict(reply="真/是/个/大/傻/福", domain="standalone", tokenizer=tokenizer)["flags"])
 print(model.predict(reply="傻人有傻福", domain="standalone", tokenizer=tokenizer)["flags"])
+
+# Zero-PyTorch 44.19 MiB INT4 ONNX (154 MB RSS, ~6.0-26.6ms 4T CPU):
+# from huggingface_hub import hf_hub_download
+# from zhtone.onnx_predictor import YanwaiOnnxPredictor
+# pred = YanwaiOnnxPredictor(
+#     onnx_path=hf_hub_download(repo_id, "onnx/model.int4_full_sq_b64_sym_a8w4.onnx"),
+#     vocab_path=hf_hub_download(repo_id, "vocab.txt"),
+#     meta_path=hf_hub_download(repo_id, "onnx/metadata.int4_full_sq_b64_sym_a8w4.json"),
+# )
 ```
 
 ---

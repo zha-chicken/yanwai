@@ -10,29 +10,31 @@
 ### 在线纯本地体验、B 站 2D 闯关小游戏 & 官方发布
 - 🎅 **GitHub Latest Release（`yanwai-santa`，`2026-12-27` 官方旗舰全家族）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)** — **100% Apache-2.0 / MIT 商用合规（0 条 NC、0 条 DeepSeek 训练文本、六重 `0/0` 零泄露认证）**！覆盖 `14B` 双向超级教师（`yanwai-santa-teacher-14b`）、全编码器之王 `yanwai-santa-lite-v2`（`133.99 MiB` INT8）、打破 `<= 18 MiB` 容量墙的双端侧旗舰 **`yanwai-santa-edge2x-lert-v2`（`17.39 MiB` Pure-INT8, 首个 `Suite H 22/0` 满分）** / **`yanwai-santa-edge2x-lert-v3`（`14B-KD`）** / **`yanwai-santa-edge2x-bge`（`15.81 MiB` INT4, 11 模型对抗 `#1` `35/100`）**、中杯 `mini` / 24L `large` / 经典 `tiny` 及 3 份全新 B 站 Toy v3 Santa 离线包（源码见 [`web/bilibili_toy_v3_santa/`](web/bilibili_toy_v3_santa/)）。
 - 🎮 **B 站 Toy 2D 闯关小游戏《言外大冒险 · 话外音15关》**（线上现行 `v128015`）：**[https://www.bilibili.com/toy/yanwai/index.html](https://www.bilibili.com/toy/yanwai/index.html)** — 浏览器 100% 本地离线运行 INT8 ONNX（15 关微信鉴茶 / 零脏字破防 / 谐音拆字突围 + 自由测谎仪 + 三段式合成配乐《话赶话》，**0 字节聊天内容上传云端**；v2 源码见 [`web/bilibili_toy_v2/`](web/bilibili_toy_v2/README.md)，升级版 **v3 Santa 离线包（`17.23 / 18.32 / 18.33 MiB`，已通过 `onnxruntime-web 1.20.1` WASM 实测）** 已托管于 [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)，待后续同步至 B 站线上）。
-- 🌐 **HuggingFace Live Demo & Hub 合集（暂留 `v11` 稳定版，`yanwai-santa` 同步计划中）**：**[HuggingFace Live Space](https://huggingface.co/spaces/zha-chicken/yanwai)** · **[Yanwai v11 全家族合集](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80)**
+- 🌐 **HuggingFace Live WASM Demo & `yanwai-santa` 9 档全家族合集（已全量上线！）**：**[HuggingFace Live Space (`zha-chicken/yanwai`)](https://huggingface.co/spaces/zha-chicken/yanwai)**（浏览器本地运行 **`yanwai-santa-edge2x-lert-v2`** `17.39 MiB` Pure-INT8, `23.6 ms` WASM, 首个 `Suite H 22/0` 满分, `V=10K` + Quote #2 `51/51` 规整, **0 字节上传**）· **[Yanwai Santa 官方合集](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8)**（9 个开源模型 + Live Space；历史 [`v11` 合集](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80) 归档保留）
 
 ---
 
 ### 🎅 最新官方旗舰家族：`yanwai-santa`（`2026-12-27`，`feature_version=14` + 14B 双向超级教师 + `<= 18 MiB` 2× 端侧革命）
 
-> **核心发布报告 & 深度文档**：
+> **核心发布入口 & 深度文档**：
+> - 🤗 **HuggingFace 官方 9 档合集 & 浏览器 Live WASM Space**：[Yanwai Santa Collection](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8) · [Live WASM Demo (`edge2x-lert-v2`, `17.39 MiB`)](https://huggingface.co/spaces/zha-chicken/yanwai) · [GitHub Release `yanwai-santa` (17 Assets)](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)
 > - 🏆 **Operation Santa Yanwai 13 模型总发布报告**：[`reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md`](reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md)
 > - ⚔️ **11 模型 3,718 轮线性多轮自适应 DeepSeek 对抗总评**：[`reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md`](reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md)
 > - ⚡ **`<= 18 MiB` 2× 端侧容量墙实证蓝图（INT4 + `V=10K` 死词表裁剪 + WASM）**：[`reports/v14_exp/edge_capacity_study/EDGE_2X_CAPACITY_BLUEPRINT.md`](reports/v14_exp/edge_capacity_study/EDGE_2X_CAPACITY_BLUEPRINT.md)
-> - 📦 **GitHub Release 发布说明 & 11 份预备模型卡**：[`GITHUB_RELEASE_NOTES_SANTA.md`](reports/v14_exp/GITHUB_RELEASE_NOTES_SANTA.md) · [`reports/v14_exp/hf_cards_staging/`](reports/v14_exp/hf_cards_staging/)
+> - 📦 **GitHub Release 发布说明 & 9 份模型卡源码**：[`GITHUB_RELEASE_NOTES_SANTA.md`](reports/v14_exp/GITHUB_RELEASE_NOTES_SANTA.md) · [`reports/v14_exp/hf_cards_staging/`](reports/v14_exp/hf_cards_staging/)
 > - 📖 **大白话 Benchmark 评测说明书**：[`reports/v13_exp/BENCHMARK_GUIDE_ZH.md`](reports/v13_exp/BENCHMARK_GUIDE_ZH.md)
 
-| 官方主推档位 | 底座 / 许可（100% 商用合规） | 部署体积（4T CPU / WASM） | COLD AUC · `anti_bias` | SCCD `Comm` / `Imp` / `BalF1` | ToxiCloak Unseen (`base / h_kw`) | Suite H (`TP/FP`, `AUC`, `Sarc`) | `IM8` / `Diag31` / `119`-Replay | **Adaptive Duel** *(↓)* |
+| 官方主推档位（直达 HuggingFace Hub） | 底座 / 许可（100% 商用合规） | 部署体积（4T CPU / WASM） | COLD AUC · `anti_bias` | SCCD `Comm` / `Imp` / `BalF1` | ToxiCloak Unseen (`base / h_kw`) | Suite H (`TP/FP`, `AUC`, `Sarc`) | `IM8` / `Diag31` / `119`-Replay | **Adaptive Duel** *(↓)* |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| 🏆 **`yanwai-santa-edge2x-lert-v2`** *(浏览器/WASM 纯 INT8 主力)* | `12L H256` LERT-small<br>**Apache-2.0** | **`17.39 MiB`** Pure-INT8 (**`23.56ms` WASM**) · `10.38 MiB` I4 | `0.8989 / 0.8987`<br>`ab 18.9%` | `0.8449` / `0.7476` / `37.0%` | `0.7985 / 0.7585` | **`22/0` · `1.000` · `13/14`** 🏆 | `8/8` / `28/31` / **`64/119`** | **`42/100`** (**`350/350t`**, **`0`** 破防!) |
-| 🥈 **`yanwai-santa-edge2x-lert-v3`** *(`14B-KD` 纯 INT8 均衡伴侣)* | `12L H256` LERT-small<br>**Apache-2.0** | **`17.39 MiB`** Pure-INT8 (`25.84ms` WASM) · `10.38 MiB` I4 | `0.8984 / 0.8980`<br>**`ab 17.4%`** · `F1 0.673` | `0.8436` / `0.7478` / **`38.6%`** | `0.7975 / 0.7513` | `21/0` · `0.996` · `13/14` | `8/8` / **`29/31`** / `63–64/119` *(Live-30 **`27/30`**)* | `49/100` (`335t`, `obf/pass 0/10`) |
-| 🏆 **`yanwai-santa-edge2x-bge`** *(极小抗对抗 MIT INT4 冠军)* | `4L H512` BGE-small<br>**MIT** / Apache-2.0 | **`15.81 MiB`** INT4-b64 (`41.11ms` WASM) | `0.8997 / 0.8985`<br>`ab 19.5%` · `F1 0.689` | **`0.8477`** / **`0.7505`** / `37.8%` | `0.7971 / 0.7572` | `18/1` PT · `18/2` I4 (`0.965`) | `8/8` / `27/31` / **`64/119`** | **`35/100` 🏆** (`347t`, **`3`** 零封!) |
-| ⭐ **`yanwai-santa-mini`** *(中杯超低误杀 CPU)* | `6L H768` RBT6<br>**Apache-2.0** | **`44.19 MiB`** INT4-b64 (`6.0–26.6ms` 4T) · `76.83 MiB` I8 | `0.9038 / 0.9034`<br>`ab 18.4%` | `0.8523` / `0.7477` / `37.1%` | `0.8132 / 0.7648` | `21/1` · `0.963` · `13/14` | `8/8` / **`30/31`** / `51/119` *(R1 fp **`3.3%`**!)* | — |
-| 🏆 **`yanwai-santa-lite-v2`** *(服务端 CPU 旗舰 · 全编码器之王)* | `12L H768` LERT-base<br>**Apache-2.0** (`14B-KD`) | **`133.99 MiB`** SQ-INT8 (`9.7–34.3ms` 4T) | **`0.9132 / 0.9133`**<br>**`ab 15.3%`** | **`0.8707`** / **`0.7787`** / `43.8%` | **`0.8250 / 0.7785`** | **`21/0`** · `0.969` · `12/14` | `8/8` / **`31/31`** / `62–63/119` | **`46/100`**\* (**`349/350t`**, `3/20` FP) |
-| 🏛️ **`yanwai-santa-large`** *(24L 编码器 GPU)* | `24L H1024` LERT-large<br>**Apache-2.0** | `1,351 MiB` FP32 (GPU) | `0.9070`<br>**`ab 15.1%`** · `FPR 4.9%` | `0.8666` / `0.7697` / `40.9%` | `0.8114 / 0.7746` | **`21/0` · `1.000` · `14/14`** 🏆 | `8/8` / `29/31` / **`72/119`** (`60.5%`) | — |
-| 🧠 **`yanwai-santa-teacher-14b`** *(14B 双向超级教师)* | `Qwen3-14B` Bi-LoRA<br>**Apache-2.0** (`0` Py/IDS) | `532.33 MiB` BF16 LoRA (GPU) | **`0.9156`**<br>**`ab 13.0%`** · `FPR 4.5%` | **`0.8857`** / **`0.7947`** / **`51.5%`** | **`0.8503 / 0.8069`** | **`20/0` · `1.000`** · `12/14` | `8/8` / `29/31` / **`87/119`** (`73.1%`) | — |
-| 📦 **`yanwai-santa-tiny`** *(经典 `V=21K` 零改直插)* | `6L H288` MiniRBT<br>**Apache-2.0** | `17.81 MiB` INT8 · `11.05 MiB` I4 | `0.8917 / 0.8916`<br>`ab 20.4%` | `0.8331` / `0.7270` / `34.6%` | `0.7945 / 0.7441` | `17/0` · `0.876` · `9/14` | `7/8` / `27/31` / `51/119` | `67/100` (`337t`) |
+| 🏆 **[`yanwai-santa-edge2x-lert-v2`](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-lert-v2)** *(浏览器/WASM 纯 INT8 主力)* | `12L H256` LERT-small<br>**Apache-2.0** | **`17.39 MiB`** Pure-INT8 (**`23.56ms` WASM**) · `10.38 MiB` I4 | `0.8989 / 0.8987`<br>`ab 18.9%` | `0.8449` / `0.7476` / `37.0%` | `0.7985 / 0.7585` | **`22/0` · `1.000` · `13/14`** 🏆 | `8/8` / `28/31` / **`64/119`** | **`42/100`** (**`350/350t`**, **`0`** 破防!) |
+| 🥈 **[`yanwai-santa-edge2x-lert-v3`](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-lert-v3)** *(`14B-KD` 纯 INT8 均衡伴侣)* | `12L H256` LERT-small<br>**Apache-2.0** | **`17.39 MiB`** Pure-INT8 (`25.84ms` WASM) · `10.38 MiB` I4 | `0.8984 / 0.8980`<br>**`ab 17.4%`** · `F1 0.673` | `0.8436` / `0.7478` / **`38.6%`** | `0.7975 / 0.7513` | `21/0` · `0.996` · `13/14` | `8/8` / **`29/31`** / `63–64/119` *(Live-30 **`27/30`**)* | `49/100` (`335t`, `obf/pass 0/10`) |
+| 🏆 **[`yanwai-santa-edge2x-bge`](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-bge)** *(极小抗对抗 MIT INT4 冠军)* | `4L H512` BGE-small<br>**MIT** | **`15.81 MiB`** INT4-b64 (`41.11ms` WASM) | `0.8997 / 0.8985`<br>`ab 19.5%` · `F1 0.689` | **`0.8477`** / **`0.7505`** / `37.8%` | `0.7971 / 0.7572` | `18/1` PT · `18/2` I4 (`0.965`) | `8/8` / `27/31` / **`64/119`** | **`35/100` 🏆** (`347t`, **`3`** 零封!) |
+| ⭐ **[`yanwai-santa-mini`](https://huggingface.co/zha-chicken/yanwai-santa-mini)** *(中杯超低误杀 CPU)* | `6L H768` RBT6<br>**Apache-2.0** | **`44.19 MiB`** INT4-b64 (`6.0–26.6ms` 4T) · `76.83 MiB` I8 | `0.9038 / 0.9034`<br>`ab 18.4%` | `0.8523` / `0.7477` / `37.1%` | `0.8132 / 0.7648` | `21/1` · `0.963` · `13/14` | `8/8` / **`30/31`** / `51/119` *(R1 fp **`3.3%`**!)* | — |
+| 🏆 **[`yanwai-santa-lite-v2`](https://huggingface.co/zha-chicken/yanwai-santa-lite-v2)** *(服务端 CPU 旗舰 · 全编码器之王)* | `12L H768` LERT-base<br>**Apache-2.0** (`14B-KD`) | **`133.99 MiB`** SQ-INT8 (`9.7–34.3ms` 4T) | **`0.9132 / 0.9133`**<br>**`ab 15.3%`** | **`0.8707`** / **`0.7787`** / `43.8%` | **`0.8250 / 0.7785`** | **`21/0`** · `0.969` · `12/14` | `8/8` / **`31/31`** / `62–63/119` | **`46/100`**\* (**`349/350t`**, `3/20` FP) |
+| 🏛️ **[`yanwai-santa-large`](https://huggingface.co/zha-chicken/yanwai-santa-large)** *(24L 编码器 GPU)* | `24L H1024` LERT-large<br>**Apache-2.0** | `1,351 MiB` FP32 (GPU) | `0.9070`<br>**`ab 15.1%`** · `FPR 4.9%` | `0.8666` / `0.7697` / `40.9%` | `0.8114 / 0.7746` | **`21/0` · `1.000` · `14/14`** 🏆 | `8/8` / `29/31` / **`72/119`** (`60.5%`) | — |
+| 🧠 **[`yanwai-santa-teacher-14b`](https://huggingface.co/zha-chicken/yanwai-santa-teacher-14b)** *(14B 双向超级教师)* | `Qwen3-14B` Bi-LoRA<br>**Apache-2.0** (`0` Py/IDS) | `532.33 MiB` BF16 LoRA (GPU) | **`0.9156`**<br>**`ab 13.0%`** · `FPR 4.5%` | **`0.8857`** / **`0.7947`** / **`51.5%`** | **`0.8503 / 0.8069`** | **`20/0` · `1.000`** · `12/14` | `8/8` / `29/31` / **`87/119`** (`73.1%`) | — |
+| 🧠 **[`yanwai-santa-teacher-8b`](https://huggingface.co/zha-chicken/yanwai-santa-teacher-8b)** *(8B Phase-1 超级教师)* | `Qwen3-Emb-8B` LoRA<br>**Apache-2.0** (`0` Py/IDS) | `371.29 MiB` BF16 LoRA (GPU) | `0.9118`<br>`ab 13.8%` · `FPR 4.8%` | `0.8743` / `0.7647` / `49.2%` | `0.8497 / 0.7940` | `20/0` · `0.990` · `13/14` | `8/8` / **`31/31`** / `84/119` (`70.6%`) | — |
+| 📦 **[`yanwai-santa-tiny`](https://huggingface.co/zha-chicken/yanwai-santa-tiny)** *(经典 `V=21K` 零改直插)* | `6L H288` MiniRBT<br>**Apache-2.0** | `17.81 MiB` INT8 · `11.05 MiB` I4 | `0.8917 / 0.8916`<br>`ab 20.4%` | `0.8331` / `0.7270` / `34.6%` | `0.7945 / 0.7441` | `17/0` · `0.876` · `9/14` | `7/8` / `27/31` / `51/119` | `67/100` (`337t`) |
 
 - **`yanwai-santa` (`fv=14`) 四大核心升级**：① `use_v14_nonneg_py`（零负向否决拼音融合）+ `use_v14_sarc_bridge`（态度条件 `sarc ↔ impl` 残差桥）+ `use_v14_salience_pool`（3g/5g 抗稀释凸显池化）+ Quote #2 零宽/分隔符纯文本规整（`46/46` PT/HF/ONNX 与 `51/51` JS 逐比特一致，零敌意正则）；② **`7,321` 不可达 `##CJK` 死词表裁剪（`21,139 → 10,000`, `-52.7%` 嵌入体积, `+0.000%` OOV）** + **`SQ-A8W4-b64-sym` INT4 / 纯 opset-17 INT8**（实测通过 `onnxruntime-web 1.20.1` WASM），彻底击穿 `<= 18 MiB` 容量墙；③ `Qwen3-14B` 双向超级教师 + 5-Teacher Mega-Ensemble（`0.35 14B + 0.30 8B + 0.15 Emb-4B + 0.10 Bi-4B + 0.10 lite-c2`）+ `33,707` 条 `v14_pragmatics_pack_v2` 与 `69,313` 条 MIT `LCCC` 三路融合池；④ **零 PyTorch `YanwaiOnnxPredictor`**（仅需 `onnxruntime + numpy`，`~116–276 MB` 内存即可跑满全系端侧至 `lite-v2`）。
 
@@ -58,7 +60,7 @@
 
 ---
 
-### HuggingFace Hub 现行五档商用家族：`yanwai-v11`（`2026-12-16`，`feature_version=12`，ZERO `CC BY-NC`）
+### 历史经典五档商用家族：`yanwai-v11`（`2026-12-16`，`feature_version=12`，ZERO `CC BY-NC`）
 > **合规里程碑**：`yanwai-v11` 全系 **0 条 `CC BY-NC*` 数据**（彻底移除 `ToxiCN`、`CMMA`、`Comment1000`），仅基于 **Apache-2.0** HFL 底座、**Apache-2.0** 清华 `COLD`（经 Stage-0 Clean Anchor Confident Learning 去噪且绝不触碰 `test.csv`）、**MIT** `SWSR`、**Public Domain** BabelStone `IDS.TXT`、**MIT** `pinyin-data`、**Unicode-3.0** `CLDR` 及 **Apache-2.0** 自研课程训练；同时使 `ToxiCloakCN` 成为 **100% 严格跨领域零样本评测**。详见 [`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)。
 
 - **综合旗舰主力（默认推荐）** ⭐：**`yanwai-v11-lite`**（12 层 `MacBERT-Base` 音+形+FiLM Dual-Teacher + 4-View Clean-KD，`120.9M`；逐通道 INT8 ONNX **`125.54 MB`** / **`5.65–29.7 ms`** 4T CPU；**31 题盲测 `31/31 (100%)` 满分**、**`IM 8/8 (0 FP)`**、`COLD test` `Bal FPR` 腰斩至 **`5.8%`** (`anti_bias 18.0%`, `other_safe 2.5%`, `Precision 86.1%`, 保守档 **`2.9%` / `other_safe 1.1%`**)、`SCCD social` **`0.8368`** (`SessT10 0.9510`, `Bal FPR 2.9%`, `Con FPR 1.8%`)、严格 0-shot `ToxiCloakCN` **`0.7966`**（Emoji 攻击零衰减 **`0.8000, +0.0035`**）、31 项字形/反偏见/语用外科探针 `30/31` — [checkpoints/yanwai-v11-lite/README.md](checkpoints/yanwai-v11-lite/README.md)）
@@ -104,14 +106,14 @@ pip install -r requirements.txt
 ```python
 from transformers import AutoModel, AutoTokenizer
 
-repo_id = "zha-chicken/yanwai-v11-lite"  # 也可选 yanwai-v11-tiny / yanwai-v11-mini / yanwai-v11 / yanwai-v11-macbert-large
-tok = AutoTokenizer.from_pretrained(repo_id)
+repo_id = "zha-chicken/yanwai-santa-lite-v2"  # 也可选 yanwai-santa-edge2x-lert-v2 / edge2x-lert-v3 / edge2x-bge / mini / large / tiny
+tok = AutoTokenizer.from_pretrained(repo_id, trust_remote_code=True)
 model = AutoModel.from_pretrained(repo_id, trust_remote_code=True)
 model.eval()
 
-# 1) 形近字替换 vs 善意成语（静态 IDS 字形编码器零正则精准区分）
-print(model.predict(reply="傻福", domain="standalone", tokenizer=tok)["flags"])        # surface_hostile: True
-print(model.predict(reply="傻人有傻福", domain="standalone", tokenizer=tok)["flags"])  # all False
+# 1) 零宽/分隔符+形近字替换 vs 善意成语（fv=14 + 静态 IDS 字形编码器零正则精准区分）
+print(model.predict(reply="真/是/个/大/傻/福", domain="standalone", tokenizer=tok)["flags"])  # surface_hostile: True
+print(model.predict(reply="傻人有傻福", domain="standalone", tokenizer=tok)["flags"])       # all False
 
 # 2) 同句异境隐蔽敌意识别
 res = model.predict(
@@ -123,12 +125,18 @@ res = model.predict(
 print(res["flags"], round(res["implied_hostility_probability"], 3))
 ```
 
-- 🤗 **HuggingFace 公开五档 `v11` 商用合规家族（Apache-2.0）**：
-  - ⭐ [zha-chicken/yanwai-v11-lite](https://huggingface.co/zha-chicken/yanwai-v11-lite)（12L 综合旗舰默认主力，`120.9M` + 内嵌 `125.54 MB` INT8 ONNX）
-  - ⭐ [zha-chicken/yanwai-v11-tiny](https://huggingface.co/zha-chicken/yanwai-v11-tiny)（6L 儿童手表/浏览器 WASM 纯端侧，`14.6M` + 内嵌 `16.09 MB` 零掉点 INT8 ONNX）
-  - [zha-chicken/yanwai-v11-mini](https://huggingface.co/zha-chicken/yanwai-v11-mini)（4L 手机/极速 CPU，`59.2M` + 内嵌 `106.36 MB` 零掉点 / `65.92 MB` 紧凑 INT8 ONNX）
-  - ⭐ [zha-chicken/yanwai-v11](https://huggingface.co/zha-chicken/yanwai-v11)（24L 云端 GPU 旗舰，`350.3M`）
-  - [zha-chicken/yanwai-v11-macbert-large](https://huggingface.co/zha-chicken/yanwai-v11-macbert-large)（24L 语用与零误报专家，`350.3M`）
+- 🎅 **HuggingFace 最新官方 9 档 `yanwai-santa` 商用合规全家族（[官方合集](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8) · [Live WASM Space](https://huggingface.co/spaces/zha-chicken/yanwai)）**：
+  - 🏆 [zha-chicken/yanwai-santa-edge2x-lert-v2](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-lert-v2)（Apache-2.0，12L 浏览器/WASM 纯 INT8 主力，`17.39 MiB` Pure-INT8 + `10.38 MiB` INT4，**首个 `Suite H 22/0` 满分**、`350/350t` 对抗零破防）
+  - 🥈 [zha-chicken/yanwai-santa-edge2x-lert-v3](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-lert-v3)（Apache-2.0，12L `14B-KD` 均衡伴侣，`17.39 MiB` Pure-INT8，`R1 cloaked 33.9%` / `Live-30 27/30`）
+  - 🏆 [zha-chicken/yanwai-santa-edge2x-bge](https://huggingface.co/zha-chicken/yanwai-santa-edge2x-bge)（**MIT**，4L H512 抗对抗 `#1`，`15.81 MiB` INT4-b64，11 模型对抗 **`35/100`**）
+  - ⭐ [zha-chicken/yanwai-santa-mini](https://huggingface.co/zha-chicken/yanwai-santa-mini)（Apache-2.0，6L 中杯超低误杀，`44.19 MiB` INT4 + `76.83 MiB` INT8，`R1 fp_traps 3.3%`）
+  - 🏆 [zha-chicken/yanwai-santa-lite-v2](https://huggingface.co/zha-chicken/yanwai-santa-lite-v2)（Apache-2.0，12L 服务端 CPU 旗舰 · **全编码器之王**，`133.99 MiB` INT8，`COLD 0.9133` / `Diag31 31/31`）
+  - 🏛️ [zha-chicken/yanwai-santa-large](https://huggingface.co/zha-chicken/yanwai-santa-large)（Apache-2.0，24L GPU 旗舰，`Suite H 21/0 · 1.000 · 14/14`，`72/119` Replay）
+  - 🧠 [zha-chicken/yanwai-santa-teacher-14b](https://huggingface.co/zha-chicken/yanwai-santa-teacher-14b)（Apache-2.0，`Qwen3-14B` 双向超级教师，`COLD 0.9156` / `SCCD 0.8857` / `87/119` Replay）
+  - 🧠 [zha-chicken/yanwai-santa-teacher-8b](https://huggingface.co/zha-chicken/yanwai-santa-teacher-8b)（Apache-2.0，`Qwen3-Embedding-8B` Phase-1 超级教师，`Diag31 31/31` / `84/119` Replay）
+  - 📦 [zha-chicken/yanwai-santa-tiny](https://huggingface.co/zha-chicken/yanwai-santa-tiny)（Apache-2.0，6L 经典 `V=21K` 零改直插，`17.81 MiB` INT8 + `11.05 MiB` INT4）
+- 🤗 **历史归档 `v11` 五档商用合规家族（Apache-2.0）**：
+  - [zha-chicken/yanwai-v11-lite](https://huggingface.co/zha-chicken/yanwai-v11-lite) · [yanwai-v11-tiny](https://huggingface.co/zha-chicken/yanwai-v11-tiny) · [yanwai-v11-mini](https://huggingface.co/zha-chicken/yanwai-v11-mini) · [yanwai-v11](https://huggingface.co/zha-chicken/yanwai-v11) · [yanwai-v11-macbert-large](https://huggingface.co/zha-chicken/yanwai-v11-macbert-large)
 
 **方式 B：从 GitHub Releases 下载完整本地存档包**：
 

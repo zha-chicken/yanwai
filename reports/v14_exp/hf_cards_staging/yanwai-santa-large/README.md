@@ -20,15 +20,16 @@ pipeline_tag: text-classification
 
 # 言外 Yanwai Santa Large 🏛️🏆 (24L Encoder Flagship · Suite H 1.000 / 14/14 Sarc · 60.5% 119-Replay — Apache-2.0)
 
-> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Staging Status**: Verified Locally (`[verified-large]`, Zero External Push)  
-> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Quintuple `0/0` Zero-Leakage Certified)
+> **Release Codename**: `yanwai-santa` (`feature_version=14`) · **Tier**: **🏛️ 24L Encoder GPU Flagship** · **Official Release**: [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa) · [Live Browser WASM Space](https://huggingface.co/spaces/zha-chicken/yanwai)  
+> **Commercial Purity**: **100% Apache-2.0 / MIT** (`no_nc_corpora=True`, `0%` `CC BY-NC` training data, `0` DeepSeek training text, Sextuple `0/0` Zero-Leakage Certified)
 
 **言外 Yanwai Santa Large (`yanwai-santa-large`)** is the **`24L H=1024` (`354.01M` params)** encoder-family flagship of Operation Santa Yanwai (`feature_version=14`). Combining 24 layers of `hfl/chinese-lert-large` linguistic pretraining (`MLM + POS + NER + DEP`) with `fv=14` (`use_v14_nonneg_py`, `use_v14_sarc_bridge`, `use_v14_salience_pool`) and 4-Teacher `Santa-8B` Super-KD, it achieves **PERFECT `Suite H ROC AUC = 1.0000` & `Sarcasm = 14/14` (`21/22 TP, 0/22 FP, 22/22 Wins, BenFP 0/22`)**, sets a **new all-time encoder record of `72/119 (60.5%)`** on the locked historical adaptive DeepSeek break replay suite, and records the **all-time lowest encoder `COLD` false positive rates (`BalFPR = 4.9%`, `anti_bias = 15.1%`)**!
 
 - **Model Tier**: `24L` Encoder Server GPU Flagship (`hfl/chinese-lert-large`, 4-Teacher `Santa-8B` Super-KD + `fv=14`)
 - **Parameters**: `354.01M` (`24L, h=1024`; `354.28M` incl. embedded static phonology/IDS buffers; `1,351 MiB` FP32 `model.safetensors`)
 - **Base Pretrained Model**: [`hfl/chinese-lert-large`](https://huggingface.co/hfl/chinese-lert-large) (HFL, **Apache-2.0**)
-- **GitHub Repository**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai)
+- **Live Browser WASM Demo**: [zha-chicken/yanwai Space](https://huggingface.co/spaces/zha-chicken/yanwai)
+- **GitHub Repository & Release**: [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) · [Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)
 
 ---
 
