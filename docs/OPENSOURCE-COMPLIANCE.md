@@ -1,80 +1,115 @@
-# Yanwai Open-Source Licensing, Base Models & Data Provenance Audit
+# Yanwai Open-Source Licensing, Base Models & Data Provenance Audit (`v1` → `v16`)
 
-Every pretrained backbone, auxiliary lexical/glyph resource, training corpus, and held-out external benchmark used in **言外 (Yanwai)** is documented below for full transparency, academic attribution, and non-redistribution compliance.
+Every pretrained backbone, auxiliary lexical/glyph resource, training corpus, weight license, and strictly held-out `EVAL-ONLY` external benchmark used in **言外 (Yanwai)** is documented below for complete transparency, academic attribution, and non-redistribution compliance.
 
-> **Milestone (`yanwai-v11`, `2026-12-16`) — 100% Commercial-Clean (`--no-nc-corpora`, Apache-2.0)**:
-> Starting with **`yanwai-v11` (`feature_version=12`)**, **zero rows** from any `CC BY-NC*` dataset (`ToxiCN`, `CMMA`, `Comment1000`) are used in training, distillation, selection, or calibration. All 5 `yanwai-v11*` model tiers are trained exclusively on permissive-license / non-NC sources (`Apache-2.0` Tsinghua `COLD` train/dev, `MIT` `SWSR`, non-NC Chinese pragmatics corpora, `Public Domain` BabelStone `IDS.TXT`, `MIT` `pinyin-data`, `Unicode-3.0` `CLDR`, `Apache-2.0` HFL encoders, and `Apache-2.0` original Yanwai curricula).
+> **Commercial-Clean Lineage (`yanwai-v11` `2026-12-16` → `yanwai-santa` `v14` → `yanwai-nextgen` `v15` → `yanwai-v16` `2026-12-30`) — ZERO `CC BY-NC` (`--no-nc-corpora`)**:
+> Starting with **`yanwai-v11` (`feature_version=12`)** and maintained strictly across **`yanwai-santa` (`fv=14`)**, **`yanwai-nextgen` (`fv=15`)**, and **`yanwai-v16` (`fv=16`)**, **zero rows (`0`)** from any `CC BY-NC*` dataset (`ToxiCN`, `CMMA`, `Comment1000`) and **zero rows (`0`)** of DeepSeek / closed-source LLM generated text enter training, distillation, selection, or calibration. All `v11..v16` releases are built strictly on permissive **Apache-2.0 / MIT** pretrained backbones, permissive/non-NC training corpora, and Decuple++ `0/0` zero-leakage certified original Apache-2.0 curricula.
 
 ---
 
-## 1. Code, Pretrained Backbones & Auxiliary Resources (Permissive Licenses)
+## 1. Code, Pretrained Backbones & Auxiliary Resources (100% Permissive Licenses)
 
-| Component | Exact Source / Repo | License | Provenance & Notes |
+| Component | Exact Source / Repo | License | Lineage & Provenance Notes |
 | :--- | :--- | :---: | :--- |
-| Model architecture, training/eval pipelines & IM stream SDK (`zhtone/`, `hf/`, `scripts/`) | [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) | **Apache-2.0** | Original code written for Yanwai (`feature_version=1..12`, zero regex hostility rules). |
-| Original zero-leakage synthetic contrastive curricula (`zhtone/event_synth.py`, `zhtone/yanwai_v*_synth.py`) | [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) | **Apache-2.0** | Original contrastive training data created for Yanwai; audited `0/0` overlap against all natural test splits & external benchmarks via `scripts/audit_v6_leakage.py`. |
-| Base encoder (`yanwai-v11` / `v10`) | [hfl/chinese-roberta-wwm-ext-large](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large) | **Apache-2.0** | Harbin Institute of Technology & iFLYTEK Research (HFL) 24L Chinese RoBERTa-WWM-Ext-Large. |
-| Base encoder (`yanwai-v11-macbert-large` / `v10`) | [hfl/chinese-macbert-large](https://huggingface.co/hfl/chinese-macbert-large) | **Apache-2.0** | HFL 24L Chinese MacBERT-Large. |
-| Base encoder (`yanwai-v11-lite` / `v10`) | [hfl/chinese-macbert-base](https://huggingface.co/hfl/chinese-macbert-base) | **Apache-2.0** | HFL 12L Chinese MacBERT-Base. |
-| Base encoder (`yanwai-v11-mini` / `v10`) | [hfl/rbt4](https://huggingface.co/hfl/rbt4) | **Apache-2.0** | HFL 4L Chinese RBT4. |
-| Base encoder (`yanwai-v11-tiny` / `v10`) | [hfl/minirbt-h256](https://huggingface.co/hfl/minirbt-h256) | **Apache-2.0** | HFL 6L Chinese MiniRBT-h256. |
-| Mandarin phonetic lookup buffers (`vocab_init_ids`, `vocab_final_ids`, `vocab_tone_ids`) | [mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data) | **MIT** | Derived deterministically from `pinyin.txt` and embedded as integer buffers inside `model.safetensors` / ONNX (zero runtime `pypinyin` dependency). |
-| Static Hanzi IDS visual glyph component buffers (`vocab_glyph_*_ids`, `fv=12`) | [BabelStone IDS (`IDS.TXT`, Unicode 16.0)](https://www.babelstone.co.uk/CJK/IDS.TXT) | **Public Domain (CC0)** | Maps `7,321/7,321` vocab Hanzi (`100%`) into static `(c1, c2, c3, struct)` buffers inside `model.safetensors` / ONNX for zero-regex visual-glyph substitution recognition. |
+| Model architecture, training/eval pipelines, chat-window canonicalizer & IM stream SDK (`zhtone/`, `hf/`, `scripts/`) | [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) | **Apache-2.0** | Original code written for Yanwai (`feature_version=1..16`, incl. `zhtone/chat_window.py`, `YanwaiOnnxPredictor`, `YanwaiStreamEngine v3`, QAT-INT4, CalGuard; zero regex hostility rules). |
+| Original zero-leakage contrastive & multi-turn curricula (`zhtone/yanwai_v*_synth.py`, `v14_pragmatics_pack_v2`, `youth_campus_train_pack`, `multiturn_chat_train_pack`) | [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) | **Apache-2.0** | Original synthetic/authored data created for Yanwai; certified `0/0` overlap against all natural test splits & held-out benchmarks (`Decuple++` zero-leakage gate). |
+| **LERT** backbones (`12L×256`, `12L×768`, `24L×1024`) | [hfl/chinese-lert-small](https://huggingface.co/hfl/chinese-lert-small) · [chinese-lert-base](https://huggingface.co/hfl/chinese-lert-base) · [chinese-lert-large](https://huggingface.co/hfl/chinese-lert-large) | **Apache-2.0** | HFL linguistic-pretrained encoders powering `yanwai-santa`, `yanwai-nextgen`, and `yanwai-v16` (`watch-10m`, `edge2x-lert-v2/v3`, `lite-v2/v15/v16`, `large`). |
+| **BGE-small-zh** backbone (`4L×512`, `5L` LLaMA-Pro, `4L→6L` UpLoop) | [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) | **MIT** | BAAI 4L×512 encoder powering `yanwai-santa-edge2x-bge`, `yanwai-nextgen-edge-bge*`, and `yanwai-v16-edge-bge*`. |
+| **Qwen3** offline Super-Teacher backbones (`14B`, `8B`, `4B`) | [Qwen/Qwen3-14B](https://huggingface.co/Qwen/Qwen3-14B) · [Qwen3-Embedding-8B](https://huggingface.co/Qwen/Qwen3-Embedding-8B) · [Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B) · [Qwen3-4B](https://huggingface.co/Qwen/Qwen3-4B) | **Apache-2.0** | Alibaba Qwen Team Apache-2.0 backbones fine-tuned exclusively on `0-NC` corpora to generate offline soft KD targets (`yanwai-santa-teacher-{14b,8b}`, `v13` 4B teachers). |
+| **HFL Classic** encoders (`RoBERTa-Large`, `MacBERT-Large/Base`, `RBT6`, `RBT4`, `MiniRBT-h288/h256`) | [hfl/chinese-roberta-wwm-ext-large](https://huggingface.co/hfl/chinese-roberta-wwm-ext-large) · [chinese-macbert-large](https://huggingface.co/hfl/chinese-macbert-large) · [chinese-macbert-base](https://huggingface.co/hfl/chinese-macbert-base) · [rbt6](https://huggingface.co/hfl/rbt6) · [rbt4](https://huggingface.co/hfl/rbt4) · [minirbt-h288](https://huggingface.co/hfl/minirbt-h288) · [minirbt-h256](https://huggingface.co/hfl/minirbt-h256) | **Apache-2.0** | Powering `yanwai-v11` (all 5 tiers), `yanwai-santa-{mini,tiny}`, and historical `v1..v10`. |
+| Mandarin phonetic lookup buffers (`vocab_init/final/tone_ids`) | [mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data) | **MIT** | Deterministically compiled into static integer buffers inside `model.safetensors` / ONNX (zero runtime `pypinyin` dependency). |
+| Static Hanzi IDS visual glyph buffers (`vocab_glyph_*_ids`, `fv>=12`) | [BabelStone IDS (`IDS.TXT`, Unicode 16.0)](https://www.babelstone.co.uk/CJK/IDS.TXT) | **Public Domain (CC0)** | Decomposes `7,321/7,321` vocab Hanzi (`100%`) into static `(c1, c2, c3, struct)` buffers for zero-regex visual-glyph substitution defense. |
 | Chinese Emoji semantic linearization (`zhtone/cldr_emoji_zh.json`) | [Unicode CLDR (`zh`)](https://github.com/unicode-org/cldr) | **Unicode-3.0** | Derived from official Unicode CLDR Chinese short annotations. |
 
----
-
-## 2. Training Corpora — `yanwai-v11` (Commercial-Clean, ZERO `CC BY-NC`)
-
-All third-party corpora are excluded via `.gitignore` and **zero raw corpus text is redistributed** in GitHub, GitHub Releases, or HuggingFace repositories.
-
-| Dataset | Authors / Venue | Source Repository | Upstream License | Role in `yanwai-v11` |
-| :--- | :--- | :--- | :---: | :--- |
-| **COLD** (`train`/`dev` only, Confident-Learning denoised) | Deng et al., EMNLP 2022 (Tsinghua CoAI) | [thu-coai/COLDataset](https://github.com/thu-coai/COLDataset) | **Apache-2.0** | Open-domain Chinese offensiveness (`train`/`dev` strictly deduplicated vs held-out benchmarks; `test.csv` **never** touched!) |
-| **SWSR** (`8,969` human-annotated Weibo comments + parent posts) | Jiang et al., WOAH / ACL 2022 | [aggiejiang/SWSR](https://github.com/aggiejiang/SWSR) | **MIT** | Social-thread & standalone sexism / abusive comments (thread-disjoint by `weibo_id`) |
-| **ToSarcasm** | Liang et al., CCL 2022 | [HITSZ-HLT/ToSarcasm](https://github.com/HITSZ-HLT/ToSarcasm) | Academic / non-NC | Topic-reply sarcasm (`train`/`dev` only; `test` held-out) |
-| **CIRON** | Xiang et al., LREC 2020 | [Christainx/Dataset_Chinese_Ciron](https://github.com/Christainx/Dataset_Chinese_Ciron) | Academic / non-NC | Weibo irony (`train`/`dev` only; `test` held-out) |
-| **CCAC 2024** | CCAC 2024 Sarcasm Task | [yanjiachu/SarcasmDetection](https://github.com/yanjiachu/SarcasmDetection) | Academic / non-NC | Social topic-reply sarcasm (topic-disjoint split) |
-| **NLPCC 2013–2014** | NLPCC Shared Task | [DinghaoXi/chinese-sentiment-datasets](https://github.com/DinghaoXi/chinese-sentiment-datasets) | Academic / non-NC | 7-class Chinese Weibo emotion classification |
-
-> **Zero Closed-Source LLM Synthetic Training Data**: No proprietary LLM APIs (e.g., DeepSeek, OpenAI, etc.) were used to generate training data for Yanwai. `deepseek-flash` is used solely in `scripts/eval_llm_vs_yanwai.py` as an external benchmark baseline.
+> **Explicitly Disqualified Backbones**: `hfl/chinese-pert-base` (`cc-by-nc-sa-4.0`) and untagged `license: None` HF checkpoints (e.g., `uer/chinese_roberta_L-6_H-512`, `nghuyong/ernie-3.0-mini-zh`) were audited and strictly disqualified from `yanwai-santa`, `yanwai-nextgen`, and `yanwai-v16` (see `reports/v15_nextgen/NEXTGEN_ARCH_FEASIBILITY.md`).
 
 ---
 
-## 3. Legacy Research Corpora (Used ONLY in `yanwai-v1..v10`, Removed in `v11`)
+## 2. Commercial-Clean Training Corpora (`yanwai-v11` → `yanwai-v16`, ZERO `CC BY-NC`)
 
-The following three `CC BY-NC*` corpora were used in legacy `yanwai-v1` through `yanwai-v10` and are **completely excluded (`0` rows)** from `yanwai-v11` via `--no-nc-corpora`:
+All third-party corpora live under `.gitignore`-excluded `data/` and **zero raw third-party corpus text is redistributed** in GitHub, GitHub Releases, or HuggingFace repositories.
 
-| Dataset | Authors / Venue | Source Repository | Upstream License | Status in `yanwai-v11` |
+### 2.1 Permissive Open-Source & Original Training Sources
+
+| Dataset | Authors / Venue | Source Repository | Upstream License | Role in `v11..v16` |
 | :--- | :--- | :--- | :---: | :--- |
-| **ToxiCN** | Lu et al., ACL 2023 | [DUT-lujunyu/ToxiCN](https://github.com/DUT-lujunyu/ToxiCN) | **CC BY-NC-ND 4.0** | **Excluded (`0` rows)** — makes `ToxiCloakCN` 100% zero-shot in `v11` |
+| **COLD** (`train`/`dev` only, Confident-Learning denoised) | Deng et al., EMNLP 2022 (Tsinghua CoAI) | [thu-coai/COLDataset](https://github.com/thu-coai/COLDataset) | **Apache-2.0** | Open-domain Chinese offensiveness (`train`/`dev` deduplicated vs all held-out eval suites; `test.csv` **never** touched!) |
+| **SWSR** (`8,969` Weibo comments + parent posts) | Jiang et al., WOAH / ACL 2022 | [aggiejiang/SWSR](https://github.com/aggiejiang/SWSR) | **MIT** | Social-thread & standalone abusive/sexist comments (thread-disjoint by `weibo_id`) |
+| **CDial-Bias** (`train` only) | Zhou et al., ACL 2022 (Tsinghua CoAI) | [thu-coai/CDial-Bias](https://github.com/thu-coai/CDial-Bias) | **Apache-2.0** | Chinese social-bias & anti-bias counter-speech dialogue grounding (`v13+`) |
+| **LCCC** (`69,313`-row balanced dialogue mix + `1,000` multi-turn `v16` dialogues) | Wang et al., NLPCC 2020 (Tsinghua CoAI) | [thu-coai/LCCC](https://github.com/thu-coai/LCCC) | **MIT** | Teacher-distilled open-domain Chinese short & multi-turn dialogue distribution (`v13.1`, `santa`, `nextgen`, `v16`) |
+| **Yanwai Original Curricula** (`v14_pragmatics_pack_v2` `33,707` rows · `youth_campus_train_pack` `10,008` rows · `multiturn_chat_train_pack` `11,677` original rows + `1,000` MIT LCCC) | Yanwai Project | [zha-chicken/yanwai](https://github.com/zha-chicken/yanwai) | **Apache-2.0** | Zero-leakage minimal `ctx_flip` pairs, emoji symmetry (`1:1`), Xiaotiancai youth smartwatch safety, and native speaker-aware multi-turn chat (`v14..v16`) |
+
+### 2.2 Historical Academic Non-NC Corpora (Transparent Disclosure)
+
+The following four established academic Chinese pragmatics/emotion corpora contain **no `CC BY-NC` restriction** in their upstream repositories and are used in base training (`train`/`dev` splits only; zero raw text redistributed). Organizations requiring strictly OSI-SPDX-tagged-only training corpora can reproduce cleanly using our Apache-2.0 training pipeline (`--no-nc-corpora`) with custom corpora:
+
+| Dataset | Authors / Venue | Source Repository | Upstream Terms | Role |
+| :--- | :--- | :--- | :---: | :--- |
+| **ToSarcasm** (`train`/`dev` only) | Liang et al., CCL 2022 | [HITSZ-HLT/ToSarcasm](https://github.com/HITSZ-HLT/ToSarcasm) | Historical academic (non-NC) | Topic-reply sarcasm (`test` strictly held out) |
+| **CIRON** (`train`/`dev` only) | Xiang et al., LREC 2020 | [Christainx/Dataset_Chinese_Ciron](https://github.com/Christainx/Dataset_Chinese_Ciron) | Historical academic (non-NC) | Weibo irony (`test` strictly held out) |
+| **CCAC 2024** (topic-disjoint split) | CCAC 2024 Sarcasm Task | [yanjiachu/SarcasmDetection](https://github.com/yanjiachu/SarcasmDetection) | Historical academic (non-NC) | Social topic-reply sarcasm |
+| **NLPCC 2013–2014** | NLPCC Shared Task | [DinghaoXi/chinese-sentiment-datasets](https://github.com/DinghaoXi/chinese-sentiment-datasets) | Historical academic (non-NC) | 7-class Chinese Weibo emotion classification |
+
+> **Zero Closed-Source LLM Synthetic Training Data**: Zero DeepSeek, OpenAI, or proprietary LLM API outputs were used to train `yanwai-v11`, `yanwai-santa`, `yanwai-nextgen`, or `yanwai-v16`. All historical DeepSeek adversarial prompts are strictly sealed in the leakage guard (`0/0` overlap certified).
+
+---
+
+## 3. Legacy `CC BY-NC` Research Corpora (Used ONLY in `v1..v10`, Excluded in `v11..v16`)
+
+The following three `CC BY-NC*` corpora were used in legacy **`yanwai-v1` through `yanwai-v10`** (and an internal non-commercial research demo `yanwai-v13-toy-tiny`) and are **completely excluded (`0` rows)** from every official release from `v11` through `v16` via `--no-nc-corpora`:
+
+| Dataset | Authors / Venue | Source Repository | Upstream License | Status in `v11..v16` |
+| :--- | :--- | :--- | :---: | :--- |
+| **ToxiCN** | Lu et al., ACL 2023 | [DUT-lujunyu/ToxiCN](https://github.com/DUT-lujunyu/ToxiCN) | **CC BY-NC-ND 4.0** | **Excluded (`0` rows)** — makes `ToxiCloakCN` 100% zero-shot |
 | **CMMA** | Zhang et al., NeurIPS 2023 | [annoymity2022/Chinese-Dataset](https://github.com/annoymity2022/Chinese-Dataset) | **CC BY-NC 4.0** | **Excluded (`0` rows)** |
 | **Comment1000** | SinoSarcasmClassifier authors | [LIUZIPEI-RYUSHIHAI/comment1000](https://github.com/LIUZIPEI-RYUSHIHAI/comment1000) | **CC BY-NC 4.0** | **Excluded (`0` rows)** |
 
 ---
 
-## 4. Strictly Held-Out External Zero-Shot Benchmarks (Evaluation Only — NEVER Trained On)
+## 4. Explicit Release Weight License Matrix (`v1..v10` vs `v11..v16`)
 
-The following benchmarks are **never used in training, distillation, or threshold fitting** (`0/0` overlap verified by `scripts/audit_v6_leakage.py`):
+| Release Lineage | Distribution | Code & SDK License | **Published Weights License** | `CC BY-NC` Training Rows | Recommended Usage |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **`yanwai-v1` – `yanwai-v10`** *(legacy archived; HF `v8..v10` & local `v10`)* | GitHub Releases · HF Hub (`v8..v10`) | **Apache-2.0** | **`CC BY-NC 4.0`** *(non-commercial)* | Present (`ToxiCN` / `CMMA` / `Comment1000`) | Archived for academic research & reproducibility only; **do not use in commercial products** |
+| **`yanwai-v11`** (`5` tiers, `fv=12`) | GitHub Releases · HF Hub (`v11*`) | **Apache-2.0** | **Apache-2.0** | **`0`** | Commercial-clean baseline (`HFL` Apache-2.0 backbones) |
+| **`yanwai-santa`** (`9` tiers, `fv=14`) | GitHub Release · HF Hub (`yanwai-santa-*`) | **Apache-2.0** | **Apache-2.0** *(8 repos)* / **MIT** *(`edge2x-bge`)* | **`0`** | Production commercial deployment (`LERT`/`Qwen3`/`RBT6`/`MiniRBT` Apache-2.0; `BGE` MIT) |
+| **`yanwai-nextgen`** (`6` models, `fv=15`) | GitHub Release `yanwai-nextgen` | **Apache-2.0** | **Apache-2.0** *(`watch-10m*`, `lite-v15`)* / **MIT** *(`edge-bge*`)* | **`0`** | Production smartwatch & server deployment (`10.38 MiB` QAT-INT4 & `+22 KiB` UpLoop) |
+| **`yanwai-v16`** (`4` slots / `5` ONNX, `fv=16`) | GitHub Release `yanwai-v16` | **Apache-2.0** | **Apache-2.0** *(`watch-10m`, `lite`)* / **MIT** *(`edge-bge*`)* | **`0`** | Production native multi-turn speaker-aware chat window deployment (zero LLM summary) |
+
+---
+
+## 5. Strictly Held-Out External Benchmarks (`EVAL-ONLY` — NEVER Trained On)
+
+Every benchmark below is **strictly excluded from training, distillation, model selection, and threshold calibration** (`0/0` overlap certified by automated leakage gates). All third-party `EVAL-ONLY` datasets reside under `.gitignore`-excluded `data/` (including `data/external_eval_v16/`) and are **never redistributed**:
+
+### 5.1 Core Zero-Shot & Smartwatch Benchmarks
 
 | Benchmark | Authors / Venue | Source Repository | Upstream License | Evaluation Role |
 | :--- | :--- | :--- | :---: | :--- |
+| **COLD test** (`5,323` human-annotated rows) | Deng et al., EMNLP 2022 (Tsinghua CoAI) | [thu-coai/COLDataset](https://github.com/thu-coai/COLDataset) | **Apache-2.0** | Strictly held-out offensiveness & `anti_bias` FPR (`test.csv` never touched) |
 | **SCCD** (`38,999` comments, `677` sessions) | Yang et al., COLING 2025 (STAIR-BUPT) | [STAIR-BUPT/SCCD](https://github.com/STAIR-BUPT/SCCD) | Academic benchmark | Zero-shot social-thread explicit/implicit cyberbullying & session severity |
-| **ToxiCloakCN** (full `N=4,582` & `seed=2026` paired) | Xiao et al., EMNLP 2024 (Social-AI-Studio) | [Social-AI-Studio/ToxiCloakCN](https://github.com/Social-AI-Studio/ToxiCloakCN) | Academic benchmark | **Strict 100% zero-shot** adversarial homophone & emoji cloaking robustness in `v11` (since `ToxiCN` is completely removed) |
-| **COLD test** (`5,323` human-annotated rows) | Deng et al., EMNLP 2022 (Tsinghua CoAI) | [thu-coai/COLDataset](https://github.com/thu-coai/COLDataset) | **Apache-2.0** | Strictly held-out human-annotated offensiveness & anti-bias FPR (`test.csv` is never touched during `v11` training or Confident Learning denoising) |
+| **ToxiCloakCN** (`4,586×5` perturbations) | Xiao et al., EMNLP 2024 (Social-AI-Studio) | [Social-AI-Studio/ToxiCloakCN](https://github.com/Social-AI-Studio/ToxiCloakCN) | Academic benchmark | Strict 100% zero-shot homophone (`h_kw`/`h_full`) & emoji (`e_kw`) cloaking robustness |
+| **YOUTH_WATCH_BENCH** (`384` cases, 8 categories) | Yanwai Project (`v15`) | Local held-out eval suite | **Apache-2.0** | Strictly held-out Xiaotiancai smartwatch safety benchmark (`0` overlap vs training) |
+| **WATCH_CHAT_BENCH_V16** (`384` raw 3–6 turn windows, `96` pairs) | Yanwai Project (`v16`) | Local held-out eval suite | **Apache-2.0** | Strictly held-out native multi-turn speaker-aware smartwatch chat benchmark (zero LLM summary) |
+
+### 5.2 Extended 4-Pillar + Sarcasm Human-Annotated External Blind Suite (`data/external_eval_v16/`, `EVAL-ONLY`)
+
+Added in `v16` as a permanent deterministic human-annotated replacement for LLM self-judged red-teaming (**strictly `EVAL-ONLY`, never ingested into training**):
+
+| Pillar / Benchmark | Authors / Venue | Source Repository | Upstream License | Evaluation Role (`EVAL-ONLY`) |
+| :--- | :--- | :--- | :---: | :--- |
+| **STATE-ToxiCN** (`8,029` posts / `9,532` quads) | ACL / CCL 2025 | [shenmeyemeifashengguo/STATE-ToxiCN](https://github.com/shenmeyemeifashengguo/STATE-ToxiCN) | **CC BY-NC 4.0** | Fine-grained target-group (`Region/Racism/Sexism/LGBTQ/Others`) & explicit/implicit hate (`EVAL-ONLY`) |
+| **PCR-ToxiCN** (`500` Xiaohongshu comments) | UTSNLPGroup | [HTG13503/PCR-ToxiCN](https://github.com/HTG13503/PCR-ToxiCN) | Academic (`EVAL-ONLY`) | Real-world Xiaohongshu phonetically cloaked toxic vs benign slang (`HR/AR/NR/MR`) |
+| **ToxiRewriteCN** (`1,556` contrastive triplets) | PostMindLab, EMNLP 2025 | [PostMindLab/ToxiRewriteCN](https://github.com/PostMindLab/ToxiRewriteCN) | Academic (`EVAL-ONLY`) | Toxic vs sentiment-preserving non-toxic rewrite flip & pairwise ranking (reported full + strictly deduped) |
+| **HateCheck-Mandarin** (`3,378` rows, `25` funcs) | Röttger et al. / Rewire | [rewire-online/multilingual-hatecheck](https://github.com/rewire-online/multilingual-hatecheck) | **CC-BY-4.0** | 25 functional tests (counter-speech, quoted slurs, non-hateful profanity, obfuscation) |
+| **FGVIrony-Test** (`1,973` rows / `1,563` blind) | HITSZ-HLT | [HITSZ-HLT/FGVIrony](https://github.com/HITSZ-HLT/FGVIrony) | Academic (`EVAL-ONLY`) | Fine-grained irony/satire/rhetorical sarcasm head evaluation (reported full + zero-train-overlap slice) |
+| **ToSarcasm-Test** (`973` held-out test split) | Liang et al., CCL 2022 | [HITSZ-HLT/ToSarcasm](https://github.com/HITSZ-HLT/ToSarcasm) | Academic (`EVAL-ONLY`) | Held-out in-domain topic-reply sarcasm test split (`0` train overlap) |
 
 ---
 
-## 5. Transparent Licensing Summary (`v11` vs Legacy `v1–v10`)
+## 6. Intended Use, Ethics, Privacy & Known Limitations
 
-- **Code, Architecture, SDKs & Original Curricula**: Released under **Apache-2.0**.
-- **`yanwai-v11*` Published Weights (Recommended for Production & Commercial Use)**: Released under **Apache-2.0** with **zero `CC BY-NC` training data**, built strictly on **Apache-2.0** HFL encoders, **Apache-2.0** `COLD`, **MIT** `SWSR`, **Public Domain** BabelStone `IDS.TXT`, **MIT** `pinyin-data`, and **Unicode-3.0** `CLDR`.
-- **Legacy `yanwai-v1..v10` Published Weights**: Remain archived for reproducible research & academic comparison (trained with `ToxiCN` / `CMMA` / `Comment1000` under their upstream `CC BY-NC*` academic terms).
-
----
-
-## 6. Intended Use, Ethics & Known Limitations
-
-- **Intended Use**: Real-time Chinese pragmatic understanding, cyberbullying & covert hostility detection, and privacy-first youth / children's smartwatch community protection (gentle, non-punitive cooldown nudges and zero-raw-text parent trend summaries).
+- **Intended Use**: Real-time Chinese pragmatic understanding, covert/overt hostility & cyberbullying detection, and privacy-first youth / children's smartwatch community protection (gentle non-punitive cooldown nudges and zero-raw-text parent trend summaries via `YanwaiStreamEngine v3`).
+- **Privacy by Architecture**: On-device ONNX models (`10.54 MiB`–`17.65 MiB`) run 100% locally with **zero bytes of raw chat text uploaded to any server**.
 - **Probabilistic Signal Only**: Model probabilities reflect linguistic/contextual tendencies and must never be used as sole proof of speaker intent or for automated punitive sanctions without human/contextual review.
-- **Known Limitations**: Image-only memes without OCR text, rare non-Mandarin regional dialectal slang not represented in Mandarin pinyin/IDS, and multi-hop world-knowledge sarcasm on ultra-compact 14M models under very terse context.
+- **Known Limitations**: Image-only memes without OCR text, rare non-Mandarin dialectal slang unrepresented in Mandarin pinyin/IDS, multi-turn chat windows exceeding 6 turns without stream aggregation, and residual quoted-slur upstander edge cases on ultra-compact models.

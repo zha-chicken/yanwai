@@ -1,7 +1,7 @@
 ---
 language:
 - zh
-license: apache-2.0
+license: cc-by-nc-4.0
 library_name: transformers
 base_model: hfl/rbt4
 tags:
@@ -20,6 +20,8 @@ pipeline_tag: text-classification
 ---
 
 # 言外 Yanwai v10 Mini (4L Mobile & Ultra-Fast CPU — 3-Teacher TAKD)
+
+> ⚠️ **Legacy Academic Release (`CC BY-NC 4.0` Weights)**: Yanwai code & SDKs are **Apache-2.0**, while legacy `v1..v10` weights carry `CC BY-NC 4.0` non-commercial terms due to upstream `ToxiCN`/`CMMA`/`Comment1000`. For **100% commercial-clean (`Apache-2.0` / `MIT`, zero `CC BY-NC`)** deployment, please use [`yanwai-v11+`](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80), [`yanwai-santa`](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8), [`yanwai-nextgen`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen), or [`yanwai-v16`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16).
 
 **言外 (Yanwai v10)** is a pure end-to-end neural Chinese pragmatics & hostility model (**zero regex hostility rules**, **zero test-set leakage**, `feature_version=11`) built for real-time IM protection and youth/children's community safety (e.g., children's smartwatches).
 
