@@ -1,0 +1,324 @@
+{
+  "ort_version": "1.32.0",
+  "onnx_version": "1.24.0",
+  "models": {
+    "watch_12L_h256_v16": {
+      "orig_v": 21146,
+      "kept_v": 10000,
+      "buffers_remapped": 14,
+      "v16_pinned_ids": {
+        "[MODE_CHAT]": 117,
+        "[TURN]": 118,
+        "[SELF]": 119,
+        "[U1]": 120,
+        "[U2]": 121,
+        "[U3]": 122,
+        "[U4]": 123
+      },
+      "pt_vs_onnx_fp32_chat_5turn_prob_diff": 7e-08,
+      "pt_vs_onnx_fp32_chat_long192_prob_diff": 5e-08,
+      "variants": {
+        "fp32": {
+          "mib": 64.875,
+          "gzip_mib": 59.757,
+          "opsets": [
+            [
+              "",
+              17
+            ]
+          ],
+          "quant_ops": {
+            "MatMul": 129,
+            "Gemm": 35,
+            "Gather": 71
+          },
+          "unique_q4_weights": null,
+          "total_matmul_nbits": null,
+          "unique_int8_weights": null,
+          "total_matmul_integer": null,
+          "identity_nodes": 0,
+          "dup_init_names": 0,
+          "native_1t": {
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 4.32,
+              "pt_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 4.86,
+              "pt_diff": 0.0
+            },
+            "chat_5turn": {
+              "tokens": 114,
+              "p50_ms": 9.28,
+              "pt_diff": 0.0
+            }
+          },
+          "wasm_1_20_1": {}
+        },
+        "int4_full_sq_b64_sym_a8w4": {
+          "mib": 10.54,
+          "gzip_mib": 9.246,
+          "opsets": [
+            [
+              "",
+              21
+            ],
+            [
+              "com.microsoft",
+              1
+            ]
+          ],
+          "quant_ops": {
+            "MatMulNBits": 129,
+            "GatherBlockQuantized": 2,
+            "MatMul": 35,
+            "Gather": 69
+          },
+          "unique_q4_weights": 128,
+          "total_matmul_nbits": 129,
+          "unique_int8_weights": null,
+          "total_matmul_integer": null,
+          "identity_nodes": 0,
+          "dup_init_names": 0,
+          "native_1t": {
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 4.05,
+              "pt_diff": 0.3096
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 4.91,
+              "pt_diff": 0.231
+            },
+            "chat_5turn": {
+              "tokens": 114,
+              "p50_ms": 10.38,
+              "pt_diff": 0.1415
+            }
+          },
+          "wasm_1_20_1": {
+            "medium_18ch": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 238.97,
+              "medium_p50_ms": 25.51,
+              "finite": true,
+              "max_logit_diff": 0.027
+            },
+            "event_40ch": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 231.01,
+              "medium_p50_ms": 29.07,
+              "finite": true,
+              "max_logit_diff": 0.0159
+            },
+            "chat_5turn": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 234.7,
+              "medium_p50_ms": 56.2,
+              "finite": true,
+              "max_logit_diff": 0.0209
+            }
+          }
+        },
+        "int8_sq": {
+          "mib": 17.65,
+          "gzip_mib": 15.452,
+          "opsets": [
+            [
+              "",
+              17
+            ]
+          ],
+          "quant_ops": {
+            "MatMulInteger": 129,
+            "DynamicQuantizeLinear": 101,
+            "DequantizeLinear": 14,
+            "MatMul": 35,
+            "Gather": 71
+          },
+          "unique_q4_weights": null,
+          "total_matmul_nbits": null,
+          "unique_int8_weights": 128,
+          "total_matmul_integer": 129,
+          "identity_nodes": 0,
+          "dup_init_names": 0,
+          "native_1t": {
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 4.55,
+              "pt_diff": 0.0151
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 5.63,
+              "pt_diff": 0.0305
+            },
+            "chat_5turn": {
+              "tokens": 114,
+              "p50_ms": 12.18,
+              "pt_diff": 0.0232
+            }
+          },
+          "wasm_1_20_1": {
+            "medium_18ch": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 314.65,
+              "medium_p50_ms": 21.44,
+              "finite": true,
+              "max_logit_diff": 0.0186
+            },
+            "event_40ch": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 305.61,
+              "medium_p50_ms": 24.45,
+              "finite": true,
+              "max_logit_diff": 0.0178
+            },
+            "chat_5turn": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 298.91,
+              "medium_p50_ms": 52.56,
+              "finite": true,
+              "max_logit_diff": 0.012
+            }
+          }
+        }
+      }
+    },
+    "uploop_4Lto6L_h512_v16": {
+      "orig_v": 21146,
+      "kept_v": 10000,
+      "buffers_remapped": 14,
+      "v16_pinned_ids": {
+        "[MODE_CHAT]": 117,
+        "[TURN]": 118,
+        "[SELF]": 119,
+        "[U1]": 120,
+        "[U2]": 121,
+        "[U3]": 122,
+        "[U4]": 123
+      },
+      "pt_vs_onnx_fp32_chat_5turn_prob_diff": 8e-08,
+      "pt_vs_onnx_fp32_chat_long192_prob_diff": 4e-08,
+      "variants": {
+        "fp32": {
+          "mib": 103.62,
+          "gzip_mib": 95.081,
+          "opsets": [
+            [
+              "",
+              17
+            ]
+          ],
+          "quant_ops": {
+            "MatMul": 81,
+            "Gemm": 35,
+            "Gather": 62
+          },
+          "unique_q4_weights": null,
+          "total_matmul_nbits": null,
+          "unique_int8_weights": null,
+          "total_matmul_integer": null,
+          "identity_nodes": 0,
+          "dup_init_names": 0,
+          "native_1t": {
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 5.72,
+              "pt_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 6.62,
+              "pt_diff": 0.0
+            },
+            "chat_5turn": {
+              "tokens": 114,
+              "p50_ms": 12.27,
+              "pt_diff": 0.0
+            }
+          },
+          "wasm_1_20_1": {}
+        },
+        "int4_full_sq_b64_sym_a8w4": {
+          "mib": 16.046,
+          "gzip_mib": 14.316,
+          "opsets": [
+            [
+              "",
+              21
+            ],
+            [
+              "com.microsoft",
+              1
+            ]
+          ],
+          "quant_ops": {
+            "MatMulNBits": 93,
+            "GatherBlockQuantized": 2,
+            "MatMul": 23,
+            "Gather": 60
+          },
+          "unique_q4_weights": 80,
+          "total_matmul_nbits": 93,
+          "unique_int8_weights": null,
+          "total_matmul_integer": null,
+          "identity_nodes": 0,
+          "dup_init_names": 0,
+          "native_1t": {
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 4.88,
+              "pt_diff": 0.0811
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 5.97,
+              "pt_diff": 1.2436
+            },
+            "chat_5turn": {
+              "tokens": 114,
+              "p50_ms": 12.82,
+              "pt_diff": 0.0955
+            }
+          },
+          "wasm_1_20_1": {
+            "medium_18ch": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 218.72,
+              "medium_p50_ms": 45.92,
+              "finite": true,
+              "max_logit_diff": 0.027
+            },
+            "event_40ch": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 210.84,
+              "medium_p50_ms": 51.99,
+              "finite": true,
+              "max_logit_diff": 0.698
+            },
+            "chat_5turn": {
+              "ok": true,
+              "ort_web_version": "1.20.1-wasm-st",
+              "load_ms": 217.18,
+              "medium_p50_ms": 102.93,
+              "finite": true,
+              "max_logit_diff": 0.02
+            }
+          }
+        }
+      }
+    }
+  }
+}

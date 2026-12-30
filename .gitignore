@@ -23,10 +23,12 @@ onnx_v12_exp/
 onnx_v13_exp/
 onnx_v14_exp/
 onnx_v15_exp/
+onnx_v16_exp/
 checkpoints_v12_exp/
 checkpoints_v13_exp/
 checkpoints_v14_exp/
 checkpoints_v15_exp/
+checkpoints_v16_exp/
 dist/
 bilibili_toy/
 bilibili_toy_meta/
@@ -44,6 +46,8 @@ reports/v14_exp/*.jsonl
 reports/v15_nextgen/*.jsonl
 reports/v15_nextgen/duel_r6/*.jsonl
 reports/v15_nextgen/XIAOTIANCAI_NEWYEAR_EMAIL_DRAFT.md
+reports/v16_chat/*.jsonl
+reports/v16_chat/duel_r7/
 reports/v13_exp/redteam_audit/fuzz_results.json
 reports/v13_exp/v131_audit/fuzz_after/fuzz_results.json
 web/bilibili_toy_v3_santa/assets/model/m*.txt

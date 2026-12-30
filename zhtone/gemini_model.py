@@ -18,6 +18,14 @@ from torch import nn
 from torch.nn import functional as F
 from transformers import BertConfig, BertModel, BertTokenizerFast
 
+from .chat_window import (
+    MODE_CHAT_TOKEN,
+    TURN_TOKEN,
+    V16_CHAT_TOKENS,
+    build_vocab_v16_role_table,
+    format_chat_window,
+    truncate_chat_context_ids,
+)
 from .data import LABELS
 from .glyph import (
     NUM_ASCII_CHARS,
@@ -44,6 +52,7 @@ EMOJI_SPECS = [
 SPECIAL_EMOJI_TOKENS = [tok for tok, _ in EMOJI_SPECS]
 MODE_EVENT_TOKEN = "[MODE_EVENT]"
 SPECIAL_TOKENS_V3 = SPECIAL_EMOJI_TOKENS + [MODE_EVENT_TOKEN]
+SPECIAL_TOKENS_V16 = SPECIAL_TOKENS_V3 + list(V16_CHAT_TOKENS)
 SYMBOL_TO_TOKEN = {sym.lower(): tok for tok, syms in EMOJI_SPECS for sym in syms}
 EMOJI_RE = re.compile(
     "|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN, key=len, reverse=True)),
@@ -170,6 +179,7 @@ def pack_batch_inputs(
     keep_emoji_tokens: bool = True,
     is_event=None,
     cldr_emoji: bool = False,
+    is_chat=None,
 ):
     """Pack (reply/event, previous/context, earlier) with segment IDs and guaranteed tail preservation."""
     n = len(replies)
@@ -181,9 +191,19 @@ def pack_batch_inputs(
         ev_flags = [is_event] * n
     else:
         ev_flags = [bool(x) for x in is_event]
+    if is_chat is None:
+        chat_flags = [False] * n
+    elif isinstance(is_chat, bool):
+        chat_flags = [is_chat] * n
+    else:
+        chat_flags = [bool(x) for x in is_chat]
 
     ev_tok_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
     has_ev_tok = ev_tok_id is not None and ev_tok_id != tok.unk_token_id
+    chat_tok_id = tok.convert_tokens_to_ids(MODE_CHAT_TOKEN)
+    has_chat_tok = chat_tok_id is not None and chat_tok_id != tok.unk_token_id
+    turn_tok_id = tok.convert_tokens_to_ids(TURN_TOKEN)
+    has_turn_tok = turn_tok_id is not None and turn_tok_id != tok.unk_token_id
 
     r_texts = [normalize_text(r, keep_emoji_tokens=keep_emoji_tokens, cldr_emoji=cldr_emoji) or "。" for r in replies]
     p_texts = [normalize_text(p or "", keep_emoji_tokens=keep_emoji_tokens, cldr_emoji=cldr_emoji) for p in contexts]
@@ -195,26 +215,41 @@ def pack_batch_inputs(
 
     rs, ps, h1s, h2s = _enc(r_texts), _enc(p_texts), _enc(e1_texts), _enc(e2_texts)
     out = []
-    for r, p, h1, h2, ev_flag in zip(rs, ps, h1s, h2s, ev_flags):
-        ev_prefix = [ev_tok_id] if (ev_flag and has_ev_tok) else []
-        budget = max_len - 3 - len(ev_prefix)
-        ctx_reserve = min(len(p), budget // 2) if p else 0
-        hist_reserve = min(len(h1) + len(h2), budget // 6) if h1 else 0
-        r_budget = max(24, budget - ctx_reserve - hist_reserve)
-        r_ids = clip_head_tail(r, r_budget)
+    for r, p, h1, h2, ev_flag, chat_flag in zip(rs, ps, h1s, h2s, ev_flags, chat_flags):
+        is_chat_row = (chat_flag or (has_chat_tok and len(p) > 0 and p[0] == chat_tok_id)) and (not ev_flag)
+        if is_chat_row and len(p) > 0:
+            # v16 native multi-turn chat window: always preserve FULL target reply, truncate oldest turns from context
+            r_ids = clip_head_tail(r, max(16, max_len - 3))
+            ctx_budget = max_len - 3 - len(r_ids)
+            p_eff = list(p)
+            if has_chat_tok and (not p_eff or p_eff[0] != chat_tok_id):
+                p_eff = [chat_tok_id] + p_eff
+            tail = truncate_chat_context_ids(
+                p_eff,
+                ctx_budget,
+                mode_chat_id=int(chat_tok_id) if has_chat_tok else -1,
+                turn_id=int(turn_tok_id) if has_turn_tok else -1,
+            )
+        else:
+            ev_prefix = [ev_tok_id] if (ev_flag and has_ev_tok) else []
+            budget = max_len - 3 - len(ev_prefix)
+            ctx_reserve = min(len(p), budget // 2) if p else 0
+            hist_reserve = min(len(h1) + len(h2), budget // 6) if h1 else 0
+            r_budget = max(24, budget - ctx_reserve - hist_reserve)
+            r_ids = clip_head_tail(r, r_budget)
 
-        rem = budget - len(r_ids)
-        hist_budget = min(rem // 3, len(h1) + len(h2) + 2) if h1 else 0
-        p_ids = clip_head_tail(p, max(0, rem - hist_budget))
+            rem = budget - len(r_ids)
+            hist_budget = min(rem // 3, len(h1) + len(h2) + 2) if h1 else 0
+            p_ids = clip_head_tail(p, max(0, rem - hist_budget))
 
-        free = rem - len(p_ids)
-        hist_ids = []
-        for hh, alloc in ((h1, free * 2 // 3 if h2 else free), (h2, free)):
-            take = min(alloc, free - len(hist_ids)) - 1
-            if hh and take > 0:
-                hist_ids = [*clip_head_tail(hh, take), tok.sep_token_id, *hist_ids]
+            free = rem - len(p_ids)
+            hist_ids = []
+            for hh, alloc in ((h1, free * 2 // 3 if h2 else free), (h2, free)):
+                take = min(alloc, free - len(hist_ids)) - 1
+                if hh and take > 0:
+                    hist_ids = [*clip_head_tail(hh, take), tok.sep_token_id, *hist_ids]
 
-        tail = ev_prefix + hist_ids + p_ids
+            tail = ev_prefix + hist_ids + p_ids
         has_ctx = 1.0 if len(tail) > 0 else 0.0
         if tail:
             ids = [tok.cls_token_id] + r_ids + [tok.sep_token_id] + tail + [tok.sep_token_id]
@@ -434,6 +469,7 @@ class GeminiToneNet(nn.Module):
         use_v15_loop_readout: bool = True,
         use_v15_uploop: bool = False,
         v15_uploop_steps: int = 2,
+        use_v16_speaker_contrast: bool = True,
     ):
         super().__init__()
         config.output_hidden_states = True
@@ -466,6 +502,7 @@ class GeminiToneNet(nn.Module):
         self.is_v13 = self.feature_version >= 13
         self.is_v14 = self.feature_version >= 14
         self.is_v15 = self.feature_version >= 15
+        self.is_v16 = self.feature_version >= 16
         self.use_v13_glyph = bool(self.is_v13 and use_v13_glyph)
         self.use_v13_ascii = bool(self.is_v13 and use_v13_ascii)
         self.use_v13_dyn_gate = bool(self.is_v13 and use_v13_dyn_gate)
@@ -483,6 +520,9 @@ class GeminiToneNet(nn.Module):
         )
         self.use_v15_uploop = bool(self.is_v15 and use_v15_uploop and int(config.num_hidden_layers) >= 4)
         self.v15_uploop_steps = max(2, int(v15_uploop_steps)) if self.use_v15_uploop else 1
+        self.use_v16_speaker_contrast = bool(
+            self.is_v16 and use_v16_speaker_contrast and self.has_att_trunk and self.has_ctx_film
+        )
         self.py_d_model = int(py_d_model) if py_d_model is not None else (192 if (self.is_v13 and h <= 312) else 256)
         self.last_hint = None
         self.last_r1_sarc_logits = None
@@ -777,6 +817,24 @@ class GeminiToneNet(nn.Module):
             self.uploop_l2_out_ln2 = nn.LayerNorm(h, eps=ln_eps)
             self.sync_uploop_layernorms()
 
+        # fv=16: Lightweight opset-17-native Speaker-Contrastive Context Pooling (+~17-30 KiB INT4)
+        # 1D vocab-aligned uint8 lookup buffer `vocab_v16_role` (0=normal, 1=[SELF], 2=[U1..U4], 3=[MODE_CHAT]/[TURN])
+        # automatically slices under V=10,000 vocab pruning with zero hardcoded token IDs and zero new ONNX inputs.
+        if self.use_v16_speaker_contrast:
+            self.register_buffer("vocab_v16_role", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            spk_d = 32 if h <= 512 else 48
+            self.v16_spk_proj = nn.Sequential(
+                nn.Linear(h * 3, spk_d),
+                nn.LayerNorm(spk_d),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(spk_d, 256),
+            )
+            # Zero-init final projection for bit-exact fv=15 identity at step 0; non-zero gate avoids 0*0 saddle
+            nn.init.zeros_(self.v16_spk_proj[-1].weight)
+            nn.init.zeros_(self.v16_spk_proj[-1].bias)
+            self.v16_spk_gate = nn.Parameter(torch.tensor(0.5))
+
     def sync_uploop_layernorms(self) -> None:
         """Seed Proposal-2 r=2 per-step LayerNorms from bert.encoder.layer.{1,2} LayerNorms."""
         if not getattr(self, "use_v15_uploop", False):
@@ -856,6 +914,13 @@ class GeminiToneNet(nn.Module):
         self.vocab_ascii_c2.copy_(torch.as_tensor(a2_ids, dtype=torch.uint8, device=dev))
         self.vocab_ascii_c3.copy_(torch.as_tensor(a3_ids, dtype=torch.uint8, device=dev))
         self.vocab_ascii_c4.copy_(torch.as_tensor(a4_ids, dtype=torch.uint8, device=dev))
+
+    def set_v16_role_table(self, role_ids):
+        """Populate registered fv=16 1D vocab-aligned speaker/chat role lookup buffer (`uint8`)."""
+        if not self.use_v16_speaker_contrast:
+            return
+        dev = self.vocab_v16_role.device
+        self.vocab_v16_role.copy_(torch.as_tensor(role_ids, dtype=torch.uint8, device=dev))
 
     def _encode_glyph(self, ids, dtype):
         """Position-invariant IDS glyph component pooling (fv=12 & fv=13, ONNX/WASM/MPS safe)."""
@@ -950,12 +1015,16 @@ class GeminiToneNet(nn.Module):
         glyph_mask = None
         asc_cat = None
         ascii_mask = None
+        v16_role = self.vocab_v16_role[ids].long() if self.use_v16_speaker_contrast else None
+        non_v16 = (v16_role == 0) if v16_role is not None else None
         if self.has_phonetic:
             w_emb = self.bert.embeddings.word_embeddings(ids)
             pi = self.vocab_init_ids[ids].long()
             pf = self.vocab_final_ids[ids].long()
             pt = self.vocab_tone_ids[ids].long()
             hanzi_mask = (pi > 0) | (pf > 0)
+            if non_v16 is not None:
+                hanzi_mask = hanzi_mask & non_v16
             has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
             if self.training:
                 # 25% tone dropout teaches (initial, final) invariance to cross-tone homophones
@@ -996,6 +1065,9 @@ class GeminiToneNet(nn.Module):
                 emb_in = emb_in + gl_delta
             if self.use_v13_ascii:
                 asc_cat, ascii_mask = self._encode_ascii(ids, w_emb.dtype)
+                if non_v16 is not None:
+                    ascii_mask = ascii_mask & non_v16
+                    asc_cat = asc_cat * non_v16.unsqueeze(-1).to(w_emb.dtype)
         else:
             pi = pf = pt = hanzi_mask = emb_in = None
 
@@ -1060,6 +1132,7 @@ class GeminiToneNet(nn.Module):
             glyph_mask=glyph_mask,
             asc_cat=asc_cat,
             ascii_mask=ascii_mask,
+            v16_role=v16_role,
             return_aux=return_aux,
             record_aux=True,
         )
@@ -1078,6 +1151,7 @@ class GeminiToneNet(nn.Module):
                 glyph_mask=glyph_mask,
                 asc_cat=asc_cat,
                 ascii_mask=ascii_mask,
+                v16_role=v16_role,
                 return_aux=False,
                 record_aux=False,
             )
@@ -1100,6 +1174,7 @@ class GeminiToneNet(nn.Module):
         glyph_mask=None,
         asc_cat=None,
         ascii_mask=None,
+        v16_role=None,
         return_aux: bool = False,
         record_aux: bool = True,
     ):
@@ -1108,7 +1183,11 @@ class GeminiToneNet(nn.Module):
         h = (last4 * lw).sum(dim=0)  # [B, L, H]
 
         words = mask.bool() & (ids != 101) & (ids != 102)
-        r_mask = words & (types == 0)
+        if v16_role is not None:
+            # Exclude [SELF]/[U1..U4]/[MODE_CHAT]/[TURN] from reply/surface mask -> strict SP15 reply-pure surf!
+            r_mask = words & (types == 0) & (v16_role == 0)
+        else:
+            r_mask = words & (types == 0)
         c_mask = words & (types == 1)
 
         def _mean(m):
@@ -1204,6 +1283,17 @@ class GeminiToneNet(nn.Module):
             film_h = None
             if self.has_ctx_film:
                 film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
+                if self.use_v16_speaker_contrast and v16_role is not None:
+                    # Pure elementwise opset-17 Speaker-Contrastive Context Pooling over Segment 1 (types == 1)
+                    m_self_f = (c_mask & (v16_role == 1)).unsqueeze(-1).to(h.dtype)
+                    m_other_f = (c_mask & (v16_role == 2)).unsqueeze(-1).to(h.dtype)
+                    self_cnt = m_self_f.sum(dim=1)
+                    other_cnt = m_other_f.sum(dim=1)
+                    has_any_spk = (self_cnt.clamp(max=1.0) + other_cnt.clamp(max=1.0)).clamp(max=1.0) * hc
+                    self_ctx = (h * m_self_f).sum(dim=1) / self_cnt.clamp(min=1.0)
+                    other_ctx = (h * m_other_f).sum(dim=1) / other_cnt.clamp(min=1.0)
+                    spk_delta = self.v16_spk_proj(torch.cat([self_ctx, other_ctx, self_ctx - other_ctx], dim=-1)) * has_any_spk
+                    film_h = film_h + torch.tanh(self.v16_spk_gate).to(h.dtype) * spk_delta
                 gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
                 beta = 0.5 * torch.tanh(self.ctx_film_beta(film_h)) * hc
                 r_ctx = r_prag_base * gamma + beta
@@ -1428,6 +1518,7 @@ class GeminiPredictor:
             use_v15_loop_readout=self.meta.get("use_v15_loop_readout", True),
             use_v15_uploop=self.meta.get("use_v15_uploop", False),
             v15_uploop_steps=self.meta.get("v15_uploop_steps", 2),
+            use_v16_speaker_contrast=self.meta.get("use_v16_speaker_contrast", True),
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()
@@ -1447,6 +1538,7 @@ class GeminiPredictor:
             earlier = [() for _ in range(n)]
         domains = [self._domain_for(domain, contexts[i]) for i in range(n)]
         ev_flags = [d == "event" for d in domains]
+        chat_flags = [d == "chat" for d in domains]
         packed = pack_batch_inputs(
             self.tok,
             replies,
@@ -1455,6 +1547,7 @@ class GeminiPredictor:
             max_len=self.meta["max_length"],
             is_event=ev_flags,
             cldr_emoji=self.cldr_emoji,
+            is_chat=chat_flags,
         )
         num_s = self.net.num_sarc_heads
         num_h = self.net.num_host_heads
@@ -1504,11 +1597,13 @@ class GeminiPredictor:
             else:
                 h_idx = 1 if (d == "event" and num_h >= 2) else 0
             sc = cal["sarcasm"].get(d, cal["sarcasm"]["social"])
-            hc = cal["hostility"].get(d, cal["hostility"]["standalone"])
+            hc_fallback = cal["hostility"].get("social", cal["hostility"]["standalone"]) if d == "chat" else cal["hostility"]["standalone"]
+            hc = cal["hostility"].get(d, hc_fallback)
             s_probs[i] = expit(sarc_all[i, s_idx] * sc[0] + sc[1])
             h_probs[i] = expit(host_all[i, h_idx] * hc[0] + hc[1])
             if has_surf:
-                fc = surf_cal_map.get(d, surf_cal_map.get("standalone", [1.0, 0.0]))
+                fc_fallback = surf_cal_map.get("social", surf_cal_map.get("standalone", [1.0, 0.0])) if d == "chat" else surf_cal_map.get("standalone", [1.0, 0.0])
+                fc = surf_cal_map.get(d, fc_fallback)
                 surf_probs[i] = expit(surf_all[i] * fc[0] + fc[1])
         if return_surface:
             return e_probs, s_probs, h_probs, surf_probs
@@ -1555,7 +1650,8 @@ class GeminiPredictor:
             )
             f = None
         s_th_map = self.meta["thresholds"]["sarcasm"].get(d, self.meta["thresholds"]["sarcasm"]["social"])
-        h_th_map = self.meta["thresholds"]["hostility"].get(d, self.meta["thresholds"]["hostility"]["standalone"])
+        h_th_fb = self.meta["thresholds"]["hostility"].get("social", self.meta["thresholds"]["hostility"]["standalone"]) if d == "chat" else self.meta["thresholds"]["hostility"]["standalone"]
+        h_th_map = self.meta["thresholds"]["hostility"].get(d, h_th_fb)
         th_s = s_th_map[p_sarc]
         th_h = h_th_map[p_host]
         s_key = "irony" if d == "weibo-irony" else "sarcasm"
@@ -1574,9 +1670,8 @@ class GeminiPredictor:
         }
         if has_surf and f is not None:
             p_surf = profile or self.meta.get("default_surface_profiles", {}).get(d, "balanced")
-            f_th_map = self.meta["thresholds"]["surface_hostile"].get(
-                d, self.meta["thresholds"]["surface_hostile"]["standalone"]
-            )
+            f_th_fb = self.meta["thresholds"]["surface_hostile"].get("social", self.meta["thresholds"]["surface_hostile"]["standalone"]) if d == "chat" else self.meta["thresholds"]["surface_hostile"]["standalone"]
+            f_th_map = self.meta["thresholds"]["surface_hostile"].get(d, f_th_fb)
             th_f = f_th_map[p_surf]
             result["surface_hostile_probability"] = float(f[0])
             flags["surface_hostile"] = bool(f[0] >= th_f)
@@ -1586,3 +1681,18 @@ class GeminiPredictor:
         result["domain"] = d
         result["profiles"] = profiles
         return result
+
+    def predict_chat_window(self, turns, *, profile=None, max_turns: int = 6):
+        """Score raw multi-turn chat window `[(speaker, text), ...]` (last turn = target) with zero LLM summary."""
+        w = format_chat_window(turns, max_turns=max_turns)
+        res = self.predict(
+            reply=w["reply"],
+            previous=w["context"],
+            domain=w["domain"],
+            profile=profile,
+        )
+        res["chat_window"] = {
+            "num_turns": w["num_turns"],
+            "speaker_map": w["speaker_map"],
+        }
+        return res

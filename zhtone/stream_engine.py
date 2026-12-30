@@ -35,6 +35,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from .chat_window import format_chat_window
+
 try:
     from .gemini_model import EMOJI_SPECS
 except Exception:
@@ -331,6 +333,8 @@ class YanwaiStreamEngine:
         enable_burst_coalescing: bool = True,
         enable_role_attribution: bool = True,
         emoji_map: Optional[Dict[str, str]] = None,
+        use_v16_chat_window: Optional[bool] = None,
+        v16_chat_max_turns: int = 6,
     ):
         self.pred = predictor
         self.window_size = window_size
@@ -339,6 +343,12 @@ class YanwaiStreamEngine:
         self.enable_context_bleeding_guard = enable_context_bleeding_guard
         self.enable_burst_coalescing = enable_burst_coalescing
         self.enable_role_attribution = enable_role_attribution
+        if use_v16_chat_window is None:
+            pred_meta = getattr(predictor, "meta", None) or {}
+            self.use_v16_chat_window = int(pred_meta.get("feature_version", 0) or 0) >= 16
+        else:
+            self.use_v16_chat_window = bool(use_v16_chat_window)
+        self.v16_chat_max_turns = max(2, int(v16_chat_max_turns))
 
         native_cldr = bool(getattr(predictor, "cldr_emoji", False))
         self.linearizer = EmojiLinearizer(emoji_map) if (enable_cldr_emoji and not native_cldr) else None
@@ -712,11 +722,39 @@ class YanwaiStreamEngine:
             impl_p = 0.0
             surf_p = 0.0
         else:
+            call_reply = clean_text
+            call_prev = clean_prev
+            call_domain = domain
+            call_earlier = clean_earlier if clean_earlier else None
+            if self.use_v16_chat_window and domain != "event":
+                recent_chat = [
+                    t
+                    for t in list(history)[-(self.v16_chat_max_turns * 2) :]
+                    if (msg.timestamp - t.msg.timestamp) <= self.episode_window_sec
+                    and (t.msg.text or "").strip()
+                    and not t.is_pure_mention
+                ]
+                if recent_chat:
+                    raw_turns = [
+                        (
+                            t.msg.sender_id,
+                            self.linearizer.linearize(t.msg.text) if self.linearizer else t.msg.text,
+                        )
+                        for t in recent_chat[-(self.v16_chat_max_turns - 1) :]
+                    ]
+                    raw_turns.append((sender_id, clean_text))
+                    cw = format_chat_window(raw_turns, max_turns=self.v16_chat_max_turns)
+                    call_reply = cw["reply"]
+                    call_prev = cw["context"]
+                    call_domain = cw["domain"]
+                    call_earlier = None
+                    domain = call_domain
+
             ctx_res = self.pred.predict(
-                clean_text,
-                previous=clean_prev,
-                domain=domain,
-                earlier=clean_earlier if clean_earlier else None,
+                call_reply,
+                previous=call_prev,
+                domain=call_domain,
+                earlier=call_earlier,
             )
             emotions = ctx_res["emotions"]
             sarc_p = float(ctx_res.get("sarcasm_probability", ctx_res.get("irony_probability", 0.0)))

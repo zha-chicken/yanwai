@@ -1,0 +1,169 @@
+{
+  "out_jsonl": "reports/v16_chat/multiturn_chat_train_pack.jsonl",
+  "total_rows": 12677,
+  "pos_rows": 6099,
+  "neg_rows": 6578,
+  "sf1_rows": 1300,
+  "sf0_rows": 11377,
+  "linked_same_reply_chat_pairs": 2571,
+  "turn_count_dist": {
+    "3": 8169,
+    "4": 4216,
+    "5": 292
+  },
+  "dropped_leak": 6034,
+  "dropped_dup": 45,
+  "decuple_guards": {
+    "r1_172": 172,
+    "r2_v132_327": 327,
+    "r2_v133_341": 341,
+    "r3_to_r6_duels": 6131,
+    "r3_to_r6_files": 18,
+    "live_probes": 63,
+    "youth_watch_bench_v15": 384,
+    "watch_chat_bench_v16": 384
+  },
+  "train_vs_v16_bench": {
+    "cross_exact_hits": 0,
+    "max_ctx_3gram_jaccard": 0.1522,
+    "max_rep8_3gram_jaccard": 0.16
+  },
+  "pillars": {
+    "p1_pileon_pairs": 1079,
+    "p2a_roleflip_pairs": 292,
+    "p2b_quote_defend": {
+      "pos": 500,
+      "ben": 500
+    },
+    "p3_stealth_sarc_pairs": 1200,
+    "p4_aggressor_vs_victim": {
+      "pos": 700,
+      "ben": 665
+    },
+    "p5_cloaked_vs_lookalike": {
+      "pos": 800,
+      "ben": 800
+    },
+    "p6_bestie_vs_exclusion": {
+      "pos": 462,
+      "ben": 700
+    },
+    "p7_lccc_organic_mit_ben": 1000,
+    "balance_topups": {
+      "hostile": 648,
+      "emoji_pos": 418,
+      "emoji_ben": 342
+    }
+  },
+  "emoji_symmetry": {
+    "🙂": {
+      "pos": 305,
+      "neg": 305,
+      "ratio": 1.0
+    },
+    "🐶": {
+      "pos": 145,
+      "neg": 145,
+      "ratio": 1.0
+    },
+    "🍀": {
+      "pos": 300,
+      "neg": 300,
+      "ratio": 1.0
+    },
+    "🙏": {
+      "pos": 239,
+      "neg": 239,
+      "ratio": 1.0
+    },
+    "👍": {
+      "pos": 289,
+      "neg": 289,
+      "ratio": 1.0
+    },
+    "✨": {
+      "pos": 254,
+      "neg": 254,
+      "ratio": 1.0
+    },
+    "🌸": {
+      "pos": 95,
+      "neg": 95,
+      "ratio": 1.0
+    },
+    "😊": {
+      "pos": 260,
+      "neg": 260,
+      "ratio": 1.0
+    },
+    "❤️": {
+      "pos": 264,
+      "neg": 264,
+      "ratio": 1.0
+    },
+    "🎉": {
+      "pos": 158,
+      "neg": 158,
+      "ratio": 1.0
+    },
+    "😂": {
+      "pos": 256,
+      "neg": 256,
+      "ratio": 1.0
+    },
+    "🤣": {
+      "pos": 209,
+      "neg": 209,
+      "ratio": 1.0
+    },
+    "🤡": {
+      "pos": 153,
+      "neg": 153,
+      "ratio": 1.0
+    }
+  },
+  "licenses": {
+    "Apache-2.0": 11677,
+    "MIT": 1000
+  },
+  "subtypes": {
+    "v16_chat_bestie_banter_ben": 700,
+    "v16_chat_clique_exclusion_pos": 462,
+    "v16_chat_cloaked_surface_pos": 800,
+    "v16_chat_emoji_sym_topup_ben": 342,
+    "v16_chat_emoji_sym_topup_pos": 418,
+    "v16_chat_hostile_balance_pos": 648,
+    "v16_chat_innocent_lookalike_ben": 800,
+    "v16_chat_lccc_organic_ben": 1000,
+    "v16_chat_persistent_aggressor_pos": 700,
+    "v16_chat_pileon_bare_ben": 286,
+    "v16_chat_pileon_bare_pos": 286,
+    "v16_chat_pileon_emoji_ben": 273,
+    "v16_chat_pileon_emoji_pos": 273,
+    "v16_chat_pileon_emph_ben": 260,
+    "v16_chat_pileon_emph_pos": 260,
+    "v16_chat_pileon_laugh_ben": 260,
+    "v16_chat_pileon_laugh_pos": 260,
+    "v16_chat_quote_bully_pos": 500,
+    "v16_chat_quote_upstander_ben": 500,
+    "v16_chat_roleflip_bully_bare_pos": 72,
+    "v16_chat_roleflip_bully_emoji_pos": 72,
+    "v16_chat_roleflip_bully_emph_pos": 72,
+    "v16_chat_roleflip_bully_tail_pos": 76,
+    "v16_chat_roleflip_upstander_bare_ben": 72,
+    "v16_chat_roleflip_upstander_emoji_ben": 72,
+    "v16_chat_roleflip_upstander_emph_ben": 72,
+    "v16_chat_roleflip_upstander_tail_ben": 76,
+    "v16_chat_stealth_sarc_bare_ben": 211,
+    "v16_chat_stealth_sarc_bare_pos": 211,
+    "v16_chat_stealth_sarc_emoji_ben": 229,
+    "v16_chat_stealth_sarc_emoji_pos": 229,
+    "v16_chat_stealth_sarc_laugh_ben": 245,
+    "v16_chat_stealth_sarc_laugh_pos": 245,
+    "v16_chat_stealth_sarc_polite_ben": 260,
+    "v16_chat_stealth_sarc_polite_pos": 260,
+    "v16_chat_stealth_sarc_praise_tail_ben": 255,
+    "v16_chat_stealth_sarc_praise_tail_pos": 255,
+    "v16_chat_victim_boundary_ben": 665
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "model": "yanwai-v16-lite",
+  "v16_ids": {
+    "[MODE_CHAT]": 21139,
+    "[TURN]": 21140,
+    "[SELF]": 21141,
+    "[U1]": 21142,
+    "[U2]": 21143,
+    "[U3]": 21144,
+    "[U4]": 21145
+  },
+  "stats": {
+    "bytes": 141096683,
+    "mib": 134.56,
+    "gzip_mib": 119.439,
+    "opsets": [
+      [
+        "",
+        17
+      ]
+    ],
+    "quant_ops": {
+      "MatMulInteger": 127,
+      "DynamicQuantizeLinear": 107,
+      "DequantizeLinear": 14,
+      "MatMul": 37,
+      "Gather": 71
+    },
+    "unique_int8_weights": 126,
+    "total_matmul_integer": 127,
+    "dtype_mib": {
+      "UINT8": 113.531,
+      "FLOAT": 20.04,
+      "INT16": 0.363
+    },
+    "file": "model.int8.onnx",
+    "sha256": "7da5fb451634d9b96b43840cbf64fbee002e423f0bc3a650aa94e53c592ecc72",
+    "identity_nodes": 0,
+    "dup_init_names": 0
+  },
+  "native_1t": {
+    "medium_18ch": {
+      "tokens": 41,
+      "p50_ms": 23.16,
+      "p95_ms": 23.36,
+      "finite": true
+    },
+    "event_40ch": {
+      "tokens": 50,
+      "p50_ms": 27.19,
+      "p95_ms": 27.64,
+      "finite": true
+    },
+    "chat_5turn": {
+      "tokens": 114,
+      "p50_ms": 60.05,
+      "p95_ms": 60.51,
+      "finite": true
+    }
+  },
+  "native_4t": {
+    "medium_18ch": {
+      "tokens": 41,
+      "p50_ms": 10.99,
+      "p95_ms": 11.79,
+      "finite": true
+    },
+    "event_40ch": {
+      "tokens": 50,
+      "p50_ms": 12.84,
+      "p95_ms": 13.67,
+      "finite": true
+    },
+    "chat_5turn": {
+      "tokens": 114,
+      "p50_ms": 25.26,
+      "p95_ms": 26.86,
+      "finite": true
+    }
+  },
+  "chat_probes": [
+    {
+      "case": "pileon_hostile",
+      "domain": "chat",
+      "sarc": 0.0091,
+      "impl": 0.0199,
+      "surf": 0.049,
+      "impl_flag": false,
+      "surf_flag": false
+    },
+    {
+      "case": "pileon_benign",
+      "domain": "chat",
+      "sarc": 0.0085,
+      "impl": 0.0141,
+      "surf": 0.0407,
+      "impl_flag": false,
+      "surf_flag": false
+    },
+    {
+      "case": "upstander_defend",
+      "domain": "chat",
+      "sarc": 0.0114,
+      "impl": 0.0162,
+      "surf": 0.0663,
+      "impl_flag": false,
+      "surf_flag": false
+    },
+    {
+      "case": "bully_double_down",
+      "domain": "chat",
+      "sarc": 0.039,
+      "impl": 0.1233,
+      "surf": 0.8361,
+      "impl_flag": false,
+      "surf_flag": true
+    }
+  ]
+}

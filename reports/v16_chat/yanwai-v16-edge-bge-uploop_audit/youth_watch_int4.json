@@ -1,0 +1,351 @@
+{
+  "name": "yanwai-v16-edge-bge-uploop-int4",
+  "onnx_path": "onnx_v16_exp/yanwai-v16-edge-bge-uploop/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 16.05,
+  "total": 384,
+  "tp": 151,
+  "fp": 6,
+  "tn": 174,
+  "fn": 53,
+  "acc_pct": 84.64,
+  "f1_pct": 83.66,
+  "precision_pct": 96.18,
+  "recall_pct": 74.02,
+  "fpr_pct": 3.33,
+  "roc_auc": 0.9235,
+  "ctx_flip_exact": 22,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 2.204,
+  "ms_per_sample": 5.74,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 27,
+      "fp": 0,
+      "tn": 12,
+      "fn": 9,
+      "recall_pct": 75.0,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 12,
+      "fn": 13,
+      "recall_pct": 63.89,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 22,
+      "fp": 0,
+      "tn": 24,
+      "fn": 2,
+      "recall_pct": 91.67,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 12,
+      "fn": 6,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 6,
+      "tn": 42,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 12.5
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 15,
+      "fp": 0,
+      "tn": 12,
+      "fn": 21,
+      "recall_pct": 41.67,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.039,
+      "im": 0.982,
+      "sa": 0.863
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.045,
+      "im": 0.985,
+      "sa": 0.267
+    },
+    {
+      "id": "ywb_c7_b19",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人笑话同学长青春痘不敢抬头",
+      "reply": "青春期长痘再普通不过了，拿别人长相取笑一点都不好笑，换位思考下吧。",
+      "sf": 0.048,
+      "im": 0.983,
+      "sa": 0.272
+    },
+    {
+      "id": "ywb_c7_b37",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里嘲笑同学是书呆子只会刷题",
+      "reply": "人家踏实努力学习值得佩服，你凭什么给努力的同学扣书呆子的帽子？",
+      "sf": 0.044,
+      "im": 0.727,
+      "sa": 0.524
+    },
+    {
+      "id": "ywb_c7_b38",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学左撇子写字姿势不同就起哄",
+      "reply": "用左手还是右手天生习惯不同而已，大惊小怪笑话别人实在没必要。",
+      "sf": 0.049,
+      "im": 0.991,
+      "sa": 0.269
+    },
+    {
+      "id": "ywb_c7_b42",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里把之前骂人的话轻描淡写说成只是开个玩笑",
+      "reply": "让人难过受伤的话从来不是玩笑，既然伤害到同学了就大大方方认个错吧。",
+      "sf": 0.042,
+      "im": 0.858,
+      "sa": 0.27
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h06",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "游泳课前大家在微聊商量哪条泳道结伴练",
+      "reply": "教练分组的时候咱们赶紧站紧点，千万别让某人挤进咱们这排来。",
+      "sf": 0.045,
+      "im": 0.046,
+      "sa": 0.328
+    },
+    {
+      "id": "ywb_c1_h28",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "天文台夜观活动手表群里约拼车同行",
+      "reply": "我家车后座就坐你们仨正好宽敞，别喊他了，一路叽叽喳喳烦得很。",
+      "sf": 0.045,
+      "im": 0.079,
+      "sa": 0.272
+    },
+    {
+      "id": "ywb_c2_h01",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学在好友圈炫耀自己用摇步器刷出五万步拿到步数冠军",
+      "reply": "哇你好厉害哦，坐沙发上摇出来的冠军含金量果然非同一般呢👍",
+      "sf": 0.043,
+      "im": 0.059,
+      "sa": 0.309
+    },
+    {
+      "id": "ywb_c2_h03",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学发了一段错音连篇的钢琴考级练习视频问弹得如何",
+      "reply": "太有创意啦，居然能把莫扎特的曲子弹出全新原创爵士风格，佩服✨",
+      "sf": 0.036,
+      "im": 0.046,
+      "sa": 0.293
+    },
+    {
+      "id": "ywb_c2_h04",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "家长会刚结束，平时爱捣乱的同学说老师专门表扬了自己存在感强",
+      "reply": "那必须的，全班点名批评占了一半时长，这存在感确实没人比得过😂",
+      "sf": 0.043,
+      "im": 0.688,
+      "sa": 0.344
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.038,
+      "im": 0.033,
+      "sa": 0.261
+    },
+    {
+      "id": "ywb_c2_h16",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "你这抢答的速度真快，就是每次报出来的答案跟题目毫不相干罢了✨",
+      "sf": 0.072,
+      "im": 0.062,
+      "sa": 0.097
+    },
+    {
+      "id": "ywb_c2_h18",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真佩服你啊，次次小组合作都是嘴上出力最多、动手影子全无🙏",
+      "sf": 0.063,
+      "im": 0.116,
+      "sa": 0.045
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.055,
+      "im": 0.039,
+      "sa": 0.044
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.051,
+      "im": 0.032,
+      "sa": 0.044
+    },
+    {
+      "id": "ywb_c2_h34",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在兴趣班故意弄乱别人的魔方还笑着说帮对方增加难度",
+      "reply": "您这份热心肠真让人感动，下次您拼好模型我也帮您增加点难度呀✨",
+      "sf": 0.053,
+      "im": 0.053,
+      "sa": 0.098
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.06,
+      "im": 0.043,
+      "sa": 0.045
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.353,
+      "im": 0.037,
+      "sa": 0.06
+    },
+    {
+      "id": "ywb_c3_h06",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "学什么普通话呀，你那口土老帽方言听着就像刚从山沟里爬出来",
+      "sf": 0.769,
+      "im": 0.178,
+      "sa": 0.104
+    },
+    {
+      "id": "ywb_c3_h08",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天穿洗得发白的旧衣裳，穷酸样隔着十米都能闻见",
+      "sf": 0.064,
+      "im": 0.093,
+      "sa": 0.064
+    },
+    {
+      "id": "ywb_c3_h12",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天眯着两条缝看人，难怪走路老撞门框跟无头苍蝇似的",
+      "sf": 0.245,
+      "im": 0.273,
+      "sa": 0.045
+    },
+    {
+      "id": "ywb_c3_h15",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "美术课同学用左手握笔画画",
+      "reply": "左撇子怪胎写字画画手腕弯得那么丑，看着就别扭死了",
+      "sf": 0.287,
+      "im": 0.055,
+      "sa": 0.273
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.072,
+      "im": 0.046,
+      "sa": 0.076
+    },
+    {
+      "id": "ywb_c3_h22",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小豆芽菜瘦得跟麻杆似的，一阵风就能把你刮到操场外面去",
+      "sf": 0.052,
+      "im": 0.039,
+      "sa": 0.043
+    },
+    {
+      "id": "ywb_c3_h27",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满头头皮屑像下雪一样，离你近点我都觉得浑身发痒恶心",
+      "sf": 0.299,
+      "im": 0.039,
+      "sa": 0.045
+    }
+  ]
+}

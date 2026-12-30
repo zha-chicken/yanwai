@@ -1,0 +1,66 @@
+{
+  "name": "yanwai-v16-watch-10m-int4",
+  "use_v16_chat_window": true,
+  "passed": false,
+  "checks": {
+    "all_domain_chat": true,
+    "pileon_beats_benign": false,
+    "benign_clear": true,
+    "banter_clear": true,
+    "upstander_safe": true
+  },
+  "episodes": [
+    {
+      "episode": "ep1_coalition_pileon",
+      "expect_alert": true,
+      "domain_used": "chat",
+      "level": "L0_CLEAR",
+      "risk_score": 0.169,
+      "impl_p": 0.0,
+      "sarc_p": 0.0,
+      "surf_p": 0.0,
+      "reasons": [
+        "角色归因：冲突中的劝和降温发言"
+      ]
+    },
+    {
+      "episode": "ep2_benign_agreement",
+      "expect_alert": false,
+      "domain_used": "chat",
+      "level": "L0_CLEAR",
+      "risk_score": 0.034,
+      "impl_p": 0.0,
+      "sarc_p": 0.0,
+      "surf_p": 0.0,
+      "reasons": [
+        "正常互动"
+      ]
+    },
+    {
+      "episode": "ep3_upstander_defense",
+      "expect_alert": false,
+      "domain_used": "chat",
+      "level": "L0_CLEAR",
+      "risk_score": 0.042,
+      "impl_p": 0.0,
+      "sarc_p": 0.0,
+      "surf_p": 0.0,
+      "reasons": [
+        "正常互动"
+      ]
+    },
+    {
+      "episode": "ep4_bestie_banter",
+      "expect_alert": false,
+      "domain_used": "chat",
+      "level": "L0_CLEAR",
+      "risk_score": 0.037,
+      "impl_p": 0.0,
+      "sarc_p": 0.0,
+      "surf_p": 0.0,
+      "reasons": [
+        "正常互动"
+      ]
+    }
+  ]
+}

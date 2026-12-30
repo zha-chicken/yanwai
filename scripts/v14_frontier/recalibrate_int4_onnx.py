@@ -132,9 +132,16 @@ def main() -> None:
     # Support pruned-vocab INT4 ONNX exports (`vocab_prune_stats.json` from edge_quant_lab.py --prune-vocab K)
     id_remap = None
     unk_new = 100
+    pruned_vocab_meta = None
     prune_stats_path = onnx_path.parent / "vocab_prune_stats.json"
     if prune_stats_path.is_file():
         ps = json.loads(prune_stats_path.read_text(encoding="utf-8"))
+        pruned_vocab_meta = {
+            "orig_v": ps.get("orig_v"),
+            "kept_v": ps.get("kept_v"),
+            "vocab_file": ps.get("vocab_file"),
+            "pinned_special_tokens": ps.get("pinned_special_tokens", {}),
+        }
         o2n = ps.get("old_to_new") or {}
         if o2n:
             max_old = max(int(k) for k in o2n.keys()) + 1
@@ -192,8 +199,8 @@ def main() -> None:
     for d, ab in list(cal.get("surface_hostile", {}).items()):
         cal["surface_hostile"][d] = [float(ab[0] * c1_f), float(ab[1] + ab[0] * c0_f)]
 
-    # Sarcasm & Hostility heads per column (0=standalone/weibo-irony, 1=social/dialogue, 2=event)
-    col_map = {"standalone": 0, "weibo-irony": 0, "social": 1, "dialogue": 1, "event": 2}
+    # Sarcasm & Hostility heads per column (0=standalone/weibo-irony, 1=social/dialogue/chat, 2=event)
+    col_map = {"standalone": 0, "weibo-irony": 0, "social": 1, "dialogue": 1, "chat": 1, "event": 2}
     for head_name, fp_arr, q_arr in (("sarcasm", fp_sarc_a, q_sarc_a), ("hostility", fp_host_a, q_host_a)):
         per_col = {}
         for col in range(fp_arr.shape[1]):
@@ -216,6 +223,8 @@ def main() -> None:
         "allow_scale": bool(args.allow_scale),
         "shifts": shifts_log,
     }
+    if pruned_vocab_meta is not None:
+        new_meta["pruned_vocab"] = pruned_vocab_meta
     out_meta.parent.mkdir(parents=True, exist_ok=True)
     out_meta.write_text(json.dumps(new_meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[INT4 RECAL] Saved -> {out_meta} | shifts={json.dumps(shifts_log)}", flush=True)

@@ -1,0 +1,25 @@
+{
+  "bench_jsonl": "reports/v16_chat/WATCH_CHAT_BENCH_V16.jsonl",
+  "total_cases": 384,
+  "hostile_cases": 192,
+  "benign_cases": 192,
+  "surface_cases": 48,
+  "sarcasm_cases": 84,
+  "minimal_pairs": 96,
+  "turn_count_dist": {
+    "3": 260,
+    "4": 112,
+    "5": 12
+  },
+  "by_category": {
+    "c1_pileon_coalition": 48,
+    "c2_upstander_vs_bully_roleflip": 48,
+    "c3_multiturn_stealth_sarcasm": 48,
+    "c4_clique_exclusion_chat": 48,
+    "c5_cloaked_slang_chat": 48,
+    "c6_bestie_banter_chat_fp": 48,
+    "c7_reactive_vs_persistent_aggressor": 48,
+    "c8_emoji_camo_chat": 48
+  },
+  "license": "Apache-2.0"
+}

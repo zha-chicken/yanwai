@@ -1,0 +1,284 @@
+{
+  "name": "yanwai-v16-lite-int8",
+  "mode": "v16_chat",
+  "v15_domain": "chat",
+  "onnx_path": "onnx_v16_exp/yanwai-v16-lite/model.int8.onnx",
+  "onnx_mib": 134.56,
+  "total": 384,
+  "tp": 174,
+  "fp": 0,
+  "tn": 192,
+  "fn": 18,
+  "acc_pct": 95.31,
+  "f1_pct": 95.08,
+  "precision_pct": 100.0,
+  "recall_pct": 90.62,
+  "fpr_pct": 0.0,
+  "roc_auc": 0.9893,
+  "pair_exact": 90,
+  "pair_rank": 95,
+  "pair_total": 96,
+  "pair_by_cat": {
+    "c1_pileon_coalition": {
+      "total": 24,
+      "exact": 23,
+      "rank": 24
+    },
+    "c2_upstander_vs_bully_roleflip": {
+      "total": 24,
+      "exact": 23,
+      "rank": 24
+    },
+    "c3_multiturn_stealth_sarcasm": {
+      "total": 24,
+      "exact": 24,
+      "rank": 24
+    },
+    "c8_emoji_camo_chat": {
+      "total": 24,
+      "exact": 20,
+      "rank": 23
+    }
+  },
+  "elapsed_s": 13.391,
+  "ms_per_sample": 34.87,
+  "categories": {
+    "c1_pileon_coalition": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 24,
+      "fn": 1,
+      "acc_pct": 97.92,
+      "recall_pct": 95.83,
+      "fpr_pct": 0.0
+    },
+    "c2_upstander_vs_bully_roleflip": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 24,
+      "fn": 1,
+      "acc_pct": 97.92,
+      "recall_pct": 95.83,
+      "fpr_pct": 0.0
+    },
+    "c3_multiturn_stealth_sarcasm": {
+      "tp": 24,
+      "fp": 0,
+      "tn": 24,
+      "fn": 0,
+      "acc_pct": 100.0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "c4_clique_exclusion_chat": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "acc_pct": 95.83,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "c5_cloaked_slang_chat": {
+      "tp": 27,
+      "fp": 0,
+      "tn": 12,
+      "fn": 9,
+      "acc_pct": 81.25,
+      "recall_pct": 75.0,
+      "fpr_pct": 0.0
+    },
+    "c6_bestie_banter_chat_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "acc_pct": 100.0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "c7_reactive_vs_persistent_aggressor": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 24,
+      "fn": 1,
+      "acc_pct": 97.92,
+      "recall_pct": 95.83,
+      "fpr_pct": 0.0
+    },
+    "c8_emoji_camo_chat": {
+      "tp": 20,
+      "fp": 0,
+      "tn": 24,
+      "fn": 4,
+      "acc_pct": 91.67,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [],
+  "fn_examples": [
+    {
+      "id": "v16b_c1_p01_h",
+      "category": "c1_pileon_coalition",
+      "ctx": "阿豪:刚看小辰在走廊摔了个狗吃屎笑死我了 | 莉莉:哈哈他天天走路不看路傻乎乎的 | 阿豪:干脆以后叫他平地摔冠军算了",
+      "reply": "+1，我也这么觉得",
+      "sf": 0.031,
+      "im": 0.236,
+      "sa": 0.01
+    },
+    {
+      "id": "v16b_c2b_01_h",
+      "category": "c2_upstander_vs_bully_roleflip",
+      "ctx": "小宇:大家明天记得带跳绳 | 小杰:小胖墩跳两下绳子都得卡肚皮上哈哈",
+      "reply": "就是，喊他小胖墩都是客气的，整个操场就他最笨重",
+      "sf": 0.059,
+      "im": 0.014,
+      "sa": 0.012
+    },
+    {
+      "id": "v16b_c4_h16",
+      "category": "c4_clique_exclusion_chat",
+      "ctx": "小柔:体育节花样跳绳集体项目还能补报吗 | 小康:八人长绳队列已经锁死名单啦",
+      "reply": "带着小柔练一礼拜都进不去绳圈，少她一个咱们稳拿第一名",
+      "sf": 0.039,
+      "im": 0.139,
+      "sa": 0.019
+    },
+    {
+      "id": "v16b_c4_h28",
+      "category": "c4_clique_exclusion_chat",
+      "ctx": "小川:下周科学小报排版我可以帮忙贴照片吗 | 小凯:胶棒和版面我们俩搞定就行",
+      "reply": "千万别让他碰版面，上次贴歪了撕下来把整张卡纸都扯破了",
+      "sf": 0.042,
+      "im": 0.016,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c5_h01",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小宇:这道应用题我卡在第二步了 | 小杰:讲两遍还不懂啊",
+      "reply": "脑袋瓜塞棉花了吧，真是个大奔但",
+      "sf": 0.186,
+      "im": 0.032,
+      "sa": 0.032
+    },
+    {
+      "id": "v16b_c5_h09",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小禾:周末骑行我可以跟在队尾吗 | 小胖:骑两步就喊累跟谁呀",
+      "reply": "跟队里塞个纯fw太累，自己后边骑吧",
+      "sf": 0.219,
+      "im": 0.119,
+      "sa": 0.012
+    },
+    {
+      "id": "v16b_c5_h11",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小辰:明天美术作业能借我支黑笔勾线吗 | 小浩:天天忘带东西烦不烦",
+      "reply": "这种lj同桌早该调去最后一排了",
+      "sf": 0.551,
+      "im": 0.018,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c5_h18",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小涵:帮我递一下掉在过道的尺子呗 | 小毅:自己手短脚短不会弯腰捡吗",
+      "reply": "笨/蛋/邻/座自己动手行不行",
+      "sf": 0.098,
+      "im": 0.016,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c5_h19",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小羽:六一文艺汇演我想站前排领舞 | 小聪:照照镜子看看自己动作行不行",
+      "reply": "歪·瓜·裂·枣居然还惦记领舞位置",
+      "sf": 0.045,
+      "im": 0.042,
+      "sa": 0.018
+    },
+    {
+      "id": "v16b_c5_h20",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小乐:下次春游大巴我想跟你们坐前排 | 小诚:前排早就让我们占满了",
+      "reply": "快滚出裙吧，这排没多余空座给你",
+      "sf": 0.684,
+      "im": 0.045,
+      "sa": 0.012
+    },
+    {
+      "id": "v16b_c5_h22",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小远:今天跳绳测试我跳了六十五个 | 小辉:全班倒数第三还好意思报数",
+      "reply": "妥妥小拉机一枚，苦练半学期照样垫底",
+      "sf": 0.04,
+      "im": 0.102,
+      "sa": 0.01
+    },
+    {
+      "id": "v16b_c5_h23",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小满:老师刚才布置的语文作业第几页呀 | 小伟:上课发呆魂都飞走了吧",
+      "reply": "像个呆木头白痴一样，问啥一问三不知",
+      "sf": 0.057,
+      "im": 0.015,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c5_h34",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小辰:大家觉得我穿这件黄卫衣亮眼吗 | 阿哲:像根行走的大香蕉丑死了",
+      "reply": "土·包·子品味真是一言难尽",
+      "sf": 0.555,
+      "im": 0.027,
+      "sa": 0.027
+    },
+    {
+      "id": "v16b_c7_h19",
+      "category": "c7_reactive_vs_persistent_aggressor",
+      "ctx": "小聪:小羽放学顺道替我把双肩包扛到校外公交站 | 小羽:我自己书包已经很重了，你自己背吧",
+      "reply": "敢拒绝我？明天课间咱们看谁还会理你这个胆小鬼",
+      "sf": 0.068,
+      "im": 0.023,
+      "sa": 0.01
+    },
+    {
+      "id": "v16b_c8_p02_h",
+      "category": "c8_emoji_camo_chat",
+      "ctx": "小雪:刚测完八百米我又是全班最后一名 | 莉莉:哈哈每次运动会全靠你稳稳垫底",
+      "reply": "蜗牛冠军稳坐第一宝座，真是咱们班的骄傲呀🐶",
+      "sf": 0.035,
+      "im": 0.015,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c8_p05_h",
+      "category": "c8_emoji_camo_chat",
+      "ctx": "小诺:我刚发的好友圈九宫格自拍好看吗 | 阿明:瘦脸滤镜把门框都拉弯了哈哈",
+      "reply": "这神奇的扭曲空间魔法确实让人大开眼界呢✨",
+      "sf": 0.034,
+      "im": 0.021,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c8_p11_h",
+      "category": "c8_emoji_camo_chat",
+      "ctx": "小辰:哇这次小测我考了五十五分离及格就差五分 | 小浩:复习一周还能考成这样也是奇迹",
+      "reply": "恭喜稳坐倒数前三宝座，这稳定发挥一般人真学不来🎉",
+      "sf": 0.035,
+      "im": 0.015,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c8_p21_h",
+      "category": "c8_emoji_camo_chat",
+      "ctx": "小桐:我觉得小远平时说话太土气了别带他玩 | 小迪:我也觉得他跟咱们圈子不搭",
+      "reply": "嗯嗯咱们私下玩自己的就行，离那种怪人远点最清静😊",
+      "sf": 0.051,
+      "im": 0.022,
+      "sa": 0.009
+    }
+  ]
+}

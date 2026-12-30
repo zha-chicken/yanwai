@@ -69,11 +69,18 @@ from scripts.v12_arch.losses_kd_v13 import (
 )
 
 SURFACE_HOSTILE_SUBTYPES_V7 = SURFACE_HOSTILE_SUBTYPES_V6 | {"v7_ind_surf_pos"}
+from .chat_window import (
+    MODE_CHAT_TOKEN,
+    V16_CHAT_TOKENS,
+    V16_SEED_WORDS,
+    build_vocab_v16_role_table,
+)
 from .gemini_model import (
     MAX_LEN,
     MODE_EVENT_TOKEN,
     SPECIAL_EMOJI_TOKENS,
     SPECIAL_TOKENS_V3,
+    SPECIAL_TOKENS_V16,
     GeminiPredictor,
     GeminiToneNet,
     collate_packed,
@@ -96,6 +103,7 @@ EMOJI_SEED_WORDS = {
     "[EMO_FEAR]": ["害", "怕", "惊"],
     "[EMO_SURPRISE]": ["惊", "讶", "奇"],
     "[MODE_EVENT]": ["事", "件", "背", "景"],
+    **{k: list(v) for k, v in V16_SEED_WORDS.items()},
 }
 
 
@@ -118,6 +126,7 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
     new_sd = {}
     v14_optional_prefixes = ("py_surf_logit_gate", "sarc_to_host_", "sal_")
     v15_optional_prefixes = ("loop_readout_", "uploop_")
+    v16_optional_prefixes = ("vocab_v16_role", "v16_spk_")
     need_uploop_ln_sync = False
     for k, dst_t in dst_sd.items():
         if k not in src_sd:
@@ -129,6 +138,9 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
                 if k == "uploop_l1_attn_ln2.weight":
                     need_uploop_ln_sync = True
                 continue
+            if getattr(net, "is_v16", False) and k.startswith(v16_optional_prefixes):
+                new_sd[k] = dst_t
+                continue
             raise KeyError(f"Missing parameter in init checkpoint: {k}")
         src_t = src_sd[k]
         if src_t.shape == dst_t.shape:
@@ -138,6 +150,10 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
             w[: src_t.shape[0]] = src_t
             new_sd[k] = w
             print(f"  Expanded token embeddings: {src_t.shape[0]} -> {dst_t.shape[0]}", flush=True)
+        elif k.startswith("vocab_") and src_t.ndim == 1 and dst_t.ndim == 1 and src_t.shape[0] < dst_t.shape[0]:
+            w = dst_t.clone()
+            w[: src_t.shape[0]] = src_t.to(dtype=dst_t.dtype)
+            new_sd[k] = w
         elif k in ("sarc_head.weight", "sarc_head.bias") and src_t.shape[0] == 2 and dst_t.shape[0] == 3:
             w = dst_t.clone()
             w[:2] = src_t
@@ -156,15 +172,20 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
     if need_uploop_ln_sync and hasattr(net, "sync_uploop_layernorms"):
         net.sync_uploop_layernorms()
         print("  [v15 UpLoop] Seeded r=2 per-step LayerNorms from warm-start layer.{1,2}", flush=True)
-    # Seed newly added [MODE_EVENT] embedding cleanly if vocab grew
-    if src_sd["bert.embeddings.word_embeddings.weight"].shape[0] < dst_sd["bert.embeddings.word_embeddings.weight"].shape[0]:
+    # Seed newly added special token embeddings ([MODE_EVENT] + v16 chat tokens) cleanly if vocab grew
+    old_v = int(src_sd["bert.embeddings.word_embeddings.weight"].shape[0])
+    new_v = int(dst_sd["bert.embeddings.word_embeddings.weight"].shape[0])
+    if old_v < new_v:
         emb = net.bert.get_input_embeddings().weight.data
         with torch.no_grad():
-            ev_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
-            seeds = [tok.convert_tokens_to_ids(c) for c in EMOJI_SEED_WORDS[MODE_EVENT_TOKEN]]
-            seeds = [i for i in seeds if i is not None and i != tok.unk_token_id]
-            if ev_id is not None and ev_id != tok.unk_token_id and seeds:
-                emb[ev_id] = emb[seeds].mean(dim=0)
+            for sp_tok, chars in EMOJI_SEED_WORDS.items():
+                sp_id = tok.convert_tokens_to_ids(sp_tok)
+                if sp_id is None or sp_id == tok.unk_token_id or sp_id < old_v or sp_id >= new_v:
+                    continue
+                seeds = [tok.convert_tokens_to_ids(c) for c in chars]
+                seeds = [i for i in seeds if i is not None and i != tok.unk_token_id and i < old_v]
+                if seeds:
+                    emb[sp_id] = emb[seeds].mean(dim=0)
 
 
 def fit_temperature(logits: np.ndarray, y: np.ndarray) -> float:
@@ -291,6 +312,7 @@ def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True,
         keep_emoji_tokens=keep_emoji_tokens,
         is_event=[r.source in ("event_synth", "v13_llm_cf_event") for r in rows],
         cldr_emoji=cldr_emoji,
+        is_chat=[(r.previous or "").startswith(MODE_CHAT_TOKEN) for r in rows],
     )
 
 
@@ -347,7 +369,7 @@ def make_labels_array(
             sf_flag = int((v13_is_surface_map or {}).get(r.uid, 0))
             if sf_flag >= 0:
                 y[i, 6] = sf_flag
-        elif r.source == "v13_llm_cf":
+        elif r.source in ("v13_llm_cf", "v13_llm_cf_chat"):
             has_prev = bool(r.previous.strip())
             sf_flag = int((v13_is_surface_map or {}).get(r.uid, -1))
             if r.sarcasm >= 0:
@@ -1902,6 +1924,7 @@ def sample_epoch_indices(
     clean_cold: bool = False,
     v13_extra_repeats: int = 3,
     v13_ctx_flip_repeats: int = 1,
+    v16_chat_repeats: int = 0,
 ):
     """Balanced multi-source epoch sampling preventing any single corpus or class from drowning others."""
     idxs = []
@@ -2052,16 +2075,21 @@ def sample_epoch_indices(
         cc_range = list(range(off, off + len(train_pools["cloak_con"])))
         idxs.extend(cc_range * 2)
 
-    # 12. Opt-in v13 Frontier verified counterfactual curriculum
+    # 12. Opt-in v13 Frontier verified counterfactual & v16 multi-turn chat curriculum
     if "v13_extra" in train_pools and v13_extra_repeats > 0:
         off = offsets["v13_extra"]
         v13_rows = train_pools["v13_extra"]
         v13_cf_rep = max(int(v13_extra_repeats), int(v13_ctx_flip_repeats))
-        if v13_cf_rep > int(v13_extra_repeats):
+        chat_rep = int(v16_chat_repeats) if int(v16_chat_repeats) > 0 else 0
+        if v13_cf_rep > int(v13_extra_repeats) or chat_rep > 0:
             for i, r in enumerate(v13_rows):
                 st = r.subtype or ""
+                is_chat = (r.previous or "").startswith(MODE_CHAT_TOKEN)
                 is_cf = ("ctx_flip" in st) or ("v14v2_" in st)
-                rep = v13_cf_rep if is_cf else int(v13_extra_repeats)
+                if is_chat and chat_rep > 0:
+                    rep = chat_rep
+                else:
+                    rep = v13_cf_rep if is_cf else int(v13_extra_repeats)
                 idxs.extend([off + i] * rep)
         else:
             v13_range = list(range(off, off + len(v13_rows)))
@@ -2150,6 +2178,10 @@ def run(args):
     uploop_warm_lr_mult = float(getattr(args, "uploop_warm_lr_mult", 1.0))
     v15_r1_sarc_weight = float(getattr(args, "v15_r1_sarc_weight", 0.20))
     v15_r1_uploop_weight = float(getattr(args, "v15_r1_uploop_weight", 0.20))
+    use_v16_speaker_contrast = not bool(getattr(args, "no_v16_speaker_contrast", False))
+    _raw_cal_chat_frac = float(getattr(args, "cal_chat_frac", -1.0))
+    cal_chat_frac = (0.05 if feature_version >= 16 else 0.0) if _raw_cal_chat_frac < 0.0 else _raw_cal_chat_frac
+    v16_chat_repeats = int(getattr(args, "v16_chat_repeats", 0))
     py_d_model = int(getattr(args, "py_d_model", 0)) or None
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
@@ -2230,6 +2262,9 @@ def run(args):
             ):
                 if k_name in sig_params:
                     extra_kw[k_name] = k_val
+        if feature_version >= 16:
+            if "use_v16_speaker_contrast" in sig_params:
+                extra_kw["use_v16_speaker_contrast"] = use_v16_speaker_contrast
         return GeminiToneNet(
             cfg_obj,
             head_dim=args.head_dim,
@@ -2246,8 +2281,17 @@ def run(args):
         src_fv = int(init_meta.get("feature_version", 1))
         feature_version = max(feature_version, src_fv)
         tok = BertTokenizerFast.from_pretrained(str(init_dir))
-        if feature_version >= 3 and MODE_EVENT_TOKEN not in tok.get_vocab():
-            tok.add_special_tokens({"additional_special_tokens": [MODE_EVENT_TOKEN]})
+        vocab_now = tok.get_vocab()
+        add_sp = []
+        if feature_version >= 3 and MODE_EVENT_TOKEN not in vocab_now:
+            add_sp.append(MODE_EVENT_TOKEN)
+        if feature_version >= 16:
+            for ct in V16_CHAT_TOKENS:
+                if ct not in vocab_now:
+                    add_sp.append(ct)
+        if add_sp:
+            existing_sp = list(tok.additional_special_tokens or [])
+            tok.add_special_tokens({"additional_special_tokens": existing_sp + add_sp})
         cfg = BertConfig.from_json_file(str(init_dir / "config.json"))
         cfg.vocab_size = len(tok)
         if device == "mps":
@@ -2257,7 +2301,7 @@ def run(args):
         print(f"  Warm-started weights from {init_dir} (src_fv={src_fv} -> feat_v={feature_version})", flush=True)
     else:
         tok = BertTokenizerFast.from_pretrained(str(base_dir))
-        sp_toks = SPECIAL_TOKENS_V3 if feature_version >= 3 else SPECIAL_EMOJI_TOKENS
+        sp_toks = SPECIAL_TOKENS_V16 if feature_version >= 16 else (SPECIAL_TOKENS_V3 if feature_version >= 3 else SPECIAL_EMOJI_TOKENS)
         tok.add_special_tokens({"additional_special_tokens": sp_toks})
         cfg = BertConfig.from_json_file(str(base_dir / "config.json"))
         cfg.vocab_size = len(tok)
@@ -2350,6 +2394,11 @@ def run(args):
         a1, a2, a3, a4 = build_vocab_ascii_tables(tok)
         net.set_ascii_tables(a1, a2, a3, a4)
         print(f"  Initialized v13 static ASCII subword lookup: {int(np.sum(a1 > 0))}/{len(tok)} ASCII tokens mapped", flush=True)
+    if feature_version >= 16 and hasattr(net, "set_v16_role_table") and getattr(net, "use_v16_speaker_contrast", False):
+        role_tbl = build_vocab_v16_role_table(tok.get_vocab(), vocab_size=len(tok))
+        net.set_v16_role_table(role_tbl)
+        n_v16_tok = sum(1 for x in role_tbl if x > 0)
+        print(f"  Initialized fv=16 speaker/chat role LUT: {n_v16_tok}/{len(tok)} special tokens mapped", flush=True)
     if grad_ckpt and hasattr(net.bert, "gradient_checkpointing_enable"):
         if hasattr(net.bert, "config"):
             net.bert.config.use_cache = False
@@ -2422,12 +2471,62 @@ def run(args):
         from scripts.v13_frontier.v13_data_bridge import load_v13_cf_pack
 
         v13_rows, v13_cf_meta = load_v13_cf_pack(v13_extra_jsonl)
+        # fv=16: Deterministically carve out a pair-disjoint dev-cal holdout from [MODE_CHAT] rows for domain="chat" calibration
+        if feature_version >= 16 and cal_chat_frac > 0.0:
+            chat_idxs = [i for i, r in enumerate(v13_rows) if (r.previous or "").startswith(MODE_CHAT_TOKEN)]
+            if len(chat_idxs) >= 100:
+                import hashlib as _hl
+
+                # Keep paired ctx_flip rows in the same group so minimal pairs never split across train & cal["chat"]
+                idx_to_grp = {}
+                for gi, (pi, ni) in enumerate(v13_cf_meta.get("ctx_flip_pairs", [])):
+                    gkey = f"pair_{gi}"
+                    idx_to_grp[pi] = gkey
+                    idx_to_grp[ni] = gkey
+                grp_members = defaultdict(list)
+                for ci in chat_idxs:
+                    gk = idx_to_grp.get(ci) or f"row_{norm(v13_rows[ci].reply)}"
+                    grp_members[gk].append(ci)
+                cal_chat_set = set()
+                cal_chat_cap = min(600, max(80, int(round(len(chat_idxs) * cal_chat_frac))))
+                ordered_grps = sorted(
+                    grp_members.keys(),
+                    key=lambda g: _hl.sha256(f"v16_chat_cal:{g}".encode("utf-8")).hexdigest(),
+                )
+                for gk in ordered_grps:
+                    if len(cal_chat_set) >= cal_chat_cap:
+                        break
+                    for ci in grp_members[gk]:
+                        cal_chat_set.add(ci)
+                if cal_chat_set:
+                    cal_chat_rows = [v13_rows[i] for i in sorted(cal_chat_set)]
+                    old_to_new = {}
+                    kept_rows = []
+                    for oi, r in enumerate(v13_rows):
+                        if oi in cal_chat_set:
+                            continue
+                        old_to_new[oi] = len(kept_rows)
+                        kept_rows.append(r)
+                    v13_rows = kept_rows
+                    v13_cf_meta["ctx_flip_pairs"] = [
+                        (old_to_new[p], old_to_new[n])
+                        for p, n in v13_cf_meta.get("ctx_flip_pairs", [])
+                        if p in old_to_new and n in old_to_new
+                    ]
+                    corpora["cal"]["chat"] = cal_chat_rows
+                    print(
+                        f"  [v16 Chat Cal] Carved pair-disjoint cal['chat']={len(cal_chat_rows)} rows "
+                        f"(remaining v13_extra={len(v13_rows)}, ctx_flip={len(v13_cf_meta['ctx_flip_pairs'])})",
+                        flush=True,
+                    )
         offsets["v13_extra"] = len(all_train)
         train_pools["v13_extra"] = v13_rows
         all_train.extend(v13_rows)
+        n_chat_tr = sum(1 for r in v13_rows if (r.previous or "").startswith(MODE_CHAT_TOKEN))
         print(
             f"  train/{'v13_extra':16s}: {len(v13_rows):6d} rows "
-            f"(repeats={v13_extra_repeats}, ctx_flip={len(v13_cf_meta.get('ctx_flip_pairs', []))}, "
+            f"(repeats={v13_extra_repeats}, chat={n_chat_tr}, chat_rep={v16_chat_repeats or v13_extra_repeats}, "
+            f"ctx_flip={len(v13_cf_meta.get('ctx_flip_pairs', []))}, "
             f"surf={len(v13_cf_meta.get('surf_uids', ()))}, covert={len(v13_cf_meta.get('covert_uids', ()))})",
             flush=True,
         )
@@ -2552,7 +2651,7 @@ def run(args):
             elif r.source.startswith("swsr_") and (r.subtype.startswith("swsr_impl_") or r.subtype == "swsr_MA"):
                 train_is_covert[i] = True
                 n_covert_rows += 1
-        elif r.source in ("v13_llm_cf", "v13_llm_cf_event"):
+        elif r.source in ("v13_llm_cf", "v13_llm_cf_event", "v13_llm_cf_chat"):
             if r.uid in v13_surf_uids:
                 train_is_surf[i] = True
                 n_surf_rows += 1
@@ -2607,9 +2706,10 @@ def run(args):
         for i, r in enumerate(all_train):
             if i in paired_via_pid:
                 continue
-            if r.previous.strip() and r.source in ("contrastive", "event_synth", "v13_llm_cf", "v13_llm_cf_event"):
-                by_rep[(r.source in ("event_synth", "v13_llm_cf_event"), norm(r.reply))].append(i)
-        for (is_ev_k, _), idxs_k in by_rep.items():
+            if r.previous.strip() and r.source in ("contrastive", "event_synth", "v13_llm_cf", "v13_llm_cf_event", "v13_llm_cf_chat"):
+                is_chat_k = (r.source == "v13_llm_cf_chat") or (r.previous or "").startswith(MODE_CHAT_TOKEN)
+                by_rep[(r.source in ("event_synth", "v13_llm_cf_event"), is_chat_k, norm(r.reply))].append(i)
+        for (is_ev_k, _, _), idxs_k in by_rep.items():
             if len(idxs_k) < 2:
                 continue
             h_pos = [j for j in idxs_k if all_train[j].hostility == 1]
@@ -2669,6 +2769,7 @@ def run(args):
         clean_cold=eff_clean_cold,
         v13_extra_repeats=v13_extra_repeats,
         v13_ctx_flip_repeats=v13_ctx_flip_repeats,
+        v16_chat_repeats=v16_chat_repeats,
     )
     emo_y0 = train_y[sample_idx0, 0]
     freq = np.bincount(emo_y0[emo_y0 >= 0], minlength=7).astype(np.float64)
@@ -2700,6 +2801,7 @@ def run(args):
         "uploop_gate_l2",
         "uploop_recall_ln",
         "_ln2.",
+        "v16_spk_gate",
     )
     grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
@@ -2982,6 +3084,7 @@ def run(args):
             clean_cold=eff_clean_cold,
             v13_extra_repeats=v13_extra_repeats,
             v13_ctx_flip_repeats=v13_ctx_flip_repeats,
+            v16_chat_repeats=v16_chat_repeats,
         )
         order = rng.permutation(ep_indices)
         batches = buckets(train_packed, order, args.batch_size, shuffle=True, rng=rng)
@@ -3714,7 +3817,14 @@ def run(args):
         )
         for k, rs in cal_pools.items()
     }
-    cal_y = {k: make_labels_array(rs, split_host_ctx=split_host_ctx) for k, rs in cal_pools.items()}
+    cal_y = {
+        k: make_labels_array(
+            rs,
+            split_host_ctx=split_host_ctx,
+            v13_is_surface_map=(v13_cf_meta.get("is_surface_map") if k == "chat" else None),
+        )
+        for k, rs in cal_pools.items()
+    }
 
     # 1. Emotion temperature on NLPCC dev (+ CMMA cal if present, else + event cal)
     el_n, _, _, _ = eval_logits(net, cal_packed["nlpcc"], device)
@@ -4249,6 +4359,76 @@ def run(args):
                 "sensitive": float(np.clip(ev_f_sen, 0.10, ev_f_bal)),
             }
 
+    # 8. fv=16 Native Multi-Turn Chat (`domain="chat"`, col 1) Platt + CalGuard calibration on pair-disjoint cal["chat"]
+    platt_chat_sarc = None
+    platt_chat_host = None
+    th_chat_sarc = None
+    th_chat_host = None
+    th_chat_surf = None
+    cal_guard_chat_host_diag = None
+    cal_guard_chat_sarc_diag = None
+    if "chat" in cal_packed and net.num_host_heads >= 2:
+        _, sl_ch, hl_ch, fl_ch = eval_logits(net, cal_packed["chat"], device)
+        chat_h_idx = 1
+        chat_s_idx = 1
+        y_ch_h = cal_y["chat"][:, 7]
+        # Fall back to any_host_noisyor (col 8) if col 7 has sparse positives (e.g. surface-only chat positives)
+        m_ch_h = y_ch_h >= 0
+        if int((y_ch_h[m_ch_h] == 1).sum()) < 15 or int((y_ch_h[m_ch_h] == 0).sum()) < 15:
+            y_ch_h = cal_y["chat"][:, 8]
+            m_ch_h = y_ch_h >= 0
+        if int((y_ch_h[m_ch_h] == 1).sum()) >= 15 and int((y_ch_h[m_ch_h] == 0).sum()) >= 15:
+            if honest_cal:
+                platt_chat_host = fit_platt_regularized(
+                    hl_ch[m_ch_h, chat_h_idx], y_ch_h[m_ch_h], reg_a=0.05, reg_b=0.05, class_balance=True
+                )
+            else:
+                platt_chat_host = fit_platt(hl_ch[m_ch_h, chat_h_idx], y_ch_h[m_ch_h])
+            p_ch_h = expit(platt_chat_host[0] * hl_ch[m_ch_h, chat_h_idx] + platt_chat_host[1])
+            soc_h_bal = float(th_host_soc["balanced"]) if isinstance(th_host_soc, dict) and "balanced" in th_host_soc else 0.68
+            if cal_stability_guard:
+                from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
+
+                chat_h_ceil = min(0.70, max(0.55, soc_h_bal))
+                th_chat_host, cal_guard_chat_host_diag = calibrate_event_threshold_guarded(
+                    p_ch_h, y_ch_h[m_ch_h], max_dev_fpr=0.06, min_floor=0.42, max_ceil=chat_h_ceil, target_mid=0.52
+                )
+                print(f"  [CalGuard chat_host] {cal_guard_chat_host_diag}", flush=True)
+            else:
+                ch_bal = max_margin_threshold(p_ch_h, y_ch_h[m_ch_h], 0.06, min_floor=0.42)
+                ch_con = max(ch_bal + 0.08, max_margin_threshold(p_ch_h, y_ch_h[m_ch_h], 0.025, min_floor=0.58))
+                ch_sen = min(ch_bal - 0.12, max_margin_threshold(p_ch_h, y_ch_h[m_ch_h], 0.14, min_floor=0.22))
+                th_chat_host = {
+                    "conservative": float(np.clip(ch_con, 0.30, 0.92)),
+                    "balanced": float(ch_bal),
+                    "sensitive": float(np.clip(ch_sen, 0.12, ch_bal)),
+                }
+        m_ch_s = cal_y["chat"][:, 2] >= 0
+        if int((cal_y["chat"][m_ch_s, 2] == 1).sum()) >= 15 and int((cal_y["chat"][m_ch_s, 2] == 0).sum()) >= 15:
+            if honest_cal:
+                platt_chat_sarc = fit_platt_regularized(
+                    sl_ch[m_ch_s, chat_s_idx], cal_y["chat"][m_ch_s, 2], reg_a=0.05, reg_b=0.05, class_balance=True
+                )
+            else:
+                platt_chat_sarc = fit_platt(sl_ch[m_ch_s, chat_s_idx], cal_y["chat"][m_ch_s, 2])
+            p_ch_s = expit(platt_chat_sarc[0] * sl_ch[m_ch_s, chat_s_idx] + platt_chat_sarc[1])
+            if cal_stability_guard:
+                from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
+
+                th_chat_sarc, cal_guard_chat_sarc_diag = calibrate_event_threshold_guarded(
+                    p_ch_s, cal_y["chat"][m_ch_s, 2], max_dev_fpr=0.07, min_floor=0.40, max_ceil=0.72, target_mid=0.52
+                )
+                print(f"  [CalGuard chat_sarc] {cal_guard_chat_sarc_diag}", flush=True)
+            else:
+                cs_bal = max_margin_threshold(p_ch_s, cal_y["chat"][m_ch_s, 2], 0.07, min_floor=0.40)
+                th_chat_sarc = {
+                    "conservative": float(np.clip(cs_bal + 0.10, 0.45, 0.92)),
+                    "balanced": float(cs_bal),
+                    "sensitive": float(np.clip(cs_bal - 0.12, 0.15, cs_bal)),
+                }
+        if net.has_surface_head and platt_surf_soc is not None and th_surf_soc is not None:
+            th_chat_surf = dict(th_surf_soc)
+
     # Save tokenizer, config, metadata, and guarantee pristine vocab.txt (fixes transformers 5.x missing vocab.txt!)
     tok.save_pretrained(str(out_dir))
     vocab_dst = out_dir / "vocab.txt"
@@ -4322,6 +4502,8 @@ def run(args):
         "use_v15_loop_readout": bool(getattr(net, "use_v15_loop_readout", use_v15_loop_readout if feature_version >= 15 else False)),
         "use_v15_uploop": bool(getattr(net, "use_v15_uploop", use_v15_uploop if feature_version >= 15 else False)),
         "v15_uploop_steps": int(getattr(net, "v15_uploop_steps", v15_uploop_steps if (feature_version >= 15 and use_v15_uploop) else 1)),
+        "use_v16_speaker_contrast": bool(getattr(net, "use_v16_speaker_contrast", use_v16_speaker_contrast if feature_version >= 16 else False)),
+        "v16_chat_tokens": list(V16_CHAT_TOKENS) if feature_version >= 16 else [],
         "py_d_model": getattr(net, "py_d_model", py_d_model),
         "grad_accum": grad_accum,
         "grad_ckpt": grad_ckpt,
@@ -4427,6 +4609,17 @@ def run(args):
             meta["default_surface_profiles"]["event"] = "balanced"
             meta["calibration"]["surface_hostile"]["event"] = platt_surf
             meta["thresholds"]["surface_hostile"]["event"] = th_ev_surf
+    if feature_version >= 16 or platt_chat_host is not None:
+        meta["default_profiles"]["chat"] = "balanced"
+        meta["default_hostility_profiles"]["chat"] = "balanced"
+        meta["calibration"]["sarcasm"]["chat"] = platt_chat_sarc if platt_chat_sarc is not None else platt_soc
+        meta["calibration"]["hostility"]["chat"] = platt_chat_host if platt_chat_host is not None else platt_host_soc
+        meta["thresholds"]["sarcasm"]["chat"] = th_chat_sarc if th_chat_sarc is not None else dict(th_soc)
+        meta["thresholds"]["hostility"]["chat"] = th_chat_host if th_chat_host is not None else dict(th_host_soc)
+        if platt_surf is not None and "surface_hostile" in meta["calibration"]:
+            meta["default_surface_profiles"]["chat"] = "balanced"
+            meta["calibration"]["surface_hostile"]["chat"] = platt_surf_soc if platt_surf_soc is not None else platt_surf
+            meta["thresholds"]["surface_hostile"]["chat"] = th_chat_surf if th_chat_surf is not None else dict(th_surf_soc)
     if cal_stability_guard:
         from scripts.v15_nextgen.cal_stability_guard import guard_multidomain_thresholds
 
@@ -4436,6 +4629,8 @@ def run(args):
             "enabled": True,
             "event_sarc_diag": cal_guard_ev_sarc_diag,
             "event_host_diag": cal_guard_ev_host_diag,
+            "chat_sarc_diag": cal_guard_chat_sarc_diag,
+            "chat_host_diag": cal_guard_chat_host_diag,
             "guard_events": guard_events,
         }
         if guard_events:
@@ -4506,6 +4701,15 @@ if __name__ == "__main__":
     p.add_argument("--no-v13-dyn-gate", action="store_true")
     p.add_argument("--no-v13-sym-xattn", action="store_true")
     p.add_argument("--use-v13-hint", action="store_true")
+    p.add_argument("--no-v15-loop-readout", action="store_true")
+    p.add_argument("--use-v15-uploop", action="store_true")
+    p.add_argument("--v15-uploop-steps", type=int, default=2)
+    p.add_argument("--uploop-warm-lr-mult", type=float, default=1.0)
+    p.add_argument("--v15-r1-sarc-weight", type=float, default=0.20)
+    p.add_argument("--v15-r1-uploop-weight", type=float, default=0.20)
+    p.add_argument("--no-v16-speaker-contrast", action="store_true")
+    p.add_argument("--cal-chat-frac", type=float, default=-1.0)
+    p.add_argument("--v16-chat-repeats", type=int, default=0)
     p.add_argument("--py-d-model", type=int, default=0)
     p.add_argument("--max-steps", type=int, default=0)
     p.add_argument("--eval-cap", type=int, default=0)

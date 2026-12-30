@@ -151,6 +151,7 @@ def guard_multidomain_thresholds(
     social_host_bounds: Tuple[float, float] = (0.55, 0.78),
     standalone_surf_bounds: Tuple[float, float] = (0.72, 0.90),
     social_surf_bounds: Tuple[float, float] = (0.60, 0.80),
+    chat_host_bounds: Tuple[float, float] = (0.42, 0.72),
 ) -> Tuple[Dict[str, Dict[str, Dict[str, float]]], List[Dict[str, Any]]]:
     """Enforce cross-domain sanity bounds & strict sensitive < balanced < conservative ordering."""
     out = copy.deepcopy(thresholds)
@@ -175,6 +176,8 @@ def guard_multidomain_thresholds(
     _clamp_bal("surface_hostile", "weibo-irony", standalone_surf_bounds[0], standalone_surf_bounds[1], "weibo_surf_guard")
     _clamp_bal("surface_hostile", "social", social_surf_bounds[0], social_surf_bounds[1], "social_surf_guard")
     _clamp_bal("surface_hostile", "dialogue", social_surf_bounds[0], social_surf_bounds[1], "dialogue_surf_guard")
+    _clamp_bal("hostility", "chat", chat_host_bounds[0], chat_host_bounds[1], "chat_host_guard")
+    _clamp_bal("surface_hostile", "chat", social_surf_bounds[0], social_surf_bounds[1], "chat_surf_guard")
 
     # 2. Critical event-domain anti-inversion guard: event_host <= min(0.58, social_host - 0.05)
     soc_h = float(out.get("hostility", {}).get("social", {}).get("balanced", 0.68))

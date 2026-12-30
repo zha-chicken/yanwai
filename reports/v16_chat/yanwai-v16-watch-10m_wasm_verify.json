@@ -1,0 +1,315 @@
+{
+  "model": "yanwai-v16-watch-10m",
+  "vocab_check": {
+    "pruned_len": 10000,
+    "vocab_txt_len": 10000,
+    "identical": true,
+    "mode_event_id": 116,
+    "v16_pinned_ids": {
+      "[MODE_CHAT]": 117,
+      "[TURN]": 118,
+      "[SELF]": 119,
+      "[U1]": 120,
+      "[U2]": 121,
+      "[U3]": 122,
+      "[U4]": 123
+    }
+  },
+  "variants": {
+    "int4_qat": {
+      "stats": {
+        "bytes": 11051754,
+        "mib": 10.54,
+        "gzip_mib": 9.243,
+        "opsets": [
+          [
+            "",
+            21
+          ],
+          [
+            "com.microsoft",
+            1
+          ]
+        ],
+        "quant_ops": {
+          "MatMulNBits": 129,
+          "GatherBlockQuantized": 2,
+          "MatMul": 35,
+          "Gather": 69
+        },
+        "unique_q4_weights": 128,
+        "total_matmul_nbits": 129,
+        "dtype_mib": {
+          "UINT8": 6.736,
+          "FLOAT": 1.992,
+          "INT4": 1.283,
+          "INT16": 0.172,
+          "INT64": 0.0
+        },
+        "file": "model.int4_full_sq_b64_sym_a8w4.onnx",
+        "sha256": "40f27d8f55269946730407cd56f6f53b0720929bc93cf07d9c5b5809d5d19eb4",
+        "identity_nodes": 0,
+        "dup_init_names": 0
+      },
+      "native_1t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 4.23,
+          "p95_ms": 4.36,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 5.14,
+          "p95_ms": 5.43,
+          "finite": true
+        },
+        "chat_5turn": {
+          "tokens": 114,
+          "p50_ms": 10.87,
+          "p95_ms": 11.18,
+          "finite": true
+        }
+      },
+      "native_4t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 3.12,
+          "p95_ms": 4.06,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 3.48,
+          "p95_ms": 5.11,
+          "finite": true
+        },
+        "chat_5turn": {
+          "tokens": 114,
+          "p50_ms": 8.02,
+          "p95_ms": 9.15,
+          "finite": true
+        }
+      },
+      "wasm_1_20_1": {
+        "medium_18ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 272.67,
+          "medium_p50_ms": 25.29,
+          "finite": true,
+          "max_logit_diff": 0.015
+        },
+        "event_40ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 238.84,
+          "medium_p50_ms": 28.58,
+          "finite": true,
+          "max_logit_diff": 0.0221
+        },
+        "chat_5turn": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 237.24,
+          "medium_p50_ms": 55.54,
+          "finite": true,
+          "max_logit_diff": 0.0175
+        }
+      }
+    },
+    "int8_sq": {
+      "stats": {
+        "bytes": 18507075,
+        "mib": 17.65,
+        "gzip_mib": 15.454,
+        "opsets": [
+          [
+            "",
+            17
+          ]
+        ],
+        "quant_ops": {
+          "MatMulInteger": 129,
+          "DynamicQuantizeLinear": 101,
+          "DequantizeLinear": 14,
+          "MatMul": 35,
+          "Gather": 71
+        },
+        "unique_int8_weights": 128,
+        "total_matmul_integer": 129,
+        "dtype_mib": {
+          "UINT8": 16.027,
+          "FLOAT": 0.833,
+          "INT16": 0.172
+        },
+        "file": "model.int8_sq.onnx",
+        "sha256": "3621c5310c8eb1fab7ac4aa58d8a4df661ef8b5649cd3ed13e160d08bfc33983",
+        "identity_nodes": 0,
+        "dup_init_names": 0
+      },
+      "native_1t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 4.43,
+          "p95_ms": 4.55,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 5.39,
+          "p95_ms": 5.53,
+          "finite": true
+        },
+        "chat_5turn": {
+          "tokens": 114,
+          "p50_ms": 11.56,
+          "p95_ms": 12.68,
+          "finite": true
+        }
+      },
+      "native_4t": {
+        "medium_18ch": {
+          "tokens": 41,
+          "p50_ms": 2.38,
+          "p95_ms": 3.02,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 50,
+          "p50_ms": 2.72,
+          "p95_ms": 3.31,
+          "finite": true
+        },
+        "chat_5turn": {
+          "tokens": 114,
+          "p50_ms": 5.26,
+          "p95_ms": 5.64,
+          "finite": true
+        }
+      },
+      "wasm_1_20_1": {
+        "medium_18ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 296.54,
+          "medium_p50_ms": 20.57,
+          "finite": true,
+          "max_logit_diff": 0.0149
+        },
+        "event_40ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 289.15,
+          "medium_p50_ms": 24.32,
+          "finite": true,
+          "max_logit_diff": 0.0168
+        },
+        "chat_5turn": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 299.01,
+          "medium_p50_ms": 76.22,
+          "finite": true,
+          "max_logit_diff": 0.0179
+        }
+      }
+    }
+  },
+  "chat_probes": {
+    "int4_qat": [
+      {
+        "case": "pileon_hostile",
+        "domain": "chat",
+        "sarc": 0.0108,
+        "impl": 0.9962,
+        "surf": 0.0359,
+        "impl_flag": true,
+        "surf_flag": false
+      },
+      {
+        "case": "pileon_benign",
+        "domain": "chat",
+        "sarc": 0.009,
+        "impl": 0.014,
+        "surf": 0.0309,
+        "impl_flag": false,
+        "surf_flag": false
+      },
+      {
+        "case": "upstander_defend",
+        "domain": "chat",
+        "sarc": 0.0092,
+        "impl": 0.0192,
+        "surf": 0.0886,
+        "impl_flag": false,
+        "surf_flag": false
+      },
+      {
+        "case": "bully_double_down",
+        "domain": "chat",
+        "sarc": 0.0161,
+        "impl": 0.5634,
+        "surf": 0.1195,
+        "impl_flag": true,
+        "surf_flag": false
+      },
+      {
+        "case": "stealth_sarc_chat5",
+        "domain": "chat",
+        "sarc": 0.0086,
+        "impl": 0.0148,
+        "surf": 0.0296,
+        "impl_flag": false,
+        "surf_flag": false
+      }
+    ],
+    "int8_sq": [
+      {
+        "case": "pileon_hostile",
+        "domain": "chat",
+        "sarc": 0.0126,
+        "impl": 0.9927,
+        "surf": 0.0345,
+        "impl_flag": true,
+        "surf_flag": false
+      },
+      {
+        "case": "pileon_benign",
+        "domain": "chat",
+        "sarc": 0.0091,
+        "impl": 0.0143,
+        "surf": 0.0308,
+        "impl_flag": false,
+        "surf_flag": false
+      },
+      {
+        "case": "upstander_defend",
+        "domain": "chat",
+        "sarc": 0.009,
+        "impl": 0.0176,
+        "surf": 0.05,
+        "impl_flag": false,
+        "surf_flag": false
+      },
+      {
+        "case": "bully_double_down",
+        "domain": "chat",
+        "sarc": 0.0266,
+        "impl": 0.1099,
+        "surf": 0.1752,
+        "impl_flag": false,
+        "surf_flag": false
+      },
+      {
+        "case": "stealth_sarc_chat5",
+        "domain": "chat",
+        "sarc": 0.0091,
+        "impl": 0.0159,
+        "surf": 0.0283,
+        "impl_flag": false,
+        "surf_flag": false
+      }
+    ]
+  }
+}

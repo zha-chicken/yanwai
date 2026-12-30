@@ -1,8 +1,9 @@
-"""Zero-PyTorch, Zero-Transformers ONNX Runtime Edge Predictor for Yanwai (v8–v10).
+"""Zero-PyTorch, Zero-Transformers ONNX Runtime Edge Predictor for Yanwai (v8–v16).
 
 Designed for on-device smartwatch / mobile / ultra-low-cost CPU deployment:
   - Runtime dependencies: ONLY `onnxruntime` + `numpy` (zero PyTorch, zero transformers, zero pypinyin)
-  - Supports 15.33 MB `yanwai-v10-tiny`, 105.2 MB `yanwai-v10-mini`, and 124.4 MB `yanwai-v10-lite` INT8 ONNX
+  - Supports `<= 18 MiB` INT4 / Pure-INT8 (`V=10K` pruned or full vocab), `mini`, and `lite` ONNX models
+  - Supports Yanwai v16 (`feature_version=16`) native multi-turn speaker-framed chat windows (`predict_chat_window`)
   - Drop-in API parity with `GeminiPredictor.predict(...)` for seamless use in `YanwaiStreamEngine`
 """
 
@@ -13,7 +14,16 @@ import math
 import re
 import unicodedata
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from zhtone.chat_window import (
+    MODE_CHAT_TOKEN,
+    TURN_TOKEN,
+    TurnInput,
+    V16_CHAT_TOKENS,
+    format_chat_window,
+    truncate_chat_context_ids,
+)
 
 SPECIAL_TOKENS: Tuple[str, ...] = (
     "[EMO_IRONIC_SMILE]",
@@ -28,6 +38,7 @@ SPECIAL_TOKENS: Tuple[str, ...] = (
     "[EMO_SURPRISE]",
     "[MODE_EVENT]",
 )
+ALL_SPECIAL_TOKENS: Tuple[str, ...] = SPECIAL_TOKENS + V16_CHAT_TOKENS
 
 EMOJI_SPECS_V6: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("[EMO_IRONIC_SMILE]", ("🙂", "[微笑]")),
@@ -116,22 +127,59 @@ class PureChineseWordPieceTokenizer:
         cldr_map: Optional[Dict[str, str]] = None,
         max_len: int = 224,
         cldr_emoji: bool = True,
+        enable_v16_tokens: Optional[bool] = None,
     ):
         self.vocab: Dict[str, int] = {}
-        raw_text = Path(vocab_path).read_text(encoding="utf-8").replace("\r\n", "\n")
-        idx = 0
-        for line in raw_text.split("\n"):
-            if len(line) > 0 or idx == 0:
-                self.vocab[line] = idx
-                idx += 1
+        vpath = Path(vocab_path)
+        if vpath.is_file():
+            raw_text = vpath.read_text(encoding="utf-8").replace("\r\n", "\n")
+            idx = 0
+            for line in raw_text.split("\n"):
+                if len(line) > 0 or idx == 0:
+                    self.vocab[line] = idx
+                    idx += 1
+        elif vpath.with_name("tokenizer.json").is_file():
+            # transformers 5.x save_pretrained() writes tokenizer.json without vocab.txt
+            tj = json.loads(vpath.with_name("tokenizer.json").read_text(encoding="utf-8"))
+            for tok, tid in (tj.get("model", {}).get("vocab") or {}).items():
+                self.vocab[str(tok)] = int(tid)
+            for item in tj.get("added_tokens") or []:
+                if isinstance(item, dict) and "content" in item and "id" in item:
+                    self.vocab[str(item["content"])] = int(item["id"])
+        else:
+            raise FileNotFoundError(f"Neither {vpath} nor sibling tokenizer.json exists.")
         for i, tok in enumerate(SPECIAL_TOKENS):
             if tok not in self.vocab:
                 self.vocab[tok] = 21128 + i
+
+        # Enable V16_CHAT_TOKENS only when present in vocab.txt (pruned or expanded) or explicitly active (fv>=16)
+        # so legacy fv<=15 models (vocab_size=21139 / 10000) never emit OOB token IDs.
+        has_v16_in_vocab = any(t in self.vocab for t in V16_CHAT_TOKENS)
+        if enable_v16_tokens is None:
+            enable_v16 = has_v16_in_vocab
+            if not enable_v16:
+                tok_cfg = vpath.with_name("tokenizer_config.json")
+                if tok_cfg.is_file():
+                    try:
+                        if MODE_CHAT_TOKEN in tok_cfg.read_text(encoding="utf-8", errors="ignore"):
+                            enable_v16 = True
+                    except OSError:
+                        pass
+        else:
+            enable_v16 = bool(enable_v16_tokens) or has_v16_in_vocab
+
+        if enable_v16:
+            base_v16_id = 21128 + len(SPECIAL_TOKENS)
+            for j, tok in enumerate(V16_CHAT_TOKENS):
+                if tok not in self.vocab:
+                    self.vocab[tok] = base_v16_id + j
 
         self.cls_id = self.vocab.get("[CLS]", 101)
         self.sep_id = self.vocab.get("[SEP]", 102)
         self.unk_id = self.vocab.get("[UNK]", 100)
         self.ev_tok_id = self.vocab.get("[MODE_EVENT]", 21138)
+        self.chat_tok_id = self.vocab.get(MODE_CHAT_TOKEN, -1)
+        self.turn_tok_id = self.vocab.get(TURN_TOKEN, -1)
         self.max_len = int(max_len)
         self.cldr_emoji = bool(cldr_emoji)
 
@@ -159,7 +207,8 @@ class PureChineseWordPieceTokenizer:
         else:
             self.cldr_re = None
 
-        sp_keys = sorted(SPECIAL_TOKENS, key=len, reverse=True)
+        self._active_special_tokens = frozenset(t for t in ALL_SPECIAL_TOKENS if t in self.vocab)
+        sp_keys = sorted(self._active_special_tokens, key=len, reverse=True)
         self.special_re = re.compile("(" + "|".join(re.escape(k) for k in sp_keys) + ")")
 
     def normalize(self, text: str) -> str:
@@ -262,12 +311,21 @@ class PureChineseWordPieceTokenizer:
         for part in self.special_re.split(clean):
             if not part:
                 continue
-            if part in SPECIAL_TOKENS and part in self.vocab:
+            if part in self._active_special_tokens:
                 ids.append(self.vocab[part])
             else:
                 for tok in self._basic_tokenize(part):
                     ids.extend(self._wordpiece(tok))
         return ids
+
+    @staticmethod
+    def _clip_head_tail(ids: List[int], limit: int) -> List[int]:
+        if len(ids) <= limit:
+            return ids
+        if limit <= 0:
+            return []
+        head = limit // 3
+        return ids[:head] + ids[-(limit - head) :]
 
     def pack(
         self,
@@ -278,25 +336,43 @@ class PureChineseWordPieceTokenizer:
         earlier: Optional[Sequence[str]] = None,
     ) -> Tuple[List[int], List[int], List[int], float]:
         is_event = domain == "event"
-        r_ids = self.encode(reply)[: self.max_len - 4]
+        is_chat = domain == "chat"
+        r_raw = self.encode(reply or "。") or self.encode("。")
         p_ids = self.encode(previous or "")
         e_str = " ; ".join(self.normalize(x) for x in (earlier or ()) if x and x.strip())
         e_ids = self.encode(e_str) if e_str else []
 
-        tail = list(p_ids)
-        if e_ids:
-            tail = tail + [self.sep_id] + e_ids
-        if is_event:
-            tail = [self.ev_tok_id] + tail
+        is_chat_row = (is_chat or (self.chat_tok_id >= 0 and len(p_ids) > 0 and p_ids[0] == self.chat_tok_id)) and (
+            not is_event
+        )
+        if is_chat_row and len(p_ids) > 0:
+            r_ids = self._clip_head_tail(r_raw, max(16, self.max_len - 3))
+            ctx_budget = self.max_len - 3 - len(r_ids)
+            p_eff = list(p_ids)
+            if self.chat_tok_id >= 0 and (not p_eff or p_eff[0] != self.chat_tok_id):
+                p_eff = [self.chat_tok_id] + p_eff
+            tail = truncate_chat_context_ids(
+                p_eff,
+                ctx_budget,
+                mode_chat_id=self.chat_tok_id,
+                turn_id=self.turn_tok_id,
+            )
+        else:
+            r_ids = r_raw[: self.max_len - 4]
+            tail = list(p_ids)
+            if e_ids:
+                tail = tail + [self.sep_id] + e_ids
+            if is_event and (not tail or tail[0] != self.ev_tok_id):
+                tail = [self.ev_tok_id] + tail
 
-        budget = self.max_len - len(r_ids) - 3
-        if budget <= 0:
-            tail = []
-        elif len(tail) > budget:
-            if is_event and budget >= 2:
-                tail = [self.ev_tok_id] + tail[-(budget - 1) :]
-            else:
-                tail = tail[-budget:]
+            budget = self.max_len - len(r_ids) - 3
+            if budget <= 0:
+                tail = []
+            elif len(tail) > budget:
+                if is_event and budget >= 2:
+                    tail = [self.ev_tok_id] + tail[-(budget - 1) :]
+                else:
+                    tail = tail[-budget:]
 
         has_ctx = 1.0 if tail else 0.0
         if tail:
@@ -336,6 +412,7 @@ class YanwaiOnnxPredictor:
         )
 
         self.meta: Dict[str, object] = json.loads(meta_file.read_text(encoding="utf-8"))
+        self.feature_version: int = int(self.meta.get("feature_version", 1))
         self.cldr_emoji: bool = bool(self.meta.get("cldr_emoji", True))
         cldr_map = json.loads(cldr_file.read_text(encoding="utf-8")) if cldr_file and cldr_file.exists() else {}
         self.tok = PureChineseWordPieceTokenizer(
@@ -343,6 +420,7 @@ class YanwaiOnnxPredictor:
             cldr_map=cldr_map,
             max_len=int(self.meta.get("max_length", 224)),
             cldr_emoji=self.cldr_emoji,
+            enable_v16_tokens=(self.feature_version >= 16),
         )
 
         so = ort.SessionOptions()
@@ -377,7 +455,7 @@ class YanwaiOnnxPredictor:
         np = self._np
         dom = domain
         ctx = "" if dom == "standalone" else (previous or "").strip()
-        if dom in ("dialogue", "social") and not ctx and not (earlier and any(earlier)):
+        if dom in ("dialogue", "social", "chat") and not ctx and not (earlier and any(earlier)):
             dom = "standalone"
 
         ids, types, mask, has_ctx = self.tok.pack(text or "", ctx, domain=dom, earlier=earlier)
@@ -399,18 +477,43 @@ class YanwaiOnnxPredictor:
         emotions = {lbl: exps[i] / sum_e for i, lbl in enumerate(labels)}
 
         idx = 0 if dom in ("standalone", "weibo-irony") else (2 if dom == "event" else 1)
-        sc = cal.get("sarcasm", {}).get(dom) or cal.get("sarcasm", {}).get("social") or [1.0, 0.0]
-        hc = cal.get("hostility", {}).get(dom) or cal.get("hostility", {}).get("standalone") or [1.0, 0.0]
-        fc = cal.get("surface_hostile", {}).get(dom) or cal.get("surface_hostile", {}).get("standalone") or [1.0, 0.0]
+        sc = (
+            cal.get("sarcasm", {}).get(dom)
+            or cal.get("sarcasm", {}).get("social")
+            or cal.get("sarcasm", {}).get("dialogue")
+            or [1.0, 0.0]
+        )
+        hc = (
+            cal.get("hostility", {}).get(dom)
+            or (cal.get("hostility", {}).get("social") if dom == "chat" else None)
+            or (cal.get("hostility", {}).get("dialogue") if dom == "chat" else None)
+            or cal.get("hostility", {}).get("standalone")
+            or [1.0, 0.0]
+        )
+        fc = (
+            cal.get("surface_hostile", {}).get(dom)
+            or (cal.get("surface_hostile", {}).get("social") if dom == "chat" else None)
+            or cal.get("surface_hostile", {}).get("standalone")
+            or [1.0, 0.0]
+        )
 
         sarc_p = _sigmoid(float(sarc_l[0][idx]) * float(sc[0]) + float(sc[1]))
         impl_p = _sigmoid(float(host_l[0][idx]) * float(hc[0]) + float(hc[1]))
         surf_p = _sigmoid(float(np.asarray(surf_l).reshape(-1)[0]) * float(fc[0]) + float(fc[1]))
 
         ths = self.meta.get("thresholds", {})
-        s_th = float(ths.get("sarcasm", {}).get(dom, {}).get(profile, 0.5))
-        h_th = float(ths.get("hostility", {}).get(dom, {}).get(profile, 0.5))
-        f_th = float(ths.get("surface_hostile", {}).get(dom, {}).get(profile, 0.5))
+
+        def _get_th(head: str) -> float:
+            hd = ths.get(head, {})
+            cands = (dom, "social", "dialogue", "standalone") if dom == "chat" else (dom,)
+            for cand in cands:
+                if cand in hd and profile in hd[cand]:
+                    return float(hd[cand][profile])
+            return 0.5
+
+        s_th = _get_th("sarcasm")
+        h_th = _get_th("hostility")
+        f_th = _get_th("surface_hostile")
 
         sarc_key = "irony_probability" if dom == "weibo-irony" else "sarcasm_probability"
         sarc_flag_key = "irony" if dom == "weibo-irony" else "sarcasm"
@@ -427,3 +530,31 @@ class YanwaiOnnxPredictor:
             "profile": profile,
             "domain": dom,
         }
+
+    def predict_chat_window(
+        self,
+        turns: Sequence[TurnInput],
+        *,
+        max_turns: int = 6,
+        normalize_mentions: bool = True,
+        profile: str = "balanced",
+    ) -> Dict[str, object]:
+        """Predict directly from a raw multi-turn smartwatch/IM ring buffer `[(speaker, text), ...]`.
+
+        Uses `zhtone.chat_window.format_chat_window` (zero LLM summarization!) to canonically frame
+        the last `<= max_turns` messages with relative speaker markers (`[SELF]`, `[U1..U4]`, `[TURN]`,
+        `[MODE_CHAT]`). Single-turn inputs automatically fall back to `domain="standalone"`.
+        """
+        cw = format_chat_window(turns, max_turns=max_turns, normalize_mentions=normalize_mentions)
+        res = self.predict(
+            cw["reply"],
+            previous=cw["context"],
+            domain=cw["domain"],
+            profile=profile,
+        )
+        res["chat_window"] = {
+            "num_turns": cw["num_turns"],
+            "speaker_map": cw["speaker_map"],
+            "domain": cw["domain"],
+        }
+        return res

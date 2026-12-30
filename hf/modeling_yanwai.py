@@ -53,6 +53,12 @@ NUM_GLYPH_STRUCTS = 14
 NUM_ASCII_CHARS = 38
 
 MODE_EVENT_TOKEN = "[MODE_EVENT]"
+MODE_CHAT_TOKEN = "[MODE_CHAT]"
+TURN_TOKEN = "[TURN]"
+SELF_TOKEN = "[SELF]"
+V16_CHAT_TOKENS = ("[MODE_CHAT]", "[TURN]", "[SELF]", "[U1]", "[U2]", "[U3]", "[U4]")
+V16_OTHER_SPEAKER_TOKENS = ("[U1]", "[U2]", "[U3]", "[U4]")
+_V16_TOKEN_STRIP_RE = re.compile("|".join(re.escape(t) for t in V16_CHAT_TOKENS))
 EMOJI_SPECS = [
     ("[EMO_IRONIC_SMILE]", ("🙂", "[微笑]")),
     ("[EMO_WARM_SMILE]", ("😊", "😄", "😃", "😁", "🥰", "☺️", "[开心]", "[嘻嘻]", "[愉快]")),
@@ -154,14 +160,107 @@ def _normalize_text(text: str, keep_emoji_tokens: bool = True, cldr_emoji: bool 
     return out
 
 
-def _pack_inputs(tok, replies, contexts, earlier_list=None, max_len=224, is_event=None, cldr_emoji=True):
+def _truncate_chat_context_ids(ctx_ids, budget: int, *, mode_chat_id: int, turn_id: int) -> List[int]:
+    ids = list(ctx_ids)
+    if budget <= 0 or not ids:
+        return []
+    if len(ids) <= budget:
+        return ids
+    has_mode = mode_chat_id >= 0 and ids[0] == mode_chat_id
+    prefix = [mode_chat_id] if has_mode else []
+    body = ids[1:] if has_mode else ids
+    rem_budget = budget - len(prefix)
+    if rem_budget <= 0:
+        return prefix[:budget]
+    segments: List[List[int]] = []
+    cur: List[int] = []
+    for tid in body:
+        if turn_id >= 0 and tid == turn_id:
+            if cur:
+                segments.append(cur)
+                cur = []
+        else:
+            cur.append(tid)
+    if cur:
+        segments.append(cur)
+    if not segments:
+        return (prefix + body[-rem_budget:])[:budget]
+    kept_rev: List[List[int]] = []
+    used = 0
+    for seg in reversed(segments):
+        need = len(seg) + (1 if kept_rev and turn_id >= 0 else 0)
+        if used + need <= rem_budget:
+            kept_rev.append(seg)
+            used += need
+        elif not kept_rev:
+            kept_rev.append([seg[0]] + seg[-(rem_budget - 1):] if rem_budget >= 2 else seg[-rem_budget:])
+            break
+        else:
+            break
+    out = list(prefix)
+    for idx, seg in enumerate(reversed(kept_rev)):
+        if idx > 0 and turn_id >= 0:
+            out.append(turn_id)
+        out.extend(seg)
+    return out[:budget]
+
+
+def _format_chat_window(turns, *, max_turns: int = 6):
+    raw_turns: List[Tuple[str, str]] = []
+    for item in turns or ():
+        if isinstance(item, dict):
+            sp = item.get("speaker", item.get("sender_id", item.get("user", "")))
+            txt = item.get("text", item.get("content", ""))
+            raw_turns.append((str(sp or "").strip(), str(txt or "").strip()))
+        else:
+            raw_turns.append((str(item[0] or "").strip(), str(item[1] or "").strip()))
+    if not raw_turns:
+        return {"reply": "。", "context": "", "domain": "standalone", "speaker_map": {}, "num_turns": 0}
+    target_sp, target_txt = raw_turns[-1]
+    prior = [(sp, txt) for sp, txt in raw_turns[:-1] if txt]
+    if max_turns >= 1 and len(prior) + 1 > max_turns:
+        prior = prior[-(max_turns - 1):]
+    clean = lambda t: re.sub(r"\s+", " ", _V16_TOKEN_STRIP_RE.sub("", t or "")).strip()
+    target_clean = clean(target_txt) or "。"
+    if not prior:
+        return {"reply": target_clean, "context": "", "domain": "standalone", "speaker_map": {target_sp: SELF_TOKEN} if target_sp else {}, "num_turns": 1}
+    speaker_map: Dict[str, str] = {target_sp: SELF_TOKEN} if target_sp else {}
+    next_other = 0
+    mapped_prior: List[Tuple[str, str]] = []
+    for sp, txt in prior:
+        if sp and sp in speaker_map:
+            sp_tok = speaker_map[sp]
+        else:
+            sp_tok = V16_OTHER_SPEAKER_TOKENS[min(next_other, len(V16_OTHER_SPEAKER_TOKENS) - 1)]
+            next_other += 1
+            if sp:
+                speaker_map[sp] = sp_tok
+        mapped_prior.append((sp_tok, clean(txt)))
+    names = [k for k in sorted(speaker_map.keys(), key=len, reverse=True) if k and k not in V16_CHAT_TOKENS]
+    pat = re.compile(r"@(?:" + "|".join(re.escape(n) for n in names) + r")(?![A-Za-z0-9_])") if names else None
+    norm_m = (lambda s: pat.sub(lambda m: f"@{speaker_map[m.group(0)[1:]]}", s) if (pat and "@" in s) else s)
+    final_prior = [(sp_tok, norm_m(t)) for sp_tok, t in mapped_prior if norm_m(t)]
+    target_norm = norm_m(target_clean) or "。"
+    if not final_prior:
+        return {"reply": target_norm, "context": "", "domain": "standalone", "speaker_map": speaker_map, "num_turns": 1}
+    ctx = f"{MODE_CHAT_TOKEN} " + f" {TURN_TOKEN} ".join(f"{sp_tok} {t}" for sp_tok, t in final_prior)
+    return {"reply": f"{SELF_TOKEN} {target_norm}", "context": ctx, "domain": "chat", "speaker_map": speaker_map, "num_turns": len(final_prior) + 1}
+
+
+def _pack_inputs(tok, replies, contexts, earlier_list=None, max_len=224, is_event=None, cldr_emoji=True, is_chat=None):
     n = len(replies)
     if earlier_list is None:
         earlier_list = [() for _ in range(n)]
     if is_event is None:
         is_event = [False] * n
+    if is_chat is None:
+        is_chat = [False] * n
     ev_tok_id = tok.convert_tokens_to_ids(MODE_EVENT_TOKEN)
     has_ev_tok = ev_tok_id is not None and ev_tok_id != tok.unk_token_id
+    chat_tok_id = tok.convert_tokens_to_ids(MODE_CHAT_TOKEN)
+    has_chat_tok = chat_tok_id is not None and chat_tok_id != tok.unk_token_id
+    turn_tok_id = tok.convert_tokens_to_ids(TURN_TOKEN)
+    has_turn_tok = turn_tok_id is not None and turn_tok_id != tok.unk_token_id
     r_clean = [_normalize_text(r, True, cldr_emoji) for r in replies]
     p_clean = [_normalize_text(p, True, cldr_emoji) for p in contexts]
     e_clean = [" ; ".join(_normalize_text(x, True, cldr_emoji) for x in ear if x) for ear in earlier_list]
@@ -171,22 +270,36 @@ def _pack_inputs(tok, replies, contexts, earlier_list=None, max_len=224, is_even
 
     items = []
     for i in range(n):
-        r_ids = r_enc[i][: max_len - 4]
         p_ids = p_enc[i]
-        e_ids = e_enc[i]
-        tail = list(p_ids)
-        if e_ids:
-            tail = tail + [tok.sep_token_id] + e_ids
-        if is_event[i] and has_ev_tok:
-            tail = [ev_tok_id] + tail
-        budget = max_len - len(r_ids) - 3
-        if budget <= 0:
-            tail = []
-        elif len(tail) > budget:
-            if is_event[i] and has_ev_tok and budget >= 2:
-                tail = [ev_tok_id] + tail[-(budget - 1):]
-            else:
-                tail = tail[-budget:]
+        is_chat_row = (bool(is_chat[i]) or (has_chat_tok and len(p_ids) > 0 and p_ids[0] == chat_tok_id)) and (not is_event[i])
+        if is_chat_row and len(p_ids) > 0:
+            r_ids = r_enc[i][: max(16, max_len - 3)]
+            ctx_budget = max_len - len(r_ids) - 3
+            p_eff = list(p_ids)
+            if has_chat_tok and (not p_eff or p_eff[0] != chat_tok_id):
+                p_eff = [chat_tok_id] + p_eff
+            tail = _truncate_chat_context_ids(
+                p_eff,
+                ctx_budget,
+                mode_chat_id=int(chat_tok_id) if has_chat_tok else -1,
+                turn_id=int(turn_tok_id) if has_turn_tok else -1,
+            )
+        else:
+            r_ids = r_enc[i][: max_len - 4]
+            e_ids = e_enc[i]
+            tail = list(p_ids)
+            if e_ids:
+                tail = tail + [tok.sep_token_id] + e_ids
+            if is_event[i] and has_ev_tok:
+                tail = [ev_tok_id] + tail
+            budget = max_len - len(r_ids) - 3
+            if budget <= 0:
+                tail = []
+            elif len(tail) > budget:
+                if is_event[i] and has_ev_tok and budget >= 2:
+                    tail = [ev_tok_id] + tail[-(budget - 1):]
+                else:
+                    tail = tail[-budget:]
         has_ctx = 1.0 if len(tail) > 0 else 0.0
         if tail:
             ids = [tok.cls_token_id] + r_ids + [tok.sep_token_id] + tail + [tok.sep_token_id]
@@ -378,6 +491,7 @@ class YanwaiForPragmatics(PreTrainedModel):
         self.is_v13 = self.feature_version >= 13
         self.is_v14 = self.feature_version >= 14
         self.is_v15 = self.feature_version >= 15
+        self.is_v16 = self.feature_version >= 16
         self.use_v13_glyph = bool(self.is_v13 and getattr(config, "use_v13_glyph", True))
         self.use_v13_ascii = bool(self.is_v13 and getattr(config, "use_v13_ascii", True))
         self.use_v13_dyn_gate = bool(self.is_v13 and getattr(config, "use_v13_dyn_gate", True))
@@ -397,6 +511,9 @@ class YanwaiForPragmatics(PreTrainedModel):
             self.is_v15 and getattr(config, "use_v15_uploop", False) and int(config.num_hidden_layers) >= 4
         )
         self.v15_uploop_steps = max(2, int(getattr(config, "v15_uploop_steps", 2))) if self.use_v15_uploop else 1
+        self.use_v16_speaker_contrast = bool(
+            self.is_v16 and getattr(config, "use_v16_speaker_contrast", True) and self.has_att_trunk and self.has_ctx_film
+        )
         cfg_py_d = getattr(config, "py_d_model", None)
         self.py_d_model = int(cfg_py_d) if cfg_py_d is not None else (192 if (self.is_v13 and h <= 312) else 256)
 
@@ -589,6 +706,18 @@ class YanwaiForPragmatics(PreTrainedModel):
             self.uploop_l2_attn_ln2 = nn.LayerNorm(h, eps=ln_eps)
             self.uploop_l2_out_ln2 = nn.LayerNorm(h, eps=ln_eps)
 
+        if self.use_v16_speaker_contrast:
+            self.register_buffer("vocab_v16_role", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            spk_d = 32 if h <= 512 else 48
+            self.v16_spk_proj = nn.Sequential(
+                nn.Linear(h * 3, spk_d),
+                nn.LayerNorm(spk_d),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(spk_d, 256),
+            )
+            self.v16_spk_gate = nn.Parameter(torch.tensor(0.5))
+
         self.post_init()
 
     def _init_weights(self, module):
@@ -643,12 +772,16 @@ class YanwaiForPragmatics(PreTrainedModel):
         glyph_mask = None
         asc_cat = None
         ascii_mask = None
+        v16_role = self.vocab_v16_role[ids].long() if self.use_v16_speaker_contrast else None
+        non_v16 = (v16_role == 0) if v16_role is not None else None
         if self.has_phonetic:
             w_emb = self.bert.embeddings.word_embeddings(ids)
             pi = self.vocab_init_ids[ids].long()
             pf = self.vocab_final_ids[ids].long()
             pt = self.vocab_tone_ids[ids].long()
             hanzi_mask = (pi > 0) | (pf > 0)
+            if non_v16 is not None:
+                hanzi_mask = hanzi_mask & non_v16
             has_py = hanzi_mask.unsqueeze(-1).to(w_emb.dtype)
             py_cat = torch.cat([self.py_init_emb(pi), self.py_final_emb(pf), self.py_tone_emb(pt)], dim=-1)
             py_delta = self.py_proj(py_cat).to(w_emb.dtype) * (torch.tanh(self.py_gate).to(w_emb.dtype) * has_py)
@@ -709,6 +842,9 @@ class YanwaiForPragmatics(PreTrainedModel):
                     dim=-1,
                 ).to(w_emb.dtype)
                 asc_cat = self.ascii_proj(asc_raw) * ascii_mask.unsqueeze(-1).to(w_emb.dtype)
+                if non_v16 is not None:
+                    ascii_mask = ascii_mask & non_v16
+                    asc_cat = asc_cat * non_v16.unsqueeze(-1).to(w_emb.dtype)
         else:
             emb_in = None
 
@@ -746,7 +882,10 @@ class YanwaiForPragmatics(PreTrainedModel):
         h = (last4 * lw).sum(dim=0)
 
         words = mask.bool() & (ids != 101) & (ids != 102)
-        r_mask = words & (types == 0)
+        if v16_role is not None:
+            r_mask = words & (types == 0) & (v16_role == 0)
+        else:
+            r_mask = words & (types == 0)
         c_mask = words & (types == 1)
 
         def _mean(m):
@@ -828,6 +967,16 @@ class YanwaiForPragmatics(PreTrainedModel):
         film_h = None
         if self.has_ctx_film:
             film_h = self.ctx_film_trunk(torch.cat([c_mean, c_cross], dim=-1))
+            if self.use_v16_speaker_contrast and v16_role is not None:
+                m_self_f = (c_mask & (v16_role == 1)).unsqueeze(-1).to(h.dtype)
+                m_other_f = (c_mask & (v16_role == 2)).unsqueeze(-1).to(h.dtype)
+                self_cnt = m_self_f.sum(dim=1)
+                other_cnt = m_other_f.sum(dim=1)
+                has_any_spk = (self_cnt.clamp(max=1.0) + other_cnt.clamp(max=1.0)).clamp(max=1.0) * hc
+                self_ctx = (h * m_self_f).sum(dim=1) / self_cnt.clamp(min=1.0)
+                other_ctx = (h * m_other_f).sum(dim=1) / other_cnt.clamp(min=1.0)
+                spk_delta = self.v16_spk_proj(torch.cat([self_ctx, other_ctx, self_ctx - other_ctx], dim=-1)) * has_any_spk
+                film_h = film_h + torch.tanh(self.v16_spk_gate).to(h.dtype) * spk_delta
             gamma = 1.0 + 0.5 * torch.tanh(self.ctx_film_gamma(film_h)) * hc
             beta = 0.5 * torch.tanh(self.ctx_film_beta(film_h)) * hc
             r_ctx = r_prag_base * gamma + beta
@@ -964,6 +1113,7 @@ class YanwaiForPragmatics(PreTrainedModel):
             max_len=self.config.max_length,
             is_event=[d == "event"],
             cldr_emoji=self.config.cldr_emoji,
+            is_chat=[d == "chat"],
         )
         ids, types, hc = packed[0]
         dev = next(self.parameters()).device
@@ -988,8 +1138,10 @@ class YanwaiForPragmatics(PreTrainedModel):
         s_idx = 0 if d in ("standalone", "weibo-irony") else (2 if d == "event" else 1)
         h_idx = 0 if d in ("standalone", "weibo-irony") else (2 if d == "event" else 1)
         sc = cal.get("sarcasm", {}).get(d, cal.get("sarcasm", {}).get("social", [1.0, 0.0]))
-        hc_cal = cal.get("hostility", {}).get(d, cal.get("hostility", {}).get("standalone", [1.0, 0.0]))
-        fc = cal.get("surface_hostile", {}).get(d, cal.get("surface_hostile", {}).get("standalone", [1.0, 0.0]))
+        hc_fb = cal.get("hostility", {}).get("social", cal.get("hostility", {}).get("standalone", [1.0, 0.0])) if d == "chat" else cal.get("hostility", {}).get("standalone", [1.0, 0.0])
+        hc_cal = cal.get("hostility", {}).get(d, hc_fb)
+        fc_fb = cal.get("surface_hostile", {}).get("social", cal.get("surface_hostile", {}).get("standalone", [1.0, 0.0])) if d == "chat" else cal.get("surface_hostile", {}).get("standalone", [1.0, 0.0])
+        fc = cal.get("surface_hostile", {}).get(d, fc_fb)
 
         s_prob = _sigmoid_scalar(float(sl[s_idx]) * sc[0] + sc[1])
         h_prob = _sigmoid_scalar(float(hl[h_idx]) * hc_cal[0] + hc_cal[1])
@@ -1000,8 +1152,10 @@ class YanwaiForPragmatics(PreTrainedModel):
         p_surf = profile or self.config.default_surface_profiles.get(d, "balanced")
         ths = self.config.thresholds
         th_s = ths.get("sarcasm", {}).get(d, ths.get("sarcasm", {}).get("social", {})).get(p_sarc, 0.5)
-        th_h = ths.get("hostility", {}).get(d, ths.get("hostility", {}).get("standalone", {})).get(p_host, 0.5)
-        th_f = ths.get("surface_hostile", {}).get(d, ths.get("surface_hostile", {}).get("standalone", {})).get(p_surf, 0.5)
+        h_th_fb = ths.get("hostility", {}).get("social", ths.get("hostility", {}).get("standalone", {})) if d == "chat" else ths.get("hostility", {}).get("standalone", {})
+        th_h = ths.get("hostility", {}).get(d, h_th_fb).get(p_host, 0.5)
+        f_th_fb = ths.get("surface_hostile", {}).get("social", ths.get("surface_hostile", {}).get("standalone", {})) if d == "chat" else ths.get("surface_hostile", {}).get("standalone", {})
+        th_f = ths.get("surface_hostile", {}).get(d, f_th_fb).get(p_surf, 0.5)
 
         s_key = "irony" if d == "weibo-irony" else "sarcasm"
         return {
@@ -1018,3 +1172,10 @@ class YanwaiForPragmatics(PreTrainedModel):
             "domain": d,
             "profiles": {s_key: p_sarc, "implied_hostility": p_host, "surface_hostile": p_surf},
         }
+
+    @torch.inference_mode()
+    def predict_chat_window(self, turns, *, tokenizer, profile: Optional[str] = None, max_turns: int = 6) -> Dict[str, object]:
+        w = _format_chat_window(turns, max_turns=max_turns)
+        res = self.predict(reply=w["reply"], previous=w["context"], tokenizer=tokenizer, domain=w["domain"], profile=profile)
+        res["chat_window"] = {"num_turns": w["num_turns"], "speaker_map": w["speaker_map"]}
+        return res

@@ -4,6 +4,20 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
+## Shipped Milestone: Yanwai v16 (`yanwai-v16`, `2026-12-30`, `feature_version=16`, 100% Apache-2.0 / MIT)
+
+> Author's raw inspiration & design reflections: [`originals.md`](originals.md) · Full technical report: [`reports/v16_chat/YANWAI_V16_REPORT.md`](reports/v16_chat/YANWAI_V16_REPORT.md) · Independent verification report: [`reports/v16_chat/YANWAI_V16_FINAL_VERIFICATION_REPORT.md`](reports/v16_chat/YANWAI_V16_FINAL_VERIFICATION_REPORT.md)
+
+- [x] **Native Multi-Turn Speaker-Aware Chat Window (`zhtone/chat_window.py`, `feature_version=16`, ZERO LLM Context Summarization)**: Canonical `[MODE_CHAT] <sp> <txt> [TURN] ... / [SELF] <target>` framing + `vocab_v16_role` 4-role embedding (`V=10K` pinned IDs `116..123`, `step0_diff=0.00e+00`, `PT==HF=0.00e+00`, `SP15` reply-pure `surf_logit` isolation `0.00e+00`, unchanged ONNX 4-in/4-out contract).
+- [x] **Decuple++ `0/0` Zero-Leakage Multi-Turn Curriculum (`12,677` rows) & Held-Out `384`-Case `WATCH_CHAT_BENCH_V16`**: Certified `0` narrative summaries, `0` NC, `0` DeepSeek, `0` train↔bench collisions (`max_conv_jac=0.1327`), `13/13` emojis exact `1.000`.
+- [x] **4/4 Slots (`5/5` ONNX Exports) Verified + `4/4` Live `ort-wasm 1.20.1` + `YanwaiStreamEngine v3` Raw Ring-Buffer (`+33` to `+44pp` F1 Leap!)**:
+  - 🖥️ **`yanwai-v16-lite` (`134.56 MiB` SQ-I8, Apache-2.0)**: **`WATCH_CHAT_V16 95.3% Acc / 95.1% F1 / 0.9893 AUC / 0.0% FPR (100% Prec!) / 90/96 Exact Pairs`**, **`Diag31 31/31`**, **`Suite H 21/0 (0.996)`**, **`SCCD 0.8710 (Imp 0.7817)`**, **`YOUTH_WATCH 92.2% (CF 24/24)`**, `Stream v3 5/5 (71×)`.
+  - 🔁 **`yanwai-v16-edge-bge-uploop` (`16.05 MiB` `4L→6L` QAT-I4, MIT, `+22.7 KiB`, `80:93` dedup)**: **#1 Edge `WATCH_CHAT_V16 88.8% Acc / 87.7% F1 / 76/96 Exact / 96/96 (100%) Rank / c1=100% / c5=85.4%`**, `Stream v3 5/5 (67×)`.
+  - ⌚ **`yanwai-v16-watch-10m` (`10.54 MiB` QAT-I4 & `17.65 MiB` Pure-I8, Apache-2.0)**: **`87.2%/85.5% F1`** (`10.54M`, `Live-30 28/30`, `25.3 ms` WASM) & **`88.0%/86.5% F1 / 0.9743 AUC / 0.5% FPR`** (`17.65M`, `YOUTH_WATCH 87.2%`, `Suite H 21/1 (0.992)`, `20.6 ms` WASM, `Stream v3 5/5 64×`).
+- [x] **Official GitHub Release `yanwai-v16`**: 9 deterministic SHA-256 verified assets (`793.75 MiB`) + [`GITHUB_RELEASE_NOTES_V16.md`](reports/v16_chat/GITHUB_RELEASE_NOTES_V16.md).
+
+---
+
 ## Shipped Milestone: Yanwai NextGen (`yanwai-nextgen`, `2026-12-27`, `feature_version=15`, 100% Apache-2.0 / MIT)
 
 > Author's raw inspiration & design reflections: [`originals.md`](originals.md) · Full technical & ablation report: [`reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md`](reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md) · 19-model (`6,477`-turn) Adaptive Duel & `YOUTH_WATCH_BENCH` report: [`reports/v15_nextgen/duel_r6/NEXTGEN_FINAL_17MODEL_EVAL_REPORT.md`](reports/v15_nextgen/duel_r6/NEXTGEN_FINAL_17MODEL_EVAL_REPORT.md)
@@ -31,14 +45,14 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - [x] **Promoted Server/Mid/Large Ladder**: 🏆 **`yanwai-santa-lite-v2`** (`133.99 MiB` INT8, ALL-TIME ENCODER KING: **`COLD 0.9133`** > 8B Teacher, `anti_bias 15.3%`, **`SCCD Imp 0.7787`**, **`TC unseen 0.8250`**, **`Diag31 31/31`**, `349/350t` Duel), **`yanwai-santa-mini`** (`44.19 MiB` INT4, all-time `R1 fp_traps 3.3%`, `Diag31 30/31`), **`yanwai-santa-large`** (`24L`, **PERFECT `Suite H 21/0 · 1.000 · 14/14`**, **`72/119` Replay**, `anti_bias 15.1%`).
 - [x] **Official GitHub Release `yanwai-santa` (`17` Verified Assets + 3 Bilibili Toy v3 Santa Offline Bundles)**: Full report in [`reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md`](reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md) & [`reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md`](reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md).
 
-## Next Up Backlog (Post-NextGen `v15.x / v16`)
+## Next Up Backlog (Post-`v16`)
 
 - [x] **HuggingFace Hub Sync & Static Space Upgrade (`yanwai-santa`)**: Published all 9 promoted `yanwai-santa-*` repos, Collection, and upgraded Live WASM Space (`zha-chicken/yanwai` running `edge2x-lert-v2` `17.39 MiB` Pure-INT8).
-- [x] **Multi-Domain Calibration Drift Cure (`CalGuard`)**: Solved `bge-v3` `th_host(ev)=0.7713` drift via principled dev-only `scripts/v15_nextgen/cal_stability_guard.py` (shipped in `yanwai-nextgen`).
-- [ ] **HuggingFace Hub Sync & Static Space Upgrade for `yanwai-nextgen` (`fv=15`)**: Publish `yanwai-nextgen-*` repos (`watch-10m`, `watch-10m-v15`, `edge-bge-uploop-v15`, `edge-bge5-v15`, `lite-v15`) and optionally upgrade Live WASM Space to `watch-10m` (`10.38 MiB`) / `watch-10m-v15` (`17.59 MiB`, `20.0 ms` WASM) upon user approval.
-- [ ] **Bilibili Toy Live Upgrade (`v128015` → Toy v3/v4)**: Publish updated Toy bundle (`yanwai-santa` v3 or `yanwai-nextgen` `watch-10m` / `edge-bge5-v15`) to Bilibili Toy upon user approval.
-- [ ] **Edge Upstander Quote Disambiguation (`cat7`) & Depth-Expanded `18L/24L×256` UpLoop/LLaMA-Pro**: Close remaining `cat7` upstander-quote FP gap on `<= 18 MiB` edge (`10.4–18.8%` vs `2.1%` on `lite-v15`) and test `18L/24L×256` (`12.84 / 15.48 MiB` INT4, verified feasible in `NEXTGEN_ARCH_FEASIBILITY.md`).
-- [ ] **Shared Task-Head Bottleneck (`v16`)**: Replace four duplicated `Linear(10*H+1, head_dim)` projections with a shared `512`-dim bottleneck (`-3.2M` params / `~2.0 MiB` INT4 saved) to unlock deeper `H=512` / `H=768` edge footprints.
+- [x] **Multi-Domain Calibration Drift Cure (`CalGuard`)**: Solved `bge-v3` `th_host(ev)=0.7713` drift via principled dev-only `scripts/v15_nextgen/cal_stability_guard.py` (shipped in `yanwai-nextgen` & `yanwai-v16`).
+- [x] **Native Multi-Turn Speaker-Aware Chat Window (`fv=16`)**: Shipped zero-LLM-summary multi-turn smartwatch chat understanding across `10.54 MiB`–`134.56 MiB` (`yanwai-v16`).
+- [ ] **HuggingFace Hub Sync & Live WASM Space Upgrade for `yanwai-v16` (`fv=16`)**: Publish `yanwai-v16-*` repos and upgrade Live WASM Space with interactive multi-turn group-chat demo mode upon user approval.
+- [ ] **Bilibili Toy Live Upgrade (`v128015` → Toy v3/v4)**: Publish updated Toy bundle (`yanwai-santa` v3 or `yanwai-v16` `watch-10m` / `edge-bge-uploop`) to Bilibili Toy upon user approval.
+- [ ] **Longer Chat Windows (`8–12` Turns) & Depth-Expanded `18L/24L×256` UpLoop/LLaMA-Pro**: Extend native speaker-aware framing past 6 turns and test `18L/24L×256` (`12.84 / 15.48 MiB` INT4) with shared task-head bottleneck (`-3.2M` params).
 
 ---
 

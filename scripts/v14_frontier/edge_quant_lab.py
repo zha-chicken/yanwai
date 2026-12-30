@@ -64,14 +64,24 @@ from scripts.export_onnx_int8 import (
     _build_clean_cal_batches,
     _calibrate_and_apply_smoothquant,
 )
+from zhtone.chat_window import V16_CHAT_TOKENS, format_chat_window
 from zhtone.gemini_model import GeminiPredictor, collate_packed, pack_batch_inputs
 
 DTYPE_NAMES = {v: k for k, v in TensorProto.DataType.items()}
+_V16_CHAT_TOKEN_SET = frozenset(V16_CHAT_TOKENS)
 
 BENCH_INPUTS: Tuple[Tuple[str, str, str, str], ...] = (
     ("short_4ch", "standalone", "", "我操你妈"),
     ("medium_18ch", "dialogue", "大家下午去操场踢足球能算我一个吗？", "哟，就你平时跑半圈就喘成那样还是别去了哈。"),
     ("event_40ch", "event", "你第一次独立主持项目复盘，刚讲完，资深同事当着全组说", "你可真是个人才，这种方案也就你想得出来。"),
+)
+
+BENCH_CHAT_TURNS: Tuple[Tuple[str, str], ...] = (
+    ("小明", "今天体育课选拔谁跟我一组呀？"),
+    ("小红", "别带@小明 玩了，他上次跑接力差点把全班拖成倒数第一哈哈"),
+    ("小刚", "我也觉得，咱们四个快的直接报满吧，反正他自己也能玩"),
+    ("小明", "我其实最近每天晚上都有练跑步的"),
+    ("小红", "哇@小明 好努力呀，那你加油哦，我们先去填表啦🙂"),
 )
 
 NODE_WASM_RUNNER = r"""
@@ -514,9 +524,9 @@ def _build_pruned_vocab_keep_ids(tok, orig_v: int, keep_k: int) -> Tuple[List[in
             seen.add(i)
             keep.append(i)
 
-    # Tier 1: Yanwai special tokens (e.g., [EMO_*], [MODE_EVENT])
+    # Tier 1: Yanwai special tokens ([EMO_*], [MODE_EVENT], and all 7 V16_CHAT_TOKENS!)
     for i, t in enumerate(tokens):
-        if t.startswith("[EMO_") or t == "[MODE_EVENT]":
+        if t.startswith("[EMO_") or t == "[MODE_EVENT]" or t in _V16_CHAT_TOKEN_SET:
             _add(i)
 
     # Tier 2: ALL single-char CJK Hanzi (7,321)
@@ -548,11 +558,23 @@ def _build_pruned_vocab_keep_ids(tok, orig_v: int, keep_k: int) -> Tuple[List[in
 
     n_sub_cjk_dropped = sum(1 for i, t in enumerate(tokens) if i not in seen and _is_unreachable_sub_cjk(t))
     pruned_tokens = [tokens[i] for i in keep]
+    pinned_special_tokens: Dict[str, int] = {
+        t: idx
+        for idx, t in enumerate(pruned_tokens)
+        if t.startswith("[EMO_") or t == "[MODE_EVENT]" or t in _V16_CHAT_TOKEN_SET
+    }
+    # Assert every Yanwai special token present in original vocab survived pruning inside < keep_k!
+    for t in tokens:
+        if t.startswith("[EMO_") or t == "[MODE_EVENT]" or t in _V16_CHAT_TOKEN_SET:
+            assert t in pinned_special_tokens and 0 <= pinned_special_tokens[t] < len(pruned_tokens), (
+                f"Special token {t!r} lost during vocab pruning ({orig_v} -> {len(pruned_tokens)})!"
+            )
     return keep, pruned_tokens, {
         "orig_v": orig_v,
         "kept_v": len(keep),
         "dropped_sub_cjk": n_sub_cjk_dropped,
         "saved_pct": round(100.0 * (1.0 - len(keep) / max(1, orig_v)), 2),
+        "pinned_special_tokens": pinned_special_tokens,
     }
 
 
@@ -593,14 +615,23 @@ def export_fp32_pair(
     pred.net.eval()
 
     # Capture unpruned PyTorch FP32 reference logits BEFORE any vocab pruning for exact identity check!
+    fv = int(pred.meta.get("feature_version", 1))
+    bench_cases: List[Tuple[str, str, str, str]] = list(BENCH_INPUTS)
+    if fv >= 16:
+        cw = format_chat_window(BENCH_CHAT_TURNS, max_turns=6)
+        bench_cases.append(("chat_5turn", "chat", cw["context"], cw["reply"]))
+
     bench_feeds_orig: List[Tuple[str, Dict[str, np.ndarray], List[np.ndarray]]] = []
-    for cname, dom, ctx, rep in BENCH_INPUTS:
-        pk = pack_batch_inputs(
-            pred.tok, [rep], [ctx], [()],
+    pack_sig = inspect.signature(pack_batch_inputs).parameters
+    for cname, dom, ctx, rep in bench_cases:
+        pk_kwargs: Dict[str, Any] = dict(
             max_len=int(pred.meta.get("max_length", 224)),
             is_event=[dom == "event"],
             cldr_emoji=pred.cldr_emoji,
         )
+        if "is_chat" in pack_sig:
+            pk_kwargs["is_chat"] = [dom == "chat"]
+        pk = pack_batch_inputs(pred.tok, [rep], [ctx], [()], **pk_kwargs)
         ti, tt, tm, thc = collate_packed(pk, torch.device("cpu"))
         with torch.inference_mode():
             pt_out = [x.numpy() for x in pred.net(ti, tt, tm, thc, return_aux=False)]
@@ -634,9 +665,12 @@ def export_fp32_pair(
             + "\n",
             encoding="utf-8",
         )
+        v16_pinned = {k: v for k, v in p_stats.get("pinned_special_tokens", {}).items() if k in _V16_CHAT_TOKEN_SET}
         print(
             f"[prune-vocab] {p_stats['orig_v']} -> {p_stats['kept_v']} (-{p_stats['saved_pct']}%, "
-            f"dropped {p_stats['dropped_sub_cjk']} unreachable ##CJK, remapped {n_bufs} buffers) -> {pruned_vocab_path}",
+            f"dropped {p_stats['dropped_sub_cjk']} unreachable ##CJK, remapped {n_bufs} buffers, "
+            f"pinned={len(p_stats.get('pinned_special_tokens', {}))}"
+            f"{f', v16={v16_pinned}' if v16_pinned else ''}) -> {pruned_vocab_path}",
             flush=True,
         )
 
@@ -673,17 +707,27 @@ def export_fp32_pair(
     if old_to_new is not None:
         print(f"[prune-vocab] Exact FP32 identity check vs unpruned model: max_logit_diff={max_prune_err:.6e}", flush=True)
 
-    sample_pk = pack_batch_inputs(
-        pred.tok,
-        [BENCH_INPUTS[2][3]],
-        [BENCH_INPUTS[2][2]],
-        [()],
-        max_len=int(pred.meta.get("max_length", 224)),
-        is_event=[True],
-        cldr_emoji=pred.cldr_emoji,
-    )
-    dummy_ids, dummy_types, dummy_mask, dummy_hc = collate_packed(sample_pk, torch.device("cpu"))
-    dummy = (_remap_ids_tensor(dummy_ids), dummy_types, dummy_mask, dummy_hc)
+    if fv >= 16 and len(bench_feeds) >= 4:
+        # Trace with the multi-turn [MODE_CHAT]/[SELF]/[U1..U4] feed so all v16 speaker-contrast paths stay live!
+        chat_fd = bench_feeds[-1][1]
+        dummy = (
+            torch.from_numpy(chat_fd["input_ids"]),
+            torch.from_numpy(chat_fd["token_type_ids"]),
+            torch.from_numpy(chat_fd["attention_mask"]),
+            torch.from_numpy(chat_fd["has_ctx"]),
+        )
+    else:
+        sample_pk = pack_batch_inputs(
+            pred.tok,
+            [BENCH_INPUTS[2][3]],
+            [BENCH_INPUTS[2][2]],
+            [()],
+            max_len=int(pred.meta.get("max_length", 224)),
+            is_event=[True],
+            cldr_emoji=pred.cldr_emoji,
+        )
+        dummy_ids, dummy_types, dummy_mask, dummy_hc = collate_packed(sample_pk, torch.device("cpu"))
+        dummy = (_remap_ids_tensor(dummy_ids), dummy_types, dummy_mask, dummy_hc)
 
     export_kwargs = dict(
         input_names=["input_ids", "token_type_ids", "attention_mask", "has_ctx"],
@@ -998,6 +1042,16 @@ def main():
         "prune_vocab": int(args.prune_vocab),
         "variants": {},
     }
+    prune_stats_file = out_dir / "vocab_prune_stats.json"
+    if prune_stats_file.is_file():
+        ps = json.loads(prune_stats_file.read_text(encoding="utf-8"))
+        results["pruned_vocab"] = {
+            "orig_v": ps.get("orig_v"),
+            "kept_v": ps.get("kept_v"),
+            "dropped_sub_cjk": ps.get("dropped_sub_cjk"),
+            "buffers_remapped": ps.get("buffers_remapped"),
+            "pinned_special_tokens": ps.get("pinned_special_tokens", {}),
+        }
 
     for var in args.variants:
         t0 = time.perf_counter()

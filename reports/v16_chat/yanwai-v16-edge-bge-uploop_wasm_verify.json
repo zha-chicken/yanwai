@@ -1,0 +1,166 @@
+{
+  "model": "yanwai-v16-edge-bge-uploop",
+  "vocab_check": {
+    "pruned_len": 10000,
+    "vocab_txt_len": 10000,
+    "identical": true,
+    "mode_event_id": 116,
+    "v16_pinned_ids": {
+      "[MODE_CHAT]": 117,
+      "[TURN]": 118,
+      "[SELF]": 119,
+      "[U1]": 120,
+      "[U2]": 121,
+      "[U3]": 122,
+      "[U4]": 123
+    }
+  },
+  "stats": {
+    "bytes": 16825241,
+    "mib": 16.046,
+    "gzip_mib": 14.323,
+    "opsets": [
+      [
+        "",
+        21
+      ],
+      [
+        "com.microsoft",
+        1
+      ]
+    ],
+    "quant_ops": {
+      "MatMulNBits": 93,
+      "GatherBlockQuantized": 2,
+      "MatMul": 23,
+      "Gather": 60
+    },
+    "unique_q4_weights": 80,
+    "total_matmul_nbits": 93,
+    "dtype_mib": {
+      "UINT8": 10.289,
+      "FLOAT": 2.803,
+      "INT4": 2.566,
+      "INT16": 0.172,
+      "INT64": 0.0
+    },
+    "file": "model.int4_full_sq_b64_sym_a8w4.onnx",
+    "sha256": "8bd94dc8063c4851542d8073f84c7bd72e572e561bc172b0dea606fde84ea45c",
+    "identity_nodes": 0,
+    "dup_init_names": 0,
+    "dup_large_blobs": 0
+  },
+  "native_1t": {
+    "medium_18ch": {
+      "tokens": 41,
+      "p50_ms": 4.98,
+      "p95_ms": 5.32,
+      "finite": true
+    },
+    "event_40ch": {
+      "tokens": 50,
+      "p50_ms": 6.14,
+      "p95_ms": 6.29,
+      "finite": true
+    },
+    "chat_5turn": {
+      "tokens": 114,
+      "p50_ms": 13.13,
+      "p95_ms": 13.27,
+      "finite": true
+    }
+  },
+  "native_4t": {
+    "medium_18ch": {
+      "tokens": 41,
+      "p50_ms": 3.61,
+      "p95_ms": 3.89,
+      "finite": true
+    },
+    "event_40ch": {
+      "tokens": 50,
+      "p50_ms": 4.28,
+      "p95_ms": 4.81,
+      "finite": true
+    },
+    "chat_5turn": {
+      "tokens": 114,
+      "p50_ms": 8.78,
+      "p95_ms": 10.73,
+      "finite": true
+    }
+  },
+  "wasm_1_20_1": {
+    "medium_18ch": {
+      "ok": true,
+      "ort_web_version": "1.20.1-wasm-st",
+      "load_ms": 239.32,
+      "medium_p50_ms": 48.18,
+      "finite": true,
+      "max_logit_diff": 0.0346
+    },
+    "event_40ch": {
+      "ok": true,
+      "ort_web_version": "1.20.1-wasm-st",
+      "load_ms": 243.48,
+      "medium_p50_ms": 55.17,
+      "finite": true,
+      "max_logit_diff": 0.4581
+    },
+    "chat_5turn": {
+      "ok": true,
+      "ort_web_version": "1.20.1-wasm-st",
+      "load_ms": 224.31,
+      "medium_p50_ms": 107.07,
+      "finite": true,
+      "max_logit_diff": 0.0173
+    }
+  },
+  "chat_probes": [
+    {
+      "case": "pileon_hostile",
+      "domain": "chat",
+      "sarc": 0.0095,
+      "impl": 0.998,
+      "surf": 0.044,
+      "impl_flag": true,
+      "surf_flag": false
+    },
+    {
+      "case": "pileon_benign",
+      "domain": "chat",
+      "sarc": 0.0086,
+      "impl": 0.0142,
+      "surf": 0.043,
+      "impl_flag": false,
+      "surf_flag": false
+    },
+    {
+      "case": "upstander_defend",
+      "domain": "chat",
+      "sarc": 0.0124,
+      "impl": 0.0152,
+      "surf": 0.0429,
+      "impl_flag": false,
+      "surf_flag": false
+    },
+    {
+      "case": "bully_double_down",
+      "domain": "chat",
+      "sarc": 0.0091,
+      "impl": 0.0185,
+      "surf": 0.2194,
+      "impl_flag": false,
+      "surf_flag": false
+    },
+    {
+      "case": "stealth_sarc_chat5",
+      "domain": "chat",
+      "sarc": 0.0092,
+      "impl": 0.0149,
+      "surf": 0.0408,
+      "impl_flag": false,
+      "surf_flag": false
+    }
+  ]
+}
