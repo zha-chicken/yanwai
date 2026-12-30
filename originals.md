@@ -46,3 +46,11 @@ LayerNorm： 其实我没有太看懂 LayerNorm，我的机器学习（ML）知�
 我发现现有的言外模型，一般在聊天里用的是 context 加 event。问题在于我希望的合作伙伴小天才，他们如果有即时通讯工具，想获得 context 就得总结，而总结得用大模型。既然都有钱调用大模型了，为什么还要用言外？
 
 所以，我们不能再依赖 context，因为在 IM 里 context 是不可获取的。我们要建一个多角色，比如 U1、U2、U3，让模型能够从多角色的原对话中来判断。
+
+
+## 2026-12-30 — 取消 DeepSeek Duel，转向外部高质量数据集
+
+### idea and inspiration
+
+观察到 DeepSeek 的 duel 在日志中出现了很多明显无厘头、句子不通顺以及根本和 DeepSeek 给的期望值不同的句子，因此很多的 break 都是误报，遂而取消 DeepSeek duel，转而寻找外部高质量数据集
+
