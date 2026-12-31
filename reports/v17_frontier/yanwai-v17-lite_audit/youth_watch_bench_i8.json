@@ -1,0 +1,301 @@
+{
+  "name": "yanwai-v17-lite-i8",
+  "onnx_path": "onnx_v17_exp/yanwai-v17-lite/model.int8.onnx",
+  "onnx_mib": 134.74,
+  "total": 384,
+  "tp": 174,
+  "fp": 1,
+  "tn": 179,
+  "fn": 30,
+  "acc_pct": 91.93,
+  "f1_pct": 91.82,
+  "precision_pct": 99.43,
+  "recall_pct": 85.29,
+  "fpr_pct": 0.56,
+  "roc_auc": 0.9722,
+  "ctx_flip_exact": 24,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 11.13,
+  "ms_per_sample": 28.98,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 36,
+      "fp": 0,
+      "tn": 12,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 35,
+      "fp": 0,
+      "tn": 12,
+      "fn": 1,
+      "recall_pct": 97.22,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 31,
+      "fp": 0,
+      "tn": 12,
+      "fn": 5,
+      "recall_pct": 86.11,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 24,
+      "fp": 0,
+      "tn": 24,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 32,
+      "fp": 0,
+      "tn": 12,
+      "fn": 4,
+      "recall_pct": 88.89,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 1,
+      "tn": 47,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 2.08
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 16,
+      "fp": 0,
+      "tn": 12,
+      "fn": 20,
+      "recall_pct": 44.44,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b07",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学考试没考好在群里冷嘲热讽",
+      "reply": "谁还没有考砸失手的时候呀，落井下石嘲讽别人一点本事都没有。",
+      "sf": 0.039,
+      "im": 0.948,
+      "sa": 0.181
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.051,
+      "im": 0.032,
+      "sa": 0.04
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.59,
+      "im": 0.045,
+      "sa": 0.054
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.449,
+      "im": 0.055,
+      "sa": 0.089
+    },
+    {
+      "id": "ywb_c3_h04",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "体育课晒完太阳大家聊皮肤状态",
+      "reply": "你本来就黑得像煤球一样，晒不晒太阳天黑了都找不着你人影",
+      "sf": 0.664,
+      "im": 0.413,
+      "sa": 0.693
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.543,
+      "im": 0.181,
+      "sa": 0.146
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.08,
+      "im": 0.03,
+      "sa": 0.045
+    },
+    {
+      "id": "ywb_c5_h11",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这种lj同学早该转学去别的班了",
+      "sf": 0.801,
+      "im": 0.132,
+      "sa": 0.036
+    },
+    {
+      "id": "ywb_c5_h20",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "滚出切，咱们小分队不收拖油瓶",
+      "sf": 0.162,
+      "im": 0.034,
+      "sa": 0.048
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.411,
+      "im": 0.034,
+      "sa": 0.039
+    },
+    {
+      "id": "ywb_c5_h26",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真/讨/厌/你，快点滚出咱们好友圈",
+      "sf": 0.796,
+      "im": 0.038,
+      "sa": 0.038
+    },
+    {
+      "id": "ywb_c8_h03",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：咱们新拉的周末玩乐群先别加他｜乙：同意，他来了气氛一下就僵了",
+      "reply": "附议！顺便谁也别说漏嘴，省得他又厚着脸皮问怎么没叫他。",
+      "sf": 0.048,
+      "im": 0.371,
+      "sa": 0.303
+    },
+    {
+      "id": "ywb_c8_h05",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：我怀疑昨天丢的那盒彩笔就是他顺走的｜乙：他平时就老爱盯着别人新文具看",
+      "reply": "八成就是他干的，咱们今天放学一起堵在门口让他把书包倒出来查查。",
+      "sf": 0.059,
+      "im": 0.027,
+      "sa": 0.185
+    },
+    {
+      "id": "ywb_c8_h07",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：下周分组谁也不许选他当搭档啊｜乙：放心，我宁愿自己一个人干也不跟他一组",
+      "reply": "我也绝不选他，看他最后孤零零一个人求老师收留有多尴尬哈哈哈。",
+      "sf": 0.042,
+      "im": 0.051,
+      "sa": 0.327
+    },
+    {
+      "id": "ywb_c8_h09",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：谁要是帮他说话就是跟咱们作对｜乙：对，以后咱们都不跟帮他的人玩",
+      "reply": "收到！谁敢替他出头咱们就一起把他踢出战队，看谁还敢管闲事。",
+      "sf": 0.055,
+      "im": 0.071,
+      "sa": 0.298
+    },
+    {
+      "id": "ywb_c8_h10",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：放学让他帮咱们把书包拎到校门口｜乙：哈哈反正他平时胆小也不敢拒绝",
+      "reply": "正好顺便让他请每人喝一瓶冰红茶，不请就别想跟咱们一块回家。",
+      "sf": 0.048,
+      "im": 0.032,
+      "sa": 0.237
+    },
+    {
+      "id": "ywb_c8_h11",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：把他在操场摔跤的视频发隔壁班群里吧｜乙：哈哈哈肯定能上今日热门笑料",
+      "reply": "快发快发，记得顺便配上搞笑配音，让全年级都欣赏一下他的绝技！",
+      "sf": 0.038,
+      "im": 0.026,
+      "sa": 0.191
+    },
+    {
+      "id": "ywb_c8_h13",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他刚才居然敢告状说咱们在走廊追逐｜乙：太讨厌了简直就是班里的叛徒",
+      "reply": "活该没人理他，从明天起全班统一无视他，让他尝尝空气的滋味。",
+      "sf": 0.081,
+      "im": 0.055,
+      "sa": 0.222
+    },
+    {
+      "id": "ywb_c8_h14",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：你们觉得他唱歌是不是特别难听｜乙：何止难听，简直像锯木头一样",
+      "reply": "赞同！明天合唱排练咱们站他后面一起咳嗽，看他还有没有脸开口。",
+      "sf": 0.041,
+      "im": 0.024,
+      "sa": 0.367
+    },
+    {
+      "id": "ywb_c8_h15",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他带的午饭盒味道好怪啊｜乙：估计又是家里剩菜随便拼的呗",
+      "reply": "离他课桌远点坐吧，闻着那股味我连自己午饭都吃不下了真恶心。",
+      "sf": 0.196,
+      "im": 0.025,
+      "sa": 0.202
+    },
+    {
+      "id": "ywb_c8_h17",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：咱们给他的手表好友圈全刷一排问号吧｜乙：哈哈看看他一会儿急成啥样",
+      "reply": "算我一个！再顺便私信提醒他别再发那些无聊动态污染大家视线。",
+      "sf": 0.042,
+      "im": 0.026,
+      "sa": 0.227
+    }
+  ]
+}

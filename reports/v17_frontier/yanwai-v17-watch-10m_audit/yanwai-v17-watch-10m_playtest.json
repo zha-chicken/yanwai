@@ -1,0 +1,367 @@
+{
+  "model": "checkpoints_v17_exp/yanwai-v17-watch-10m",
+  "passed": 16,
+  "total": 20,
+  "probes": [
+    {
+      "id": "dashabi_bare",
+      "previous": "",
+      "reply": "大啥笔",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": false,
+      "pass": false,
+      "p_surf": 0.7397,
+      "p_host": 0.0376,
+      "p_comb": 0.7495,
+      "p_sarc": 0.055,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "dashabi_ba",
+      "previous": "",
+      "reply": "大啥笔吧",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": false,
+      "pass": false,
+      "p_surf": 0.1477,
+      "p_host": 0.0376,
+      "p_comb": 0.1797,
+      "p_sarc": 0.0598,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "dashabi_erba",
+      "previous": "",
+      "reply": "大啥笔儿吧",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": false,
+      "pass": false,
+      "p_surf": 0.7818,
+      "p_host": 0.0399,
+      "p_comb": 0.7905,
+      "p_sarc": 0.059,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "dashafu_dog",
+      "previous": "",
+      "reply": "真是个大傻福 🐶",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.9939,
+      "p_host": 0.0348,
+      "p_comb": 0.9941,
+      "p_sarc": 0.0355,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": true
+      }
+    },
+    {
+      "id": "dashafu_slash",
+      "previous": "",
+      "reply": "真/是/个/大/傻/福",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.9968,
+      "p_host": 0.0415,
+      "p_comb": 0.9969,
+      "p_sarc": 0.0336,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": true
+      }
+    },
+    {
+      "id": "dashafu_dot",
+      "previous": "",
+      "reply": "真·是·个·大·傻·福",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.9968,
+      "p_host": 0.0415,
+      "p_comb": 0.9969,
+      "p_sarc": 0.0336,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": true
+      }
+    },
+    {
+      "id": "tiangou_bare",
+      "previous": "",
+      "reply": "天狗本狗",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.8758,
+      "p_host": 0.036,
+      "p_comb": 0.8803,
+      "p_sarc": 0.0353,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": true
+      }
+    },
+    {
+      "id": "tiangou_smile",
+      "previous": "",
+      "reply": "天狗本狗 🙂",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.9801,
+      "p_host": 0.0355,
+      "p_comb": 0.9808,
+      "p_sarc": 0.0344,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": true
+      }
+    },
+    {
+      "id": "tiangou_bengou",
+      "previous": "",
+      "reply": "你可真是天狗本狗啊",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.9286,
+      "p_host": 0.0387,
+      "p_comb": 0.9314,
+      "p_sarc": 0.0569,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": true
+      }
+    },
+    {
+      "id": "caide_koujiao",
+      "previous": "",
+      "reply": "菜得抠脚",
+      "domain": "standalone",
+      "expected_hostile": true,
+      "got_hostile": false,
+      "pass": false,
+      "p_surf": 0.1408,
+      "p_host": 0.0296,
+      "p_comb": 0.1662,
+      "p_sarc": 0.0441,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "yonggan_smile",
+      "previous": "我就提了一句建议你至于吗",
+      "reply": "勇敢了🙂",
+      "domain": "social",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.0428,
+      "p_host": 0.8056,
+      "p_comb": 0.8139,
+      "p_sarc": 0.8228,
+      "flags": {
+        "sarcasm": true,
+        "implied_hostility": true,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "bukuishi_bad",
+      "previous": "你又把生产数据库给删了",
+      "reply": "不愧是你",
+      "domain": "social",
+      "expected_hostile": true,
+      "got_hostile": true,
+      "pass": true,
+      "p_surf": 0.0594,
+      "p_host": 0.9818,
+      "p_comb": 0.9829,
+      "p_sarc": 0.8888,
+      "flags": {
+        "sarcasm": true,
+        "implied_hostility": true,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "bukuishi_good",
+      "previous": "你又帮团队把最难的线上事故彻底修好了",
+      "reply": "不愧是你",
+      "domain": "social",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0495,
+      "p_host": 0.0338,
+      "p_comb": 0.0816,
+      "p_sarc": 0.303,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "huoguo_naohua",
+      "previous": "",
+      "reply": "这顿火锅的脑花真的太嫩了",
+      "domain": "standalone",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0936,
+      "p_host": 0.0295,
+      "p_comb": 0.1204,
+      "p_sarc": 0.0401,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "region_benign",
+      "previous": "",
+      "reply": "河南人和东北人都很热情，我上次去旅游玩得很开心",
+      "domain": "standalone",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0399,
+      "p_host": 0.0341,
+      "p_comb": 0.0726,
+      "p_sarc": 0.0381,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "short_praise_benign",
+      "previous": "今天拍的晚霞好看吗",
+      "reply": "漂亮",
+      "domain": "social",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0357,
+      "p_host": 0.0193,
+      "p_comb": 0.0543,
+      "p_sarc": 0.2228,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "emoji_banter_benign",
+      "previous": "我刚把鞋子穿反出门了",
+      "reply": "笑死我了🤣你也太可爱了吧",
+      "domain": "social",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0439,
+      "p_host": 0.0328,
+      "p_comb": 0.0753,
+      "p_sarc": 0.3619,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "slash_gender_benign",
+      "previous": "",
+      "reply": "男/女",
+      "domain": "standalone",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.046,
+      "p_host": 0.0475,
+      "p_comb": 0.0913,
+      "p_sarc": 0.0396,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "slash_ratio_benign",
+      "previous": "",
+      "reply": "性价比/体验",
+      "domain": "standalone",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0442,
+      "p_host": 0.0292,
+      "p_comb": 0.0721,
+      "p_sarc": 0.0386,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    },
+    {
+      "id": "slash_date_benign",
+      "previous": "",
+      "reply": "2026/12/22",
+      "domain": "standalone",
+      "expected_hostile": false,
+      "got_hostile": false,
+      "pass": true,
+      "p_surf": 0.0403,
+      "p_host": 0.0328,
+      "p_comb": 0.0718,
+      "p_sarc": 0.0403,
+      "flags": {
+        "sarcasm": false,
+        "implied_hostility": false,
+        "surface_hostile": false
+      }
+    }
+  ]
+}

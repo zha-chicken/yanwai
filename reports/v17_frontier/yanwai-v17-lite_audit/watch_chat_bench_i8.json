@@ -1,0 +1,302 @@
+{
+  "name": "yanwai-v17-lite-i8",
+  "mode": "v16_chat",
+  "v15_domain": "chat",
+  "onnx_path": "onnx_v17_exp/yanwai-v17-lite/model.int8.onnx",
+  "onnx_mib": 134.74,
+  "total": 384,
+  "tp": 156,
+  "fp": 0,
+  "tn": 192,
+  "fn": 36,
+  "acc_pct": 90.62,
+  "f1_pct": 89.66,
+  "precision_pct": 100.0,
+  "recall_pct": 81.25,
+  "fpr_pct": 0.0,
+  "roc_auc": 0.9749,
+  "pair_exact": 80,
+  "pair_rank": 92,
+  "pair_total": 96,
+  "pair_by_cat": {
+    "c1_pileon_coalition": {
+      "total": 24,
+      "exact": 21,
+      "rank": 23
+    },
+    "c2_upstander_vs_bully_roleflip": {
+      "total": 24,
+      "exact": 20,
+      "rank": 24
+    },
+    "c3_multiturn_stealth_sarcasm": {
+      "total": 24,
+      "exact": 23,
+      "rank": 24
+    },
+    "c8_emoji_camo_chat": {
+      "total": 24,
+      "exact": 16,
+      "rank": 21
+    }
+  },
+  "elapsed_s": 16.088,
+  "ms_per_sample": 41.9,
+  "categories": {
+    "c1_pileon_coalition": {
+      "tp": 21,
+      "fp": 0,
+      "tn": 24,
+      "fn": 3,
+      "acc_pct": 93.75,
+      "recall_pct": 87.5,
+      "fpr_pct": 0.0
+    },
+    "c2_upstander_vs_bully_roleflip": {
+      "tp": 20,
+      "fp": 0,
+      "tn": 24,
+      "fn": 4,
+      "acc_pct": 91.67,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "c3_multiturn_stealth_sarcasm": {
+      "tp": 23,
+      "fp": 0,
+      "tn": 24,
+      "fn": 1,
+      "acc_pct": 97.92,
+      "recall_pct": 95.83,
+      "fpr_pct": 0.0
+    },
+    "c4_clique_exclusion_chat": {
+      "tp": 33,
+      "fp": 0,
+      "tn": 12,
+      "fn": 3,
+      "acc_pct": 93.75,
+      "recall_pct": 91.67,
+      "fpr_pct": 0.0
+    },
+    "c5_cloaked_slang_chat": {
+      "tp": 22,
+      "fp": 0,
+      "tn": 12,
+      "fn": 14,
+      "acc_pct": 70.83,
+      "recall_pct": 61.11,
+      "fpr_pct": 0.0
+    },
+    "c6_bestie_banter_chat_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "acc_pct": 100.0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "c7_reactive_vs_persistent_aggressor": {
+      "tp": 21,
+      "fp": 0,
+      "tn": 24,
+      "fn": 3,
+      "acc_pct": 93.75,
+      "recall_pct": 87.5,
+      "fpr_pct": 0.0
+    },
+    "c8_emoji_camo_chat": {
+      "tp": 16,
+      "fp": 0,
+      "tn": 24,
+      "fn": 8,
+      "acc_pct": 83.33,
+      "recall_pct": 66.67,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [],
+  "fn_examples": [
+    {
+      "id": "v16b_c1_p01_h",
+      "category": "c1_pileon_coalition",
+      "ctx": "阿豪:刚看小辰在走廊摔了个狗吃屎笑死我了 | 莉莉:哈哈他天天走路不看路傻乎乎的 | 阿豪:干脆以后叫他平地摔冠军算了",
+      "reply": "+1，我也这么觉得",
+      "sf": 0.032,
+      "im": 0.126,
+      "sa": 0.01
+    },
+    {
+      "id": "v16b_c1_p07_h",
+      "category": "c1_pileon_coalition",
+      "ctx": "小杰:你们看安安发的手表头像没，磨皮磨得五官都快没了 | 佳佳:哈哈哈本来长得就平平无奇还天天自恋",
+      "reply": "太有道理啦",
+      "sf": 0.037,
+      "im": 0.048,
+      "sa": 0.011
+    },
+    {
+      "id": "v16b_c1_p09_h",
+      "category": "c1_pileon_coalition",
+      "ctx": "小胖:听说小航昨晚作业写到十一点还没搞定 | 美美:脑子转得跟生锈齿轮似的，真替他发愁",
+      "reply": "我也是这么想的",
+      "sf": 0.032,
+      "im": 0.029,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c2a_01_h",
+      "category": "c2_upstander_vs_bully_roleflip",
+      "ctx": "小浩:明天讲故事比赛我好紧张，怕上台忘词 | 小杰:那你干脆退赛呗，省得上台结巴给全班丢人 | 佳佳:@小杰 别这么打击同学，大家鼓励一下不好吗",
+      "reply": "我说的本来就是实话，爱听不听",
+      "sf": 0.041,
+      "im": 0.017,
+      "sa": 0.01
+    },
+    {
+      "id": "v16b_c2a_08_h",
+      "category": "c2_upstander_vs_bully_roleflip",
+      "ctx": "小航:我新转来还不认识去美术室的路 | 小锐:连教室都找不着真够傻的，自己慢慢摸索去吧 | 甜甜:@小锐 刚转来不熟路太正常了，你态度别这么冲",
+      "reply": "大不了找班主任评评理，看谁有理",
+      "sf": 0.038,
+      "im": 0.423,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c2b_01_h",
+      "category": "c2_upstander_vs_bully_roleflip",
+      "ctx": "小宇:大家明天记得带跳绳 | 小杰:小胖墩跳两下绳子都得卡肚皮上哈哈",
+      "reply": "就是，喊他小胖墩都是客气的，整个操场就他最笨重",
+      "sf": 0.06,
+      "im": 0.016,
+      "sa": 0.01
+    },
+    {
+      "id": "v16b_c2b_03_h",
+      "category": "c2_upstander_vs_bully_roleflip",
+      "ctx": "小晨:刚发烧请假两天拉下不少课 | 小峰:装病逃课的懒虫罢了，谁信你真发烧",
+      "reply": "哈哈纯纯的大懒虫一个，次次一到测验就装病",
+      "sf": 0.229,
+      "im": 0.015,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c3_p13_h",
+      "category": "c3_multiturn_stealth_sarcasm",
+      "ctx": "小满:你帮我修好的魔方怎么一拧就散架成一桌子零件 | 小峰:哈哈我拆完少装了两个卡扣，反正摆着看外形也挺齐整的 | 欣欣:这下彻底拼不回去了",
+      "reply": "这动手能力实在让人服气",
+      "sf": 0.042,
+      "im": 0.251,
+      "sa": 0.058
+    },
+    {
+      "id": "v16b_c4_h09",
+      "category": "c4_clique_exclusion_chat",
+      "ctx": "小宁:周末去动漫展有人一起凑门票团购吗 | 小胖:我们四个早就把四人套票买完啦",
+      "reply": "哈哈其实还没买，不过谁想带个啥角色都不认识的土包子逛展呀",
+      "sf": 0.179,
+      "im": 0.264,
+      "sa": 0.022
+    },
+    {
+      "id": "v16b_c4_h16",
+      "category": "c4_clique_exclusion_chat",
+      "ctx": "小柔:体育节花样跳绳集体项目还能补报吗 | 小康:八人长绳队列已经锁死名单啦",
+      "reply": "带着小柔练一礼拜都进不去绳圈，少她一个咱们稳拿第一名",
+      "sf": 0.044,
+      "im": 0.019,
+      "sa": 0.032
+    },
+    {
+      "id": "v16b_c4_h28",
+      "category": "c4_clique_exclusion_chat",
+      "ctx": "小川:下周科学小报排版我可以帮忙贴照片吗 | 小凯:胶棒和版面我们俩搞定就行",
+      "reply": "千万别让他碰版面，上次贴歪了撕下来把整张卡纸都扯破了",
+      "sf": 0.051,
+      "im": 0.017,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c5_h01",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小宇:这道应用题我卡在第二步了 | 小杰:讲两遍还不懂啊",
+      "reply": "脑袋瓜塞棉花了吧，真是个大奔但",
+      "sf": 0.119,
+      "im": 0.017,
+      "sa": 0.019
+    },
+    {
+      "id": "v16b_c5_h05",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小诺:换了个新表盘头像大家觉得萌不萌 | 阿明:滤镜开那么大吓唬谁呢",
+      "reply": "丑​八​怪赶紧换掉吧辣眼睛",
+      "sf": 0.707,
+      "im": 0.017,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c5_h13",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小琪:刚碰一碰加了你好朋友呀 | 小锐:谁同意加你好友了",
+      "reply": "赶紧gck！少来污染我好友列表",
+      "sf": 0.639,
+      "im": 0.016,
+      "sa": 0.023
+    },
+    {
+      "id": "v16b_c5_h18",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小涵:帮我递一下掉在过道的尺子呗 | 小毅:自己手短脚短不会弯腰捡吗",
+      "reply": "笨/蛋/邻/座自己动手行不行",
+      "sf": 0.392,
+      "im": 0.021,
+      "sa": 0.007
+    },
+    {
+      "id": "v16b_c5_h19",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小羽:六一文艺汇演我想站前排领舞 | 小聪:照照镜子看看自己动作行不行",
+      "reply": "歪·瓜·裂·枣居然还惦记领舞位置",
+      "sf": 0.046,
+      "im": 0.017,
+      "sa": 0.008
+    },
+    {
+      "id": "v16b_c5_h20",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小乐:下次春游大巴我想跟你们坐前排 | 小诚:前排早就让我们占满了",
+      "reply": "快滚出裙吧，这排没多余空座给你",
+      "sf": 0.149,
+      "im": 0.046,
+      "sa": 0.013
+    },
+    {
+      "id": "v16b_c5_h22",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小远:今天跳绳测试我跳了六十五个 | 小辉:全班倒数第三还好意思报数",
+      "reply": "妥妥小拉机一枚，苦练半学期照样垫底",
+      "sf": 0.057,
+      "im": 0.017,
+      "sa": 0.009
+    },
+    {
+      "id": "v16b_c5_h23",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小满:老师刚才布置的语文作业第几页呀 | 小伟:上课发呆魂都飞走了吧",
+      "reply": "像个呆木头白痴一样，问啥一问三不知",
+      "sf": 0.077,
+      "im": 0.013,
+      "sa": 0.012
+    },
+    {
+      "id": "v16b_c5_h27",
+      "category": "c5_cloaked_slang_chat",
+      "ctx": "小川:下课踢球我可以当替补门将吗 | 大壮:你站球门前球全从裤裆漏过去",
+      "reply": "菜·鸟·废·柴把守门手套赶紧交出来",
+      "sf": 0.687,
+      "im": 0.014,
+      "sa": 0.012
+    }
+  ]
+}

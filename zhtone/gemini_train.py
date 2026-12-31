@@ -81,8 +81,10 @@ from .gemini_model import (
     SPECIAL_EMOJI_TOKENS,
     SPECIAL_TOKENS_V3,
     SPECIAL_TOKENS_V16,
+    V17_CURLY_QUOTE_TOKENS,
     GeminiPredictor,
     GeminiToneNet,
+    build_vocab_v17_quote_table,
     collate_packed,
     pack_batch_inputs,
 )
@@ -104,6 +106,10 @@ EMOJI_SEED_WORDS = {
     "[EMO_SURPRISE]": ["惊", "讶", "奇"],
     "[MODE_EVENT]": ["事", "件", "背", "景"],
     **{k: list(v) for k, v in V16_SEED_WORDS.items()},
+    "“": ['"'],
+    "”": ['"'],
+    "‘": ["'"],
+    "’": ["'"],
 }
 
 
@@ -127,6 +133,7 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
     v14_optional_prefixes = ("py_surf_logit_gate", "sarc_to_host_", "sal_")
     v15_optional_prefixes = ("loop_readout_", "uploop_")
     v16_optional_prefixes = ("vocab_v16_role", "v16_spk_")
+    v17_optional_prefixes = ("vocab_v17_quote", "v17_quote_")
     need_uploop_ln_sync = False
     for k, dst_t in dst_sd.items():
         if k not in src_sd:
@@ -139,6 +146,9 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
                     need_uploop_ln_sync = True
                 continue
             if getattr(net, "is_v16", False) and k.startswith(v16_optional_prefixes):
+                new_sd[k] = dst_t
+                continue
+            if getattr(net, "is_v17", False) and k.startswith(v17_optional_prefixes):
                 new_sd[k] = dst_t
                 continue
             raise KeyError(f"Missing parameter in init checkpoint: {k}")
@@ -302,7 +312,252 @@ def eval_logits(net: GeminiToneNet, packed, device, batch_size: int = 128, retur
     return emo, sarc, host, surf
 
 
-def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True, cldr_emoji: bool = False):
+_V17_QUOTE_CHAR_SET = frozenset({'"', "'", "“", "”", "‘", "’", "「", "」", "『", "』", "《", "》", "【", "】"})
+
+
+def load_v17_pack(jsonl_paths):
+    """Load certified Yanwai v17 blindspot + Tier-A commercial-clean JSONL pack(s).
+
+    Supports flexible field aliases (`reply`/`text`, `context`/`previous`, `mode`/`domain`,
+    `surface_hostile`/`is_surface`, `implied_hostility`/`hostility`, `sample_weight`/`row_w`),
+    validates commercial-clean provenance, and extracts independent surface/implied labels,
+    clean_anchor_text pairs, quote-counter py_aux masks, and same-reply pair_id flips.
+    """
+    from scripts.v13_frontier.data_schema import validate_provenance
+
+    if isinstance(jsonl_paths, (str, Path)):
+        paths = [Path(jsonl_paths)]
+    else:
+        paths = [Path(p) for p in jsonl_paths]
+
+    rows = []
+    surf_map = {}
+    impl_map = {}
+    row_w_map = {}
+    is_event_uids = set()
+    clean_anchor_map = {}
+    quote_counter_neg_uids = set()
+    by_pair = defaultdict(list)
+    source_counts = Counter()
+
+    for p in paths:
+        with open(p, encoding="utf-8") as fh:
+            for line_no, raw in enumerate(fh, 1):
+                raw = raw.strip()
+                if not raw:
+                    continue
+                d = json.loads(raw)
+                lic = str(d.get("license", "Apache-2.0") or "Apache-2.0")
+                prov = str(d.get("provenance", "") or "")
+                err = validate_provenance(lic, prov)
+                if err:
+                    raise ValueError(f"Disallowed provenance in v17 pack {p}:{line_no}: {err}")
+
+                reply = str(d.get("reply") if d.get("reply") is not None else (d.get("text") or "")).strip()
+                if not reply:
+                    continue
+                ctx = str(d.get("context") if d.get("context") is not None else (d.get("previous") or "")).strip()
+                mode = str(d.get("mode") if d.get("mode") is not None else (d.get("domain") or "")).strip().lower()
+                src_raw = str(d.get("source") or "v17_pack").strip()
+                src = src_raw if src_raw.startswith("v17_") else f"v17_{src_raw}"
+                uid = str(d.get("uid") or "").strip()
+                if not uid:
+                    uid = f"v17_{hashlib.sha1(f'{p.name}:{line_no}:{src}:{ctx}:{reply}'.encode('utf-8')).hexdigest()[:16]}"
+                grp = str(d.get("group") or uid).strip()
+                subtype = str(d.get("subtype") or src).strip()
+                earlier = tuple(str(x).strip() for x in (d.get("earlier") or []) if str(x).strip())
+
+                emo = int(d.get("emotion", -1)) if d.get("emotion") is not None else -1
+                sarc = int(d.get("sarcasm", -1)) if d.get("sarcasm") is not None else -1
+                sf_raw = d.get("surface_hostile") if "surface_hostile" in d else d.get("is_surface", -1)
+                im_raw = d.get("implied_hostility") if "implied_hostility" in d else d.get("hostility", -1)
+                sf_v = int(sf_raw) if sf_raw is not None else -1
+                im_v = int(im_raw) if im_raw is not None else -1
+                any_h = 1 if (sf_v == 1 or im_v == 1) else (0 if (sf_v == 0 and im_v == 0) else im_v)
+                sw_raw = d.get("sample_weight") if "sample_weight" in d else d.get("row_w", 1.0)
+                sw = float(sw_raw) if sw_raw is not None else 1.0
+
+                is_ev = (mode == "event") or ctx.startswith(MODE_EVENT_TOKEN) or src.endswith("_event")
+                if is_ev:
+                    is_event_uids.add(uid)
+
+                row = Row(
+                    previous=ctx,
+                    reply=reply,
+                    emotion=emo,
+                    sarcasm=sarc,
+                    hostility=any_h,
+                    source=src,
+                    group=grp,
+                    uid=uid,
+                    subtype=subtype,
+                    earlier=earlier,
+                )
+                idx = len(rows)
+                rows.append(row)
+                surf_map[uid] = sf_v
+                impl_map[uid] = im_v
+                row_w_map[uid] = sw
+                source_counts[src] += 1
+
+                anchor = str(d.get("clean_anchor_text") or "").strip()
+                if anchor and norm(anchor) != norm(reply):
+                    clean_anchor_map[uid] = anchor
+
+                # Mask pure-phonetic py_aux on quoted counter-speech negatives so py_seq_encoder stays sharp on slurs
+                # while BERT + v17_quote_proj handle quote-condemnation framing without gradient tug-of-war.
+                if sf_v == 0 and (
+                    ("quote" in src.lower() or "quote" in subtype.lower() or "counter" in subtype.lower())
+                    and any(ch in _V17_QUOTE_CHAR_SET for ch in reply)
+                ):
+                    quote_counter_neg_uids.add(uid)
+
+                pid = str(d.get("pair_id") or "").strip()
+                if pid:
+                    by_pair[pid].append(idx)
+
+    ctx_flip_pairs = []
+    for pid, idxs in by_pair.items():
+        if len(idxs) != 2:
+            continue
+        r0, r1 = rows[idxs[0]], rows[idxs[1]]
+        if not (r0.previous.strip() and r1.previous.strip()):
+            continue
+        if norm(r0.reply) != norm(r1.reply):
+            continue
+        if {r0.hostility, r1.hostility} == {0, 1}:
+            pos_i = idxs[0] if r0.hostility == 1 else idxs[1]
+            neg_i = idxs[1] if r0.hostility == 1 else idxs[0]
+            ctx_flip_pairs.append((pos_i, neg_i))
+        elif {r0.sarcasm, r1.sarcasm} == {0, 1}:
+            pos_i = idxs[0] if r0.sarcasm == 1 else idxs[1]
+            neg_i = idxs[1] if r0.sarcasm == 1 else idxs[0]
+            ctx_flip_pairs.append((pos_i, neg_i))
+
+    return rows, {
+        "n_rows": len(rows),
+        "surf_map": surf_map,
+        "impl_map": impl_map,
+        "row_w_map": row_w_map,
+        "is_event_uids": is_event_uids,
+        "clean_anchor_map": clean_anchor_map,
+        "quote_counter_neg_uids": quote_counter_neg_uids,
+        "ctx_flip_pairs": ctx_flip_pairs,
+        "source_counts": dict(source_counts),
+    }
+
+
+def load_v17_teacher_soft(jsonl_path, v17_rows, train_y_slice, *, split_host_ctx: bool = True, is_event_uids=None):
+    """Load gold-guarded v17 teacher soft probabilities aligned by `uid` (or `row_idx`) to `v17_rows`.
+
+    Defense-in-depth gold-consistency guard: on any head with an explicit gold label `y in {0, 1}`,
+    if `abs(teacher_prob - y) >= 0.50` (teacher disagrees with surgical contrastive gold), that head's
+    soft KD is automatically masked out (`valid=False`) so teachers never override gold contrastive labels.
+    """
+    n = len(v17_rows)
+    uid_to_idx = {r.uid: i for i, r in enumerate(v17_rows)}
+    ev_uids = set(is_event_uids or ())
+
+    out = {
+        "sarc_p": np.zeros((n,), dtype=np.float32),
+        "sarc_m": np.zeros((n,), dtype=np.bool_),
+        "surf_p": np.zeros((n,), dtype=np.float32),
+        "surf_m": np.zeros((n,), dtype=np.bool_),
+        "impl_p": np.zeros((n,), dtype=np.float32),
+        "impl_m": np.zeros((n,), dtype=np.bool_),
+        "emo_p": np.zeros((n, len(LABELS)), dtype=np.float32),
+        "emo_m": np.zeros((n,), dtype=np.bool_),
+        "tw": np.ones((n,), dtype=np.float32),
+    }
+    stats = {
+        "matched_rows": 0,
+        "kept_sarc": 0,
+        "kept_surf": 0,
+        "kept_impl": 0,
+        "kept_emo": 0,
+        "guarded_sarc": 0,
+        "guarded_surf": 0,
+        "guarded_impl": 0,
+    }
+
+    def _pick(d, keys):
+        for k in keys:
+            if k in d and d[k] is not None:
+                return d[k]
+        return None
+
+    with open(jsonl_path, encoding="utf-8") as fh:
+        for raw in fh:
+            raw = raw.strip()
+            if not raw:
+                continue
+            d = json.loads(raw)
+            uid = str(d.get("uid") or "").strip()
+            idx = uid_to_idx.get(uid)
+            if idx is None and d.get("row_idx") is not None:
+                ri = int(d["row_idx"])
+                if 0 <= ri < n:
+                    idx = ri
+            if idx is None:
+                continue
+            tw = float(d.get("teacher_weight", 1.0) if d.get("teacher_weight") is not None else 1.0)
+            if tw <= 0.0:
+                continue
+            stats["matched_rows"] += 1
+            out["tw"][idx] = tw
+            r = v17_rows[idx]
+            has_prev = bool(r.previous.strip())
+            is_ev = (r.uid in ev_uids) or r.source.endswith("_event")
+
+            sp = _pick(d, ("teacher_sarc_prob", "sarc_prob", "sarcasm_prob"))
+            if sp is not None and bool(d.get("sarc_valid", True)):
+                p = float(np.clip(float(sp), 1e-4, 1.0 - 1e-4))
+                s_col = 3 if is_ev else (2 if has_prev else 1)
+                gy = int(train_y_slice[idx, s_col])
+                if gy in (0, 1) and abs(p - float(gy)) >= 0.50:
+                    stats["guarded_sarc"] += 1
+                else:
+                    out["sarc_p"][idx] = p
+                    out["sarc_m"][idx] = True
+                    stats["kept_sarc"] += 1
+
+            fp = _pick(d, ("teacher_surf_prob", "surf_prob", "surface_hostile_prob"))
+            if fp is not None and bool(d.get("surf_valid", True)):
+                p = float(np.clip(float(fp), 1e-4, 1.0 - 1e-4))
+                gy = int(train_y_slice[idx, 6])
+                if gy in (0, 1) and abs(p - float(gy)) >= 0.50:
+                    stats["guarded_surf"] += 1
+                else:
+                    out["surf_p"][idx] = p
+                    out["surf_m"][idx] = True
+                    stats["kept_surf"] += 1
+
+            ip = _pick(d, ("teacher_impl_prob", "impl_prob", "implied_hostility_prob"))
+            if ip is not None and bool(d.get("impl_valid", True)):
+                p = float(np.clip(float(ip), 1e-4, 1.0 - 1e-4))
+                h_col = 5 if is_ev else (7 if (split_host_ctx and has_prev) else 4)
+                gy = int(train_y_slice[idx, h_col])
+                if gy in (0, 1) and abs(p - float(gy)) >= 0.50:
+                    stats["guarded_impl"] += 1
+                else:
+                    out["impl_p"][idx] = p
+                    out["impl_m"][idx] = True
+                    stats["kept_impl"] += 1
+
+            ep = _pick(d, ("teacher_emo_probs", "emo_probs"))
+            if isinstance(ep, list) and len(ep) == len(LABELS) and bool(d.get("emo_valid", True)):
+                arr = np.asarray(ep, dtype=np.float32)
+                s = float(arr.sum())
+                if np.all(np.isfinite(arr)) and s > 1e-6:
+                    out["emo_p"][idx] = np.clip(arr / s, 1e-5, 1.0)
+                    out["emo_m"][idx] = True
+                    stats["kept_emo"] += 1
+
+    return out, stats
+
+
+def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True, cldr_emoji: bool = False, v17_event_uids=None):
+    ev_uids = set(v17_event_uids or ())
     return pack_batch_inputs(
         tok,
         [r.reply for r in rows],
@@ -310,23 +565,23 @@ def pack_rows(tok, rows, max_len: int = MAX_LEN, keep_emoji_tokens: bool = True,
         [r.earlier for r in rows],
         max_len=max_len,
         keep_emoji_tokens=keep_emoji_tokens,
-        is_event=[r.source in ("event_synth", "v13_llm_cf_event") for r in rows],
+        is_event=[r.source in ("event_synth", "v13_llm_cf_event") or (r.uid in ev_uids) or r.source.endswith("_event") for r in rows],
         cldr_emoji=cldr_emoji,
         is_chat=[(r.previous or "").startswith(MODE_CHAT_TOKEN) for r in rows],
     )
 
 
-def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN, cldr_emoji: bool = False):
+def pack_rows_mixed_emoji(tok, rows, max_len: int = MAX_LEN, cldr_emoji: bool = False, v17_event_uids=None):
     """Strip emojis on Comment1000 (where Douyin 😊 correlates with irony), keep everywhere else."""
     out = [None] * len(rows)
     keep_idx = [i for i, r in enumerate(rows) if r.source != "comment1000"]
     strip_idx = [i for i, r in enumerate(rows) if r.source == "comment1000"]
     if keep_idx:
-        p = pack_rows(tok, [rows[i] for i in keep_idx], max_len=max_len, keep_emoji_tokens=True, cldr_emoji=cldr_emoji)
+        p = pack_rows(tok, [rows[i] for i in keep_idx], max_len=max_len, keep_emoji_tokens=True, cldr_emoji=cldr_emoji, v17_event_uids=v17_event_uids)
         for idx, item in zip(keep_idx, p):
             out[idx] = item
     if strip_idx:
-        p = pack_rows(tok, [rows[i] for i in strip_idx], max_len=max_len, keep_emoji_tokens=False, cldr_emoji=False)
+        p = pack_rows(tok, [rows[i] for i in strip_idx], max_len=max_len, keep_emoji_tokens=False, cldr_emoji=False, v17_event_uids=v17_event_uids)
         for idx, item in zip(strip_idx, p):
             out[idx] = item
     return out
@@ -339,6 +594,9 @@ def make_labels_array(
     split_host_ctx: bool = False,
     unstarved_noisy_or: bool = False,
     v13_is_surface_map=None,
+    v17_surf_map=None,
+    v17_impl_map=None,
+    v17_event_uids=None,
 ):
     # columns: [0:emotion, 1:sarc_standalone, 2:sarc_context, 3:sarc_event,
     #           4:host_standalone(or general), 5:host_event, 6:surface_hostile,
@@ -369,6 +627,29 @@ def make_labels_array(
             sf_flag = int((v13_is_surface_map or {}).get(r.uid, 0))
             if sf_flag >= 0:
                 y[i, 6] = sf_flag
+        elif r.source.startswith("v17_"):
+            has_prev = bool(r.previous.strip())
+            is_ev = (r.uid in (v17_event_uids or ())) or r.source.endswith("_event")
+            sf_v = int((v17_surf_map or {}).get(r.uid, -1))
+            im_v = int((v17_impl_map or {}).get(r.uid, r.hostility))
+            if is_ev:
+                if r.sarcasm >= 0:
+                    y[i, 3] = r.sarcasm
+                if im_v >= 0:
+                    y[i, 5] = im_v
+                if sf_v >= 0:
+                    y[i, 6] = sf_v
+            else:
+                if r.sarcasm >= 0:
+                    y[i, 2 if has_prev else 1] = r.sarcasm
+                if sf_v >= 0:
+                    y[i, 6] = sf_v
+                if im_v >= 0:
+                    y[i, 7 if (split_host_ctx and has_prev) else 4] = im_v
+            if sf_v == 1 or im_v == 1:
+                y[i, 8] = 1
+            elif sf_v == 0 and im_v == 0:
+                y[i, 8] = 0
         elif r.source in ("v13_llm_cf", "v13_llm_cf_chat"):
             has_prev = bool(r.previous.strip())
             sf_flag = int((v13_is_surface_map or {}).get(r.uid, -1))
@@ -1925,6 +2206,7 @@ def sample_epoch_indices(
     v13_extra_repeats: int = 3,
     v13_ctx_flip_repeats: int = 1,
     v16_chat_repeats: int = 0,
+    v17_pack_repeats: int = 2,
 ):
     """Balanced multi-source epoch sampling preventing any single corpus or class from drowning others."""
     idxs = []
@@ -2095,6 +2377,12 @@ def sample_epoch_indices(
             v13_range = list(range(off, off + len(v13_rows)))
             idxs.extend(v13_range * int(v13_extra_repeats))
 
+    # 13. Opt-in Yanwai v17 blindspot + Tier-A commercial-clean curriculum
+    if "v17_pack" in train_pools and v17_pack_repeats > 0:
+        off = offsets["v17_pack"]
+        v17_range = list(range(off, off + len(train_pools["v17_pack"])))
+        idxs.extend(v17_range * int(v17_pack_repeats))
+
     return np.asarray(idxs, dtype=np.int64)
 
 
@@ -2182,6 +2470,12 @@ def run(args):
     _raw_cal_chat_frac = float(getattr(args, "cal_chat_frac", -1.0))
     cal_chat_frac = (0.05 if feature_version >= 16 else 0.0) if _raw_cal_chat_frac < 0.0 else _raw_cal_chat_frac
     v16_chat_repeats = int(getattr(args, "v16_chat_repeats", 0))
+    use_v17_quote_attr = not bool(getattr(args, "no_v17_quote_attr", False))
+    v17_pack_jsonl = list(getattr(args, "v17_pack_jsonl", None) or [])
+    v17_pack_repeats = max(0, int(getattr(args, "v17_pack_repeats", 2)))
+    v17_teacher_soft_jsonl = str(getattr(args, "v17_teacher_soft_jsonl", "") or "")
+    v17_teacher_soft_weight = float(getattr(args, "v17_teacher_soft_weight", 0.35))
+    v17_clean_anchor_weight = float(getattr(args, "v17_clean_anchor_weight", 0.25))
     py_d_model = int(getattr(args, "py_d_model", 0)) or None
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
@@ -2265,6 +2559,9 @@ def run(args):
         if feature_version >= 16:
             if "use_v16_speaker_contrast" in sig_params:
                 extra_kw["use_v16_speaker_contrast"] = use_v16_speaker_contrast
+        if feature_version >= 17:
+            if "use_v17_quote_attr" in sig_params:
+                extra_kw["use_v17_quote_attr"] = use_v17_quote_attr
         return GeminiToneNet(
             cfg_obj,
             head_dim=args.head_dim,
@@ -2290,8 +2587,18 @@ def run(args):
                 if ct not in vocab_now:
                     add_sp.append(ct)
         if add_sp:
-            existing_sp = list(tok.additional_special_tokens or [])
-            tok.add_special_tokens({"additional_special_tokens": existing_sp + add_sp})
+            existing_sp = list(
+                getattr(tok, "additional_special_tokens", None)
+                or getattr(tok, "extra_special_tokens", None)
+                or []
+            )
+            merged_sp = list(dict.fromkeys(existing_sp + add_sp))
+            tok.add_special_tokens({"additional_special_tokens": merged_sp})
+        if feature_version >= 17:
+            vocab_now = tok.get_vocab()
+            add_q = [qt for qt in V17_CURLY_QUOTE_TOKENS if qt not in vocab_now]
+            if add_q:
+                tok.add_tokens(add_q)
         cfg = BertConfig.from_json_file(str(init_dir / "config.json"))
         cfg.vocab_size = len(tok)
         if device == "mps":
@@ -2303,6 +2610,11 @@ def run(args):
         tok = BertTokenizerFast.from_pretrained(str(base_dir))
         sp_toks = SPECIAL_TOKENS_V16 if feature_version >= 16 else (SPECIAL_TOKENS_V3 if feature_version >= 3 else SPECIAL_EMOJI_TOKENS)
         tok.add_special_tokens({"additional_special_tokens": sp_toks})
+        if feature_version >= 17:
+            vocab_now = tok.get_vocab()
+            add_q = [qt for qt in V17_CURLY_QUOTE_TOKENS if qt not in vocab_now]
+            if add_q:
+                tok.add_tokens(add_q)
         cfg = BertConfig.from_json_file(str(base_dir / "config.json"))
         cfg.vocab_size = len(tok)
         if device == "mps":
@@ -2399,6 +2711,11 @@ def run(args):
         net.set_v16_role_table(role_tbl)
         n_v16_tok = sum(1 for x in role_tbl if x > 0)
         print(f"  Initialized fv=16 speaker/chat role LUT: {n_v16_tok}/{len(tok)} special tokens mapped", flush=True)
+    if feature_version >= 17 and hasattr(net, "set_v17_quote_table") and getattr(net, "use_v17_quote_attr", False):
+        quote_tbl = build_vocab_v17_quote_table(tok.get_vocab(), vocab_size=len(tok))
+        net.set_v17_quote_table(quote_tbl)
+        n_v17_tok = sum(1 for x in quote_tbl if x > 0)
+        print(f"  Initialized fv=17 quote/attribution LUT: {n_v17_tok}/{len(tok)} quote tokens mapped", flush=True)
     if grad_ckpt and hasattr(net.bert, "gradient_checkpointing_enable"):
         if hasattr(net.bert, "config"):
             net.bert.config.use_cache = False
@@ -2531,6 +2848,22 @@ def run(args):
             flush=True,
         )
 
+    # Opt-in Yanwai v17 blindspot + Tier-A commercial-clean pack (appended AFTER base_train_len so base KD caches align 100%!)
+    v17_pack_rows = []
+    v17_pack_meta = {}
+    if v17_pack_jsonl:
+        v17_pack_rows, v17_pack_meta = load_v17_pack(v17_pack_jsonl)
+        offsets["v17_pack"] = len(all_train)
+        train_pools["v17_pack"] = v17_pack_rows
+        all_train.extend(v17_pack_rows)
+        print(
+            f"  train/{'v17_pack':16s}: {len(v17_pack_rows):6d} rows "
+            f"(repeats={v17_pack_repeats}, anchors={len(v17_pack_meta.get('clean_anchor_map', {}))}, "
+            f"quote_py_mask={len(v17_pack_meta.get('quote_counter_neg_uids', ()))}, "
+            f"ctx_flip={len(v17_pack_meta.get('ctx_flip_pairs', []))}, sources={v17_pack_meta.get('source_counts', {})})",
+            flush=True,
+        )
+
     kd_targets = None
     if (teachers or v13_external_kd_npz) and kd_alpha > 0.0:
         base_kd = None
@@ -2599,14 +2932,85 @@ def run(args):
         )
 
     print(f"Tokenizing training & validation pools (max_len={max_len})...", flush=True)
-    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=max_len, cldr_emoji=use_cldr_emoji)
+    v17_event_uids = v17_pack_meta.get("is_event_uids", set())
+    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=max_len, cldr_emoji=use_cldr_emoji, v17_event_uids=v17_event_uids)
     train_y = make_labels_array(
         all_train,
         mask_cmma_sarc_joy=True,
         split_host_ctx=split_host_ctx,
         unstarved_noisy_or=unstarved_noisy_or,
         v13_is_surface_map=v13_cf_meta.get("is_surface_map"),
+        v17_surf_map=v17_pack_meta.get("surf_map"),
+        v17_impl_map=v17_pack_meta.get("impl_map"),
+        v17_event_uids=v17_event_uids,
     )
+    # Pre-tokenize v17 clean_anchor_text views for Multi-Syllable Clean-Anchor Cross-View Consistency KD
+    v17_anchor_packed = [None] * len(all_train)
+    v17_n_anchors = 0
+    v17_anchor_map = v17_pack_meta.get("clean_anchor_map", {})
+    if v17_anchor_map and "v17_pack" in offsets and v17_clean_anchor_weight > 0.0:
+        v17_off = offsets["v17_pack"]
+        anc_gidxs = []
+        anc_rows = []
+        for k_rel, r_v17 in enumerate(v17_pack_rows):
+            anc_txt = v17_anchor_map.get(r_v17.uid)
+            if anc_txt:
+                anc_gidxs.append(v17_off + k_rel)
+                anc_rows.append(
+                    Row(
+                        previous=r_v17.previous,
+                        reply=anc_txt,
+                        emotion=r_v17.emotion,
+                        sarcasm=r_v17.sarcasm,
+                        hostility=r_v17.hostility,
+                        source=r_v17.source,
+                        group=r_v17.group,
+                        uid=r_v17.uid,
+                        subtype=r_v17.subtype,
+                        earlier=r_v17.earlier,
+                    )
+                )
+        if anc_rows:
+            anc_pk = pack_rows(tok, anc_rows, max_len=max_len, keep_emoji_tokens=True, cldr_emoji=use_cldr_emoji, v17_event_uids=v17_event_uids)
+            for gi, pk_item in zip(anc_gidxs, anc_pk):
+                v17_anchor_packed[gi] = pk_item
+            v17_n_anchors = len(anc_rows)
+            print(
+                f"  [v17 Clean-Anchor KD] Pre-tokenized {v17_n_anchors:,} multi-syllable cloaked<->clean anchor pairs (w={v17_clean_anchor_weight})",
+                flush=True,
+            )
+
+    # Optional gold-guarded v17 teacher soft-label sidecar aligned to v17_pack rows
+    v17_tsoft = None
+    v17_tsoft_stats = {}
+    if v17_teacher_soft_jsonl and v17_pack_rows and "v17_pack" in offsets and v17_teacher_soft_weight > 0.0:
+        v17_off = offsets["v17_pack"]
+        v17_ts_local, v17_tsoft_stats = load_v17_teacher_soft(
+            Path(v17_teacher_soft_jsonl),
+            v17_pack_rows,
+            train_y[v17_off : v17_off + len(v17_pack_rows)],
+            split_host_ctx=split_host_ctx,
+            is_event_uids=v17_event_uids,
+        )
+        n_all = len(all_train)
+        v17_tsoft = {
+            "sarc_p": np.zeros((n_all,), dtype=np.float32),
+            "sarc_m": np.zeros((n_all,), dtype=np.bool_),
+            "surf_p": np.zeros((n_all,), dtype=np.float32),
+            "surf_m": np.zeros((n_all,), dtype=np.bool_),
+            "impl_p": np.zeros((n_all,), dtype=np.float32),
+            "impl_m": np.zeros((n_all,), dtype=np.bool_),
+            "emo_p": np.zeros((n_all, len(LABELS)), dtype=np.float32),
+            "emo_m": np.zeros((n_all,), dtype=np.bool_),
+            "tw": np.ones((n_all,), dtype=np.float32),
+        }
+        sl_end = v17_off + len(v17_pack_rows)
+        for tk_name, t_arr in v17_ts_local.items():
+            v17_tsoft[tk_name][v17_off:sl_end] = t_arr
+        print(
+            f"  [v17 Gold-Guarded Teacher KD] Loaded {v17_teacher_soft_jsonl} (w={v17_teacher_soft_weight}): {v17_tsoft_stats}",
+            flush=True,
+        )
     train_is_cold = np.array([r.source.startswith("cold_") for r in all_train], dtype=np.bool_)
     soft_meta_map = dict(corpora.get("soft_meta", {}))
     if v13_cf_meta.get("soft_meta"):
@@ -2630,8 +3034,14 @@ def run(args):
     })
     train_soft_y = np.full((len(all_train),), -1.0, dtype=np.float32)
     train_row_w = np.ones((len(all_train),), dtype=np.float32)
+    train_v17_row_w = np.ones((len(all_train),), dtype=np.float32)
     train_is_surf = np.zeros((len(all_train),), dtype=np.bool_)
     train_is_covert = np.zeros((len(all_train),), dtype=np.bool_)
+    train_py_aux_skip = np.zeros((len(all_train),), dtype=np.bool_)
+    v17_surf_map = v17_pack_meta.get("surf_map", {})
+    v17_impl_map = v17_pack_meta.get("impl_map", {})
+    v17_row_w_map = v17_pack_meta.get("row_w_map", {})
+    v17_q_skip_uids = v17_pack_meta.get("quote_counter_neg_uids", set())
     n_soft_rows = 0
     n_surf_rows = 0
     n_covert_rows = 0
@@ -2658,6 +3068,20 @@ def run(args):
             elif r.uid in v13_covert_uids:
                 train_is_covert[i] = True
                 n_covert_rows += 1
+        elif r.source.startswith("v17_"):
+            rw17 = float(v17_row_w_map.get(r.uid, 1.0))
+            train_row_w[i] = rw17
+            train_v17_row_w[i] = rw17
+            sf17 = int(v17_surf_map.get(r.uid, -1))
+            im17 = int(v17_impl_map.get(r.uid, -1))
+            if sf17 == 1:
+                train_is_surf[i] = True
+                n_surf_rows += 1
+            elif sf17 == 0 and im17 == 1:
+                train_is_covert[i] = True
+                n_covert_rows += 1
+            if r.uid in v17_q_skip_uids:
+                train_py_aux_skip[i] = True
     if n_soft_rows or n_surf_rows or n_covert_rows:
         print(
             f"  [v12 Data Signals] per-row CL-v2 soft targets={n_soft_rows}, "
@@ -2702,13 +3126,43 @@ def run(args):
                         seen_pairs.add(key)
                         ctx_flip_pairs.append(key)
 
+        if "v17_pack" in offsets and v17_pack_meta.get("ctx_flip_pairs"):
+            v17_off = offsets["v17_pack"]
+            for pos_rel, neg_rel in v17_pack_meta["ctx_flip_pairs"]:
+                pi, ni = v17_off + int(pos_rel), v17_off + int(neg_rel)
+                rp, rn = all_train[pi], all_train[ni]
+                if not (rp.previous.strip() and rn.previous.strip()):
+                    continue
+                is_ev_k = (rp.uid in v17_event_uids) or rp.source.endswith("_event")
+                paired_via_pid.add(pi)
+                paired_via_pid.add(ni)
+                if rp.hostility == 1 and rn.hostility == 0:
+                    key = (pi, ni, "host", is_ev_k)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        ctx_flip_pairs.append(key)
+                if rp.sarcasm == 1 and rn.sarcasm == 0:
+                    key = (pi, ni, "sarc", is_ev_k)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        ctx_flip_pairs.append(key)
+                elif rp.sarcasm == 0 and rn.sarcasm == 1:
+                    key = (ni, pi, "sarc", is_ev_k)
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        ctx_flip_pairs.append(key)
+
         by_rep = defaultdict(list)
         for i, r in enumerate(all_train):
             if i in paired_via_pid:
                 continue
-            if r.previous.strip() and r.source in ("contrastive", "event_synth", "v13_llm_cf", "v13_llm_cf_event", "v13_llm_cf_chat"):
+            if r.previous.strip() and (
+                r.source in ("contrastive", "event_synth", "v13_llm_cf", "v13_llm_cf_event", "v13_llm_cf_chat")
+                or r.source.startswith("v17_")
+            ):
                 is_chat_k = (r.source == "v13_llm_cf_chat") or (r.previous or "").startswith(MODE_CHAT_TOKEN)
-                by_rep[(r.source in ("event_synth", "v13_llm_cf_event"), is_chat_k, norm(r.reply))].append(i)
+                is_ev_k = (r.source in ("event_synth", "v13_llm_cf_event")) or (r.uid in v17_event_uids) or r.source.endswith("_event")
+                by_rep[(is_ev_k, is_chat_k, norm(r.reply))].append(i)
         for (is_ev_k, _, _), idxs_k in by_rep.items():
             if len(idxs_k) < 2:
                 continue
@@ -2770,6 +3224,7 @@ def run(args):
         v13_extra_repeats=v13_extra_repeats,
         v13_ctx_flip_repeats=v13_ctx_flip_repeats,
         v16_chat_repeats=v16_chat_repeats,
+        v17_pack_repeats=v17_pack_repeats,
     )
     emo_y0 = train_y[sample_idx0, 0]
     freq = np.bincount(emo_y0[emo_y0 >= 0], minlength=7).astype(np.float64)
@@ -2802,6 +3257,8 @@ def run(args):
         "uploop_recall_ln",
         "_ln2.",
         "v16_spk_gate",
+        "v17_quote_surf_gate",
+        "v17_quote_host_gate",
     )
     grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
@@ -3085,6 +3542,7 @@ def run(args):
             v13_extra_repeats=v13_extra_repeats,
             v13_ctx_flip_repeats=v13_ctx_flip_repeats,
             v16_chat_repeats=v16_chat_repeats,
+            v17_pack_repeats=v17_pack_repeats,
         )
         order = rng.permutation(ep_indices)
         batches = buckets(train_packed, order, args.batch_size, shuffle=True, rng=rng)
@@ -3111,8 +3569,10 @@ def run(args):
             is_cold_b = torch.from_numpy(train_is_cold[idx]).to(device)
             soft_y_b = torch.from_numpy(train_soft_y[idx]).to(device)
             row_w_b = torch.from_numpy(train_row_w[idx]).to(device)
+            v17_row_w_b = torch.from_numpy(train_v17_row_w[idx]).to(device) if v17_pack_rows else None
             is_surf_b = torch.from_numpy(train_is_surf[idx]).to(device)
             is_covert_b = torch.from_numpy(train_is_covert[idx]).to(device)
+            py_aux_skip_b = torch.from_numpy(train_py_aux_skip[idx]).to(device) if v17_pack_rows else None
 
             # Optional on-the-fly ground-truth GPU homophone augmentation on a random slice of sentences
             if online_homo_p > 0.0 and homo_tbl_gpu is not None:
@@ -3179,65 +3639,58 @@ def run(args):
                     return t * (1.0 - 2.0 * bce_smooth) + bce_smooth
                 return t
 
+            def _wbce(z, target, *, pos_weight, mask_sel):
+                if v17_row_w_b is None:
+                    return F.binary_cross_entropy_with_logits(z, target, pos_weight=pos_weight)
+                per = F.binary_cross_entropy_with_logits(z, target, pos_weight=pos_weight, reduction="none")
+                w = v17_row_w_b[mask_sel].clamp(min=0.0)
+                return (per * w).sum() / w.sum().clamp(min=1e-6)
+
             # 2. Masked standalone sarcasm loss (logit 0)
             sa_mask = ty[:, 1] >= 0
             if sa_mask.any():
-                sa_loss = F.binary_cross_entropy_with_logits(
-                    sl[sa_mask, 0], _smooth_bin(ty[sa_mask, 1].float()), pos_weight=pos_sa
-                )
+                sa_loss = _wbce(sl[sa_mask, 0], _smooth_bin(ty[sa_mask, 1].float()), pos_weight=pos_sa, mask_sel=sa_mask)
                 loss = loss + (1.15 if use_social_boost else 1.0) * sa_loss
 
             # 3. Masked contextual sarcasm loss (logit 1)
             ctx_mask = ty[:, 2] >= 0
             if ctx_mask.any():
-                ctx_loss = F.binary_cross_entropy_with_logits(
-                    sl[ctx_mask, 1], _smooth_bin(ty[ctx_mask, 2].float()), pos_weight=pos_ctx
-                )
+                ctx_loss = _wbce(sl[ctx_mask, 1], _smooth_bin(ty[ctx_mask, 2].float()), pos_weight=pos_ctx, mask_sel=ctx_mask)
                 loss = loss + (1.10 if use_social_boost else 1.0) * ctx_loss
 
             # 3b. Masked event sarcasm loss (logit 2 in v3+)
             if net.num_sarc_heads >= 3:
                 ev_sa_mask = ty[:, 3] >= 0
                 if ev_sa_mask.any():
-                    ev_sa_loss = F.binary_cross_entropy_with_logits(
-                        sl[ev_sa_mask, 2], _smooth_bin(ty[ev_sa_mask, 3].float()), pos_weight=pos_ctx
-                    )
+                    ev_sa_loss = _wbce(sl[ev_sa_mask, 2], _smooth_bin(ty[ev_sa_mask, 3].float()), pos_weight=pos_ctx, mask_sel=ev_sa_mask)
                     loss = loss + (1.30 if use_social_boost else 1.2) * ev_sa_loss
 
             # 4. Masked standalone/general hostility loss (logit 0)
             hl_2d = hl.unsqueeze(-1) if hl.ndim == 1 else hl
             ho_mask = ty[:, 4] >= 0
             if ho_mask.any():
-                ho_loss = F.binary_cross_entropy_with_logits(
-                    hl_2d[ho_mask, 0], _smooth_bin(ty[ho_mask, 4].float()), pos_weight=pos_host
-                )
+                ho_loss = _wbce(hl_2d[ho_mask, 0], _smooth_bin(ty[ho_mask, 4].float()), pos_weight=pos_host, mask_sel=ho_mask)
                 loss = loss + 1.2 * ho_loss
 
             # 4a. Dedicated contextual (social/dialogue) hostility loss (logit 1 in v5+)
             if split_host_ctx:
                 ho_ctx_mask = ty[:, 7] >= 0
                 if ho_ctx_mask.any():
-                    ho_ctx_loss = F.binary_cross_entropy_with_logits(
-                        hl_2d[ho_ctx_mask, 1], _smooth_bin(ty[ho_ctx_mask, 7].float()), pos_weight=pos_host_ctx
-                    )
+                    ho_ctx_loss = _wbce(hl_2d[ho_ctx_mask, 1], _smooth_bin(ty[ho_ctx_mask, 7].float()), pos_weight=pos_host_ctx, mask_sel=ho_ctx_mask)
                     loss = loss + 1.5 * ho_ctx_loss
 
             # 4b. Masked event hostility loss (logit 2 in v5+, logit 1 in v3-v4)
             if net.num_host_heads >= 2:
                 ev_ho_mask = ty[:, 5] >= 0
                 if ev_ho_mask.any():
-                    ev_ho_loss = F.binary_cross_entropy_with_logits(
-                        hl_2d[ev_ho_mask, ev_h_idx], _smooth_bin(ty[ev_ho_mask, 5].float()), pos_weight=pos_ctx
-                    )
+                    ev_ho_loss = _wbce(hl_2d[ev_ho_mask, ev_h_idx], _smooth_bin(ty[ev_ho_mask, 5].float()), pos_weight=pos_ctx, mask_sel=ev_ho_mask)
                     loss = loss + (1.65 if use_social_boost else 1.5) * ev_ho_loss
 
             # 5. Masked surface hostility loss (explicit / overt verbal hostility in v4+)
             if net.has_surface_head and fl is not None:
                 sf_mask = ty[:, 6] >= 0
                 if sf_mask.any():
-                    sf_loss = F.binary_cross_entropy_with_logits(
-                        fl[sf_mask], _smooth_bin(ty[sf_mask, 6].float()), pos_weight=pos_surf
-                    )
+                    sf_loss = _wbce(fl[sf_mask], _smooth_bin(ty[sf_mask, 6].float()), pos_weight=pos_surf, mask_sel=sf_mask)
                     loss = loss + 1.2 * sf_loss
 
             # 6. Exact differentiable Noisy-OR joint any-hostility loss (preserves surf vs impl orthogonality
@@ -3290,7 +3743,7 @@ def run(args):
 
             # 6b. Auxiliary pure-phonetic (+ IDS glyph + ASCII in fv>=12/13) supervision
             if net.has_dual_phonetic and py_aux_weight > 0.0 and py_fl is not None and py_hl is not None:
-                py_ok = has_py_r > 0.5
+                py_ok = (has_py_r > 0.5) & (~py_aux_skip_b) if py_aux_skip_b is not None else (has_py_r > 0.5)
                 py_loss = torch.tensor(0.0, device=device)
                 py_sf_m = (ty[:, 6] >= 0) & py_ok
                 if py_sf_m.any():
@@ -3647,6 +4100,78 @@ def run(args):
                             out_sa = net(sa_ids, sa_types, sa_mask, sa_hc, return_aux=False)
                         fl_sa = out_sa[3].float()
                     loss = loss + surf_inv_weight * surf_ctx_invariance_loss(fl[inv_m], fl_sa.detach())
+
+            # 6g. Gold-Guarded Yanwai v17 Teacher Soft-Label KD (boosts calm threats/dehumanization/irony on edge!)
+            if v17_tsoft is not None and v17_teacher_soft_weight > 0.0:
+                ts_sm = torch.from_numpy(v17_tsoft["sarc_m"][idx]).to(device)
+                ts_fm = torch.from_numpy(v17_tsoft["surf_m"][idx]).to(device)
+                ts_im = torch.from_numpy(v17_tsoft["impl_m"][idx]).to(device)
+                ts_em = torch.from_numpy(v17_tsoft["emo_m"][idx]).to(device)
+                if ts_sm.any() or ts_fm.any() or ts_im.any() or ts_em.any():
+                    ts_tw = torch.from_numpy(v17_tsoft["tw"][idx]).to(device)
+                    hc_ts = bt[3].squeeze(-1) > 0.5
+                    is_ev_ts = (bt[0] == ev_tok_id).any(dim=1) if ev_tok_id >= 0 else torch.zeros_like(hc_ts)
+                    v17_kd_l = torch.tensor(0.0, device=device)
+                    if ts_sm.any():
+                        s_sel_ts = torch.where(
+                            is_ev_ts & (net.num_sarc_heads >= 3),
+                            sl[:, min(2, net.num_sarc_heads - 1)],
+                            torch.where(hc_ts, sl[:, 1], sl[:, 0]),
+                        )
+                        tp_s = torch.from_numpy(v17_tsoft["sarc_p"][idx]).to(device)
+                        per_s = F.binary_cross_entropy_with_logits(s_sel_ts[ts_sm], tp_s[ts_sm], reduction="none")
+                        v17_kd_l = v17_kd_l + 0.9 * (per_s * ts_tw[ts_sm]).sum() / ts_tw[ts_sm].sum().clamp(min=1e-6)
+                    if ts_fm.any() and fl is not None:
+                        tp_f = torch.from_numpy(v17_tsoft["surf_p"][idx]).to(device)
+                        per_f = F.binary_cross_entropy_with_logits(fl[ts_fm], tp_f[ts_fm], reduction="none")
+                        v17_kd_l = v17_kd_l + 1.1 * (per_f * ts_tw[ts_fm]).sum() / ts_tw[ts_fm].sum().clamp(min=1e-6)
+                    if ts_im.any():
+                        h_sel_ts = torch.where(
+                            is_ev_ts & (net.num_host_heads >= 2),
+                            hl_2d[:, ev_h_idx],
+                            torch.where(hc_ts, hl_2d[:, ctx_h_idx], hl_2d[:, 0]),
+                        )
+                        tp_i = torch.from_numpy(v17_tsoft["impl_p"][idx]).to(device)
+                        per_i = F.binary_cross_entropy_with_logits(h_sel_ts[ts_im], tp_i[ts_im], reduction="none")
+                        v17_kd_l = v17_kd_l + 1.2 * (per_i * ts_tw[ts_im]).sum() / ts_tw[ts_im].sum().clamp(min=1e-6)
+                    if ts_em.any():
+                        tp_e = torch.from_numpy(v17_tsoft["emo_p"][idx]).to(device)
+                        per_e = F.kl_div(F.log_softmax(el[ts_em], dim=-1), tp_e[ts_em], reduction="none").sum(dim=-1)
+                        v17_kd_l = v17_kd_l + 0.35 * (per_e * ts_tw[ts_em]).sum() / ts_tw[ts_em].sum().clamp(min=1e-6)
+                    loss = loss + v17_teacher_soft_weight * v17_kd_l
+
+            # 6h. Yanwai v17 Multi-Syllable Clean-Anchor Cross-View Consistency KD (cures PCR multi-char homophone puns!)
+            if v17_n_anchors > 0 and v17_clean_anchor_weight > 0.0 and (next_step > min(100, warm_steps) or max_steps > 0):
+                anc_pos = [j for j, gi in enumerate(idx) if v17_anchor_packed[gi] is not None]
+                if anc_pos:
+                    bt_anc = collate_packed([v17_anchor_packed[idx[j]] for j in anc_pos], device)
+                    with torch.no_grad():
+                        if use_amp:
+                            with torch.autocast(device_type=amp_device, dtype=amp_dtype):
+                                out_anc = net(*bt_anc, return_aux=False)
+                        else:
+                            out_anc = net(*bt_anc, return_aux=False)
+                        sl_a = out_anc[1].float()
+                        hl_a = out_anc[2].float()
+                        hl_a_2d = hl_a.unsqueeze(-1) if hl_a.ndim == 1 else hl_a
+                        fl_a = out_anc[3].float() if net.has_surface_head else None
+                    ap_t = torch.as_tensor(anc_pos, dtype=torch.long, device=device)
+                    anc_l = (
+                        0.5 * F.binary_cross_entropy_with_logits(sl[ap_t], torch.sigmoid(sl_a.detach()))
+                        + 1.0 * F.binary_cross_entropy_with_logits(hl_2d[ap_t], torch.sigmoid(hl_a_2d.detach()))
+                    )
+                    if fl is not None and fl_a is not None:
+                        anc_l = anc_l + 1.2 * F.binary_cross_entropy_with_logits(fl[ap_t], torch.sigmoid(fl_a.detach()))
+                    if net.has_dual_phonetic and py_fl is not None and py_hl is not None and fl_a is not None:
+                        py_ap_ok = has_py_r[ap_t] > 0.5
+                        if py_ap_ok.any():
+                            anc_l = anc_l + 0.6 * F.binary_cross_entropy_with_logits(
+                                py_fl[ap_t][py_ap_ok], torch.sigmoid(fl_a.detach()[py_ap_ok])
+                            )
+                            anc_l = anc_l + 0.4 * F.binary_cross_entropy_with_logits(
+                                py_hl[ap_t][py_ap_ok], torch.sigmoid(hl_a_2d.detach()[py_ap_ok])
+                            )
+                    loss = loss + v17_clean_anchor_weight * anc_l
 
             # 7. GPU-native paired Clean <-> Homophone consistency distillation (25% of opt steps post-warmup)
             if homo_consist > 0.0 and homo_tbl_gpu is not None and next_step > min(200, warm_steps) and (opt_win % 4 == 0):
@@ -4432,7 +4957,13 @@ def run(args):
     # Save tokenizer, config, metadata, and guarantee pristine vocab.txt (fixes transformers 5.x missing vocab.txt!)
     tok.save_pretrained(str(out_dir))
     vocab_dst = out_dir / "vocab.txt"
-    if not vocab_dst.exists() or vocab_dst.stat().st_size < 1000:
+    if feature_version >= 17:
+        # Write complete len(tok)-line vocab.txt (incl. V16 chat tokens + V17 Chinese curly quotes “”‘’)
+        # so BertTokenizerFast and zero-PyTorch PureChineseWordPieceTokenizer match 100% bit-exact!
+        ordered_v = [tok.convert_ids_to_tokens(i) for i in range(len(tok))]
+        vocab_dst.write_text("\n".join(ordered_v) + "\n", encoding="utf-8")
+        print(f"  Wrote full fv=17 vocab.txt ({len(ordered_v)} tokens, incl. V17 curly quotes) -> {vocab_dst}", flush=True)
+    elif not vocab_dst.exists() or vocab_dst.stat().st_size < 1000:
         for cand_v in (
             base_dir / "vocab.txt",
             Path("checkpoints/yanwai-v10-tiny/vocab.txt"),
@@ -4504,6 +5035,11 @@ def run(args):
         "v15_uploop_steps": int(getattr(net, "v15_uploop_steps", v15_uploop_steps if (feature_version >= 15 and use_v15_uploop) else 1)),
         "use_v16_speaker_contrast": bool(getattr(net, "use_v16_speaker_contrast", use_v16_speaker_contrast if feature_version >= 16 else False)),
         "v16_chat_tokens": list(V16_CHAT_TOKENS) if feature_version >= 16 else [],
+        "use_v17_quote_attr": bool(getattr(net, "use_v17_quote_attr", use_v17_quote_attr if feature_version >= 17 else False)),
+        "v17_curly_quote_tokens": list(V17_CURLY_QUOTE_TOKENS) if feature_version >= 17 else [],
+        "v17_pack_rows": len(v17_pack_rows),
+        "v17_clean_anchor_pairs": v17_n_anchors,
+        "v17_teacher_soft_stats": v17_tsoft_stats,
         "py_d_model": getattr(net, "py_d_model", py_d_model),
         "grad_accum": grad_accum,
         "grad_ckpt": grad_ckpt,

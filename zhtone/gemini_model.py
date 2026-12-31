@@ -53,6 +53,36 @@ SPECIAL_EMOJI_TOKENS = [tok for tok, _ in EMOJI_SPECS]
 MODE_EVENT_TOKEN = "[MODE_EVENT]"
 SPECIAL_TOKENS_V3 = SPECIAL_EMOJI_TOKENS + [MODE_EVENT_TOKEN]
 SPECIAL_TOKENS_V16 = SPECIAL_TOKENS_V3 + list(V16_CHAT_TOKENS)
+# fv=17: Standard Chinese curly quotation marks absent from bert-base-chinese vocab.txt
+# (previously collapsed to [UNK], blinding models to 70% of Chinese quoted counter-speech!).
+V17_CURLY_QUOTE_TOKENS = ("“", "”", "‘", "’")
+V17_QUOTE_OPEN_TOKENS = frozenset({"“", "‘", "「", "『", "《", "【"})
+V17_QUOTE_CLOSE_TOKENS = frozenset({"”", "’", "」", "』", "》", "】"})
+V17_QUOTE_SYM_TOKENS = frozenset({'"', "'"})
+
+
+def build_vocab_v17_quote_table(vocab, vocab_size: int = None):
+    """Build 1D uint8 vocab-aligned lookup table for fv=17 quote/attribution tokens.
+
+    Codes:
+      0 = normal token
+      1 = opening quotation / bracket token (“ ‘ 「 『 《 【)
+      2 = closing quotation / bracket token (” ’ 」 』 》 】)
+      3 = symmetric quotation mark (" ')
+    Automatically slices under V=10,000 vocab pruning with zero hardcoded token IDs.
+    """
+    n = int(vocab_size) if vocab_size is not None else (max(vocab.values()) + 1 if vocab else 0)
+    table = [0] * n
+    for tok, tid in vocab.items():
+        if not (0 <= tid < n):
+            continue
+        if tok in V17_QUOTE_OPEN_TOKENS:
+            table[tid] = 1
+        elif tok in V17_QUOTE_CLOSE_TOKENS:
+            table[tid] = 2
+        elif tok in V17_QUOTE_SYM_TOKENS:
+            table[tid] = 3
+    return table
 SYMBOL_TO_TOKEN = {sym.lower(): tok for tok, syms in EMOJI_SPECS for sym in syms}
 EMOJI_RE = re.compile(
     "|".join(re.escape(k) for k in sorted(SYMBOL_TO_TOKEN, key=len, reverse=True)),
@@ -470,6 +500,7 @@ class GeminiToneNet(nn.Module):
         use_v15_uploop: bool = False,
         v15_uploop_steps: int = 2,
         use_v16_speaker_contrast: bool = True,
+        use_v17_quote_attr: bool = True,
     ):
         super().__init__()
         config.output_hidden_states = True
@@ -503,6 +534,7 @@ class GeminiToneNet(nn.Module):
         self.is_v14 = self.feature_version >= 14
         self.is_v15 = self.feature_version >= 15
         self.is_v16 = self.feature_version >= 16
+        self.is_v17 = self.feature_version >= 17
         self.use_v13_glyph = bool(self.is_v13 and use_v13_glyph)
         self.use_v13_ascii = bool(self.is_v13 and use_v13_ascii)
         self.use_v13_dyn_gate = bool(self.is_v13 and use_v13_dyn_gate)
@@ -522,6 +554,13 @@ class GeminiToneNet(nn.Module):
         self.v15_uploop_steps = max(2, int(v15_uploop_steps)) if self.use_v15_uploop else 1
         self.use_v16_speaker_contrast = bool(
             self.is_v16 and use_v16_speaker_contrast and self.has_att_trunk and self.has_ctx_film
+        )
+        self.use_v17_quote_attr = bool(
+            self.is_v17
+            and use_v17_quote_attr
+            and self.has_att_trunk
+            and self.has_surface_head
+            and self.reply_pure_surf
         )
         self.py_d_model = int(py_d_model) if py_d_model is not None else (192 if (self.is_v13 and h <= 312) else 256)
         self.last_hint = None
@@ -835,6 +874,25 @@ class GeminiToneNet(nn.Module):
             nn.init.zeros_(self.v16_spk_proj[-1].bias)
             self.v16_spk_gate = nn.Parameter(torch.tensor(0.5))
 
+        # fv=17: Reply-Internal Quote/Attribution-Aware Residual for surf_head & impl_head (+~14-23 KiB Q4)
+        # 1D vocab-aligned uint8 lookup buffer `vocab_v17_quote` (0=normal, 1=open, 2=close, 3=sym)
+        # operates STRICTLY inside r_mask (types == 0) -> SP15 ∂surface_hostile/∂context == 0.00e+00!
+        # Gated by has_quote -> 0.00e+00 perturbation on all non-quoted utterances; zero-init final Linear -> 0.00e+00 step-0 parity!
+        if self.use_v17_quote_attr:
+            self.register_buffer("vocab_v17_quote", torch.zeros(config.vocab_size, dtype=torch.uint8))
+            q_d = 24 if h <= 512 else 48
+            self.v17_quote_proj = nn.Sequential(
+                nn.Linear(h * 3, q_d),
+                nn.LayerNorm(q_d),
+                nn.GELU(),
+                nn.Dropout(dropout),
+                nn.Linear(q_d, head_dim * 2),
+            )
+            nn.init.zeros_(self.v17_quote_proj[-1].weight)
+            nn.init.zeros_(self.v17_quote_proj[-1].bias)
+            self.v17_quote_surf_gate = nn.Parameter(torch.tensor(0.5))
+            self.v17_quote_host_gate = nn.Parameter(torch.tensor(0.5))
+
     def sync_uploop_layernorms(self) -> None:
         """Seed Proposal-2 r=2 per-step LayerNorms from bert.encoder.layer.{1,2} LayerNorms."""
         if not getattr(self, "use_v15_uploop", False):
@@ -921,6 +979,13 @@ class GeminiToneNet(nn.Module):
             return
         dev = self.vocab_v16_role.device
         self.vocab_v16_role.copy_(torch.as_tensor(role_ids, dtype=torch.uint8, device=dev))
+
+    def set_v17_quote_table(self, quote_ids):
+        """Populate registered fv=17 1D vocab-aligned quote/attribution lookup buffer (`uint8`)."""
+        if not self.use_v17_quote_attr:
+            return
+        dev = self.vocab_v17_quote.device
+        self.vocab_v17_quote.copy_(torch.as_tensor(quote_ids, dtype=torch.uint8, device=dev))
 
     def _encode_glyph(self, ids, dtype):
         """Position-invariant IDS glyph component pooling (fv=12 & fv=13, ONNX/WASM/MPS safe)."""
@@ -1016,6 +1081,7 @@ class GeminiToneNet(nn.Module):
         asc_cat = None
         ascii_mask = None
         v16_role = self.vocab_v16_role[ids].long() if self.use_v16_speaker_contrast else None
+        v17_quote = self.vocab_v17_quote[ids].long() if self.use_v17_quote_attr else None
         non_v16 = (v16_role == 0) if v16_role is not None else None
         if self.has_phonetic:
             w_emb = self.bert.embeddings.word_embeddings(ids)
@@ -1133,6 +1199,7 @@ class GeminiToneNet(nn.Module):
             asc_cat=asc_cat,
             ascii_mask=ascii_mask,
             v16_role=v16_role,
+            v17_quote=v17_quote,
             return_aux=return_aux,
             record_aux=True,
         )
@@ -1152,6 +1219,7 @@ class GeminiToneNet(nn.Module):
                 asc_cat=asc_cat,
                 ascii_mask=ascii_mask,
                 v16_role=v16_role,
+                v17_quote=v17_quote,
                 return_aux=False,
                 record_aux=False,
             )
@@ -1175,6 +1243,7 @@ class GeminiToneNet(nn.Module):
         asc_cat=None,
         ascii_mask=None,
         v16_role=None,
+        v17_quote=None,
         return_aux: bool = False,
         record_aux: bool = True,
     ):
@@ -1375,6 +1444,23 @@ class GeminiToneNet(nn.Module):
                 surf_h = self.surf_proj(surf_base)
             else:
                 surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
+
+            q_host_delta = None
+            if self.use_v17_quote_attr and v17_quote is not None:
+                # Strictly reply-pure (r_mask == types==0 & non-special & non-v16-role), opset-17 native (ZERO CumSum!)
+                q_tok_m = r_mask & (v17_quote > 0)
+                q_f = q_tok_m.to(h.dtype)  # [B, L]
+                q_left = F.pad(q_f[:, 1:], (0, 1))
+                q_right = F.pad(q_f[:, :-1], (1, 0))
+                q_adj_m = r_mask & ((q_left + q_right) > 0.5) & (~q_tok_m)
+                q_cnt = q_f.sum(dim=1, keepdim=True)  # [B, 1]
+                has_quote = q_cnt.clamp(max=1.0)
+                q_mark_pool = (h * q_f.unsqueeze(-1)).sum(dim=1) / q_cnt.clamp(min=1.0)
+                adj_f = q_adj_m.unsqueeze(-1).to(h.dtype)
+                q_adj_pool = (h * adj_f).sum(dim=1) / adj_f.sum(dim=1).clamp(min=1.0)
+                q_feat = torch.cat([q_mark_pool, q_adj_pool, r_attn - q_mark_pool], dim=-1)
+                q_surf_delta, q_host_delta = (self.v17_quote_proj(q_feat) * has_quote).chunk(2, dim=-1)
+                surf_h = surf_h + torch.tanh(self.v17_quote_surf_gate).to(h.dtype) * q_surf_delta
             dyn_sf = None
             if self.has_dual_phonetic:
                 if self.use_v13_dyn_gate:
@@ -1421,6 +1507,8 @@ class GeminiToneNet(nn.Module):
                     host_h = host_h + torch.tanh(self.sarc_to_host_gate).to(h.dtype) * s2h_res
                 if d_host_pre is not None:
                     host_h = host_h + torch.tanh(self.loop_readout_host_gate).to(h.dtype) * d_host_pre
+                if q_host_delta is not None:
+                    host_h = host_h + torch.tanh(self.v17_quote_host_gate).to(h.dtype) * q_host_delta
                 host_logit = self._msd_linear(host_h, self.host_head)  # [B, 3]
 
             emo_h = self.emo_proj(torch.cat([base, att_h, sarc_h, host_h, surf_h], dim=-1))
@@ -1519,6 +1607,7 @@ class GeminiPredictor:
             use_v15_uploop=self.meta.get("use_v15_uploop", False),
             v15_uploop_steps=self.meta.get("v15_uploop_steps", 2),
             use_v16_speaker_contrast=self.meta.get("use_v16_speaker_contrast", True),
+            use_v17_quote_attr=self.meta.get("use_v17_quote_attr", True),
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()

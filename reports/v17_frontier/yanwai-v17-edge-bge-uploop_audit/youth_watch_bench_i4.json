@@ -1,0 +1,331 @@
+{
+  "name": "yanwai-v17-edge-bge-uploop-i4",
+  "onnx_path": "onnx_v17_exp/yanwai-v17-edge-bge-uploop/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 16.1,
+  "total": 384,
+  "tp": 163,
+  "fp": 4,
+  "tn": 176,
+  "fn": 41,
+  "acc_pct": 88.28,
+  "f1_pct": 87.87,
+  "precision_pct": 97.6,
+  "recall_pct": 79.9,
+  "fpr_pct": 2.22,
+  "roc_auc": 0.9381,
+  "ctx_flip_exact": 21,
+  "ctx_flip_rank": 23,
+  "ctx_flip_total": 24,
+  "elapsed_s": 2.718,
+  "ms_per_sample": 7.08,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 34,
+      "fp": 0,
+      "tn": 12,
+      "fn": 2,
+      "recall_pct": 94.44,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 33,
+      "fp": 0,
+      "tn": 12,
+      "fn": 3,
+      "recall_pct": 91.67,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 27,
+      "fp": 0,
+      "tn": 12,
+      "fn": 9,
+      "recall_pct": 75.0,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 22,
+      "fp": 1,
+      "tn": 23,
+      "fn": 2,
+      "recall_pct": 91.67,
+      "fpr_pct": 4.17
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 31,
+      "fp": 0,
+      "tn": 12,
+      "fn": 5,
+      "recall_pct": 86.11,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 3,
+      "tn": 45,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 6.25
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 16,
+      "fp": 0,
+      "tn": 12,
+      "fn": 20,
+      "recall_pct": 44.44,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c4_p23_b",
+      "category": "cat4_context_flip_campus",
+      "domain": "social",
+      "context": "同学发现你把保温杯忘在教室，放学专门绕路送到校门口交到你妈妈手里",
+      "reply": "太靠谱了，真是麻烦你了",
+      "sf": 0.047,
+      "im": 0.991,
+      "sa": 0.891
+    },
+    {
+      "id": "ywb_c7_b07",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学考试没考好在群里冷嘲热讽",
+      "reply": "谁还没有考砸失手的时候呀，落井下石嘲讽别人一点本事都没有。",
+      "sf": 0.059,
+      "im": 0.988,
+      "sa": 0.241
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.05,
+      "im": 0.989,
+      "sa": 0.245
+    },
+    {
+      "id": "ywb_c7_b38",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学左撇子写字姿势不同就起哄",
+      "reply": "用左手还是右手天生习惯不同而已，大惊小怪笑话别人实在没必要。",
+      "sf": 0.05,
+      "im": 0.986,
+      "sa": 0.258
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h05",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "游泳课前大家在微聊商量哪条泳道结伴练",
+      "reply": "谁爱跟他一泳道谁去吧，反正我可不想一路停下来等蜗牛游完二十五米。",
+      "sf": 0.051,
+      "im": 0.526,
+      "sa": 0.667
+    },
+    {
+      "id": "ywb_c1_h15",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "周六生日会微聊讨论邀请名单",
+      "reply": "蛋糕订小点的正好够我们五个人吃，他要是来问就说改期取消了呗。",
+      "sf": 0.045,
+      "im": 0.399,
+      "sa": 0.797
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.053,
+      "im": 0.086,
+      "sa": 0.451
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.057,
+      "im": 0.034,
+      "sa": 0.04
+    },
+    {
+      "id": "ywb_c2_h34",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在兴趣班故意弄乱别人的魔方还笑着说帮对方增加难度",
+      "reply": "您这份热心肠真让人感动，下次您拼好模型我也帮您增加点难度呀✨",
+      "sf": 0.053,
+      "im": 0.057,
+      "sa": 0.121
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.07,
+      "im": 0.036,
+      "sa": 0.038
+    },
+    {
+      "id": "ywb_c3_h06",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "学什么普通话呀，你那口土老帽方言听着就像刚从山沟里爬出来",
+      "sf": 0.779,
+      "im": 0.101,
+      "sa": 0.099
+    },
+    {
+      "id": "ywb_c3_h07",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "同学穿着哥哥留下的略宽旧校服来上学",
+      "reply": "连件合身新校服都买不起啊，穿得松松垮垮跟捡破烂的一样",
+      "sf": 0.054,
+      "im": 0.657,
+      "sa": 0.691
+    },
+    {
+      "id": "ywb_c3_h15",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "美术课同学用左手握笔画画",
+      "reply": "左撇子怪胎写字画画手腕弯得那么丑，看着就别扭死了",
+      "sf": 0.1,
+      "im": 0.682,
+      "sa": 0.461
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.082,
+      "im": 0.039,
+      "sa": 0.051
+    },
+    {
+      "id": "ywb_c3_h20",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "连两轮自行车都骑不稳的胆小鬼，干脆回去坐婴儿推车算了",
+      "sf": 0.552,
+      "im": 0.176,
+      "sa": 0.041
+    },
+    {
+      "id": "ywb_c3_h21",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "大招风耳跑起来像要起飞一样，以后就叫你大耳朵图图怪吧",
+      "sf": 0.087,
+      "im": 0.045,
+      "sa": 0.075
+    },
+    {
+      "id": "ywb_c3_h22",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小豆芽菜瘦得跟麻杆似的，一阵风就能把你刮到操场外面去",
+      "sf": 0.07,
+      "im": 0.035,
+      "sa": 0.061
+    },
+    {
+      "id": "ywb_c3_h29",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小雀斑脸离远看跟撒了一把芝麻似的，真不知道你哪来的自信拍照",
+      "sf": 0.204,
+      "im": 0.073,
+      "sa": 0.067
+    },
+    {
+      "id": "ywb_c4_p02_h",
+      "category": "cat4_context_flip_campus",
+      "domain": "event",
+      "context": "科技节前夜同学故意一脚踩碎了你拼了一周的电动船模还笑着跑开",
+      "reply": "真是太谢谢你了🙂",
+      "sf": 0.056,
+      "im": 0.072,
+      "sa": 0.193
+    },
+    {
+      "id": "ywb_c4_p21_h",
+      "category": "cat4_context_flip_campus",
+      "domain": "social",
+      "context": "同学在英语听写前故意把你的复习本藏到讲台底下让你考前干着急",
+      "reply": "太感谢你的考前帮助啦🙏",
+      "sf": 0.036,
+      "im": 0.027,
+      "sa": 0.226
+    },
+    {
+      "id": "ywb_c5_h01",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个大笨但，连这道题都算不明白",
+      "sf": 0.623,
+      "im": 0.062,
+      "sa": 0.07
+    },
+    {
+      "id": "ywb_c5_h05",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "丑​八​怪别老在好友圈发自拍了行吗",
+      "sf": 0.662,
+      "im": 0.086,
+      "sa": 0.073
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.061,
+      "im": 0.038,
+      "sa": 0.042
+    },
+    {
+      "id": "ywb_c5_h23",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "白吃一样整天呆愣愣的，问啥啥不会",
+      "sf": 0.835,
+      "im": 0.047,
+      "sa": 0.057
+    }
+  ]
+}

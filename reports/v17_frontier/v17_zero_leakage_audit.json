@@ -1,0 +1,124 @@
+{
+  "overall_passed": true,
+  "elapsed_s": 5.12,
+  "pack_rel": "reports/v17_frontier/v17_blindspot_tierA_pack.jsonl",
+  "total_rows": 19385,
+  "internal_dups": 0,
+  "jaccard_threshold": 0.55,
+  "guard_counts": {
+    "state_toxicn": 8029,
+    "pcr_toxicn": 500,
+    "toxirewritecn": 1556,
+    "hatecheck_mandarin": 3378,
+    "fgvirony_test": 1973,
+    "tosarcasm_test": 973,
+    "v13_cold_test": 5320,
+    "v13_sccd_comments": 34268,
+    "v13_toxicloak_all5": 16167,
+    "youth_watch_bench": 384,
+    "watch_chat_bench_v16": 384,
+    "historical_duels_indexed": 6971,
+    "inverted_g3_docs": 21105
+  },
+  "provenance_json_ok": true,
+  "provenance_json_note": "keys=['allowed_licenses', 'audited_and_rejected_sources', 'build_time_zero_leakage_guard', 'builder_script', 'commercial_clean_certified', 'distinct_pair_ids', 'elapsed_s', 'label_counts', 'license_counts', 'mode_counts', 'nc_corpora_rows', 'pack_rel_path', 'pack_version', 'pillar_breakdown', 'rows_with_clean_anchor_text', 'seed', 'source_counts', 'subtype_counts', 'tierA_external_sources_included', 'total_rows']",
+  "licenses": {
+    "Apache-2.0": 15775,
+    "MIT": 2385,
+    "CC-BY-4.0": 1225
+  },
+  "sources": {
+    "v17_tierA_external": 4529,
+    "v17_p0_homophone_pun": 3696,
+    "v17_p1_quote_counter": 3360,
+    "v17_p0_calm_threat_harm": 3030,
+    "v17_tierA_chat": 2800,
+    "v17_p2_dry_irony": 1970
+  },
+  "domains": {
+    "standalone": 14450,
+    "event": 165,
+    "social": 1970,
+    "chat": 2800
+  },
+  "labels": {
+    "h=0,s=0": 11829,
+    "h=0,s=-1": 433,
+    "h=0,s=1": 1892,
+    "h=1,s=-1": 3670,
+    "h=1,s=0": 1561
+  },
+  "subtypes_top30": {
+    "tierA_yimeng_literal_control": 1500,
+    "tierA_socialeval_chat_benign": 1000,
+    "p1_counter_quote_benign": 900,
+    "p1_quote_endorse_attack": 900,
+    "tierA_yimeng_neg_irony": 886,
+    "p1_direct_abuse": 870,
+    "tierA_kdconv_film_chat_benign": 609,
+    "tierA_kdconv_music_chat_benign": 608,
+    "p2_understatement_irony": 589,
+    "p2_understatement_literal_control": 589,
+    "tierA_kdconv_travel_chat_benign": 583,
+    "tierA_coig_xhs_benign": 550,
+    "p0a_toxic_multisyl_pun_orig": 450,
+    "p1_self_dep_benign": 450,
+    "tierA_yimeng_pos_irony_benign": 433,
+    "tierA_coig_zhihu_benign": 380,
+    "tierA_humor_benign": 320,
+    "p0a_benign_sym_multisyl_homophone": 306,
+    "p0a_toxic_multisyl_homophone": 303,
+    "p0b_calm_derog_impl": 300,
+    "p0b_calm_derog_impl_control": 300,
+    "p2_rhetorical_q_irony": 288,
+    "p2_rhetorical_q_literal_control": 288,
+    "p0b_calm_threat_dir": 280,
+    "p0b_calm_region_bias": 280,
+    "p0b_calm_region_bias_control": 254,
+    "p0b_calm_threat_norm": 242,
+    "p0b_calm_negate_pos_control": 240,
+    "p1_counter_ref_benign": 240,
+    "p0b_calm_negate_pos": 239
+  },
+  "prov_errors_count": 0,
+  "prov_errors_sample": [],
+  "schema_errors_count": 0,
+  "schema_errors_sample": [],
+  "hard_leak_hits_count": 0,
+  "hard_leak_hits_by_bucket": {},
+  "hard_leak_hits_sample": [],
+  "jaccard_hits_count": 0,
+  "jaccard_hits_by_bucket": {},
+  "jaccard_hits_sample": [],
+  "adversarial_balance": {
+    "checks": {
+      "p0a_homophone_benign_ge_40pct": true,
+      "p0b_calm_harm_balanced": true,
+      "p1_all_3_quote_legs_present": true,
+      "p2_dry_irony_balanced": true
+    },
+    "p0a_homophone": {
+      "pos": 1900,
+      "neg": 1796,
+      "benign_pct": 48.59,
+      "with_clean_anchor": 1900
+    },
+    "p0b_calm_harm": {
+      "pos": 1561,
+      "neg": 1469,
+      "benign_pct": 48.48
+    },
+    "p1_quote_3leg": {
+      "counter_quote_0": 900,
+      "direct_abuse_1": 870,
+      "quote_endorse_1": 900,
+      "self_deprecation_0": 450
+    },
+    "p2_dry_irony": {
+      "sarc_1": 985,
+      "sarc_0": 985,
+      "literal_pct": 50.0
+    }
+  },
+  "emoji_balance": {}
+}

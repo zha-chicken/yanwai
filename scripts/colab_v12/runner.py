@@ -98,6 +98,11 @@ DEFAULT_PULL_SPECS_V16 = [
     ("onnx_v16_exp", "onnx_v16_exp"),
     ("reports/v16_chat", "reports/v16_chat"),
 ]
+DEFAULT_PULL_SPECS_V17 = [
+    ("checkpoints_v17_exp", "checkpoints_v17_exp"),
+    ("onnx_v17_exp", "onnx_v17_exp"),
+    ("reports/v17_frontier", "reports/v17_frontier"),
+]
 
 # Pretrained weight directories under data/ excluded by default (prefetch fast on VM via --hf-backbone)
 EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
@@ -135,6 +140,11 @@ EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
     "uer",
 })
 EXCLUDED_DATA_WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pt", ".pth", ".onnx", ".ckpt", ".h5")
+# Blind external eval & raw Tier-A staging dirs under data/ NEVER allowed on any training VM
+FORBIDDEN_DATA_UPLOAD_DIRS = frozenset({
+    "external_eval_v16",
+    "external_tierA_v17",
+})
 
 # Verified commercial-clean (Apache-2.0 / MIT ONLY) HF backbone presets -> (local_rel_dir, hf_repo_id)
 # NOTE: hfl/chinese-pert-* (CC BY-NC-SA 4.0), Qwen2.5-3B/72B (Qwen Research), jina-embeddings-v3 (CC BY-NC),
@@ -223,6 +233,11 @@ V15_PROTECTED_PULL_PREFIXES = (
     "onnx_v15_exp",
     "reports/v15_nextgen",
 )
+V16_PROTECTED_PULL_PREFIXES = (
+    "checkpoints_v16_exp",
+    "onnx_v16_exp",
+    "reports/v16_chat",
+)
 
 
 def _ts() -> str:
@@ -292,6 +307,7 @@ def validate_safe_local_pull_rel(
     protect_v13: bool = False,
     protect_v14: bool = False,
     protect_v15: bool = False,
+    protect_v16: bool = False,
 ) -> Path:
     norm = Path(os.path.normpath(rel_path.strip("/")))
     if norm.is_absolute() or norm.parts[:1] == ("..",) or ".." in norm.parts or str(norm) in ("", "."):
@@ -303,6 +319,7 @@ def validate_safe_local_pull_rel(
         + (V13_PROTECTED_PULL_PREFIXES if protect_v13 else ())
         + (V14_PROTECTED_PULL_PREFIXES if protect_v14 else ())
         + (V15_PROTECTED_PULL_PREFIXES if protect_v15 else ())
+        + (V16_PROTECTED_PULL_PREFIXES if protect_v16 else ())
     )
     for bad in forbidden:
         if norm_s == bad or norm_s.startswith(bad + "/"):
@@ -478,6 +495,8 @@ def build_bundle(
                 if d in (".git", "__pycache__", ".pytest_cache", ".mypy_cache"):
                     continue
                 if filter_data and rel_dir == Path("."):
+                    if d in FORBIDDEN_DATA_UPLOAD_DIRS:
+                        continue
                     data_rel = f"data/{d}"
                     if d in EXCLUDED_DATA_WEIGHT_DIRS and data_rel not in include_local_set:
                         continue
@@ -532,6 +551,9 @@ def build_bundle(
 
             # 4. Explicit local backbones requested even in minimal/none profile
             for lb in include_local_set:
+                lb_parts = Path(lb).parts
+                if len(lb_parts) >= 2 and lb_parts[0] == "data" and lb_parts[1] in FORBIDDEN_DATA_UPLOAD_DIRS:
+                    raise ValueError(f"Refusing to upload blind eval/forbidden data dir to training VM: {lb!r}")
                 src_lb = repo_root / lb
                 if src_lb.is_dir():
                     _add_dir(tar, src_lb, lb, filter_data=False)
@@ -543,6 +565,17 @@ def build_bundle(
                 src_p = Path(src_spec)
                 if not src_p.is_absolute():
                     src_p = repo_root / src_p
+                try:
+                    rel_to_repo = src_p.resolve().relative_to(repo_root.resolve())
+                    if (
+                        len(rel_to_repo.parts) >= 2
+                        and rel_to_repo.parts[0] == "data"
+                        and rel_to_repo.parts[1] in FORBIDDEN_DATA_UPLOAD_DIRS
+                    ):
+                        raise ValueError(f"Refusing to upload blind eval/forbidden data dir to training VM: {src_spec!r}")
+                except ValueError as ve:
+                    if "Refusing to upload" in str(ve):
+                        raise
                 if not src_p.exists():
                     raise FileNotFoundError(f"--upload-path not found: {src_spec}")
                 if src_p.is_dir():
@@ -1537,7 +1570,7 @@ try:
         workdir.mkdir(parents=True, exist_ok=True)
         print(f"[vm] Reusing fresh bundle already extracted at {{workdir}}", flush=True)
 
-    # Ensure standard v12, v13, v14, v15 & v16 output directories exist
+    # Ensure standard v12, v13, v14, v15, v16 & v17 output directories exist
     for rel_dir in (
         "checkpoints_v12_exp",
         "reports/v12_exp",
@@ -1553,6 +1586,9 @@ try:
         "checkpoints_v16_exp",
         "onnx_v16_exp",
         "reports/v16_chat",
+        "checkpoints_v17_exp",
+        "onnx_v17_exp",
+        "reports/v17_frontier",
     ):
         (workdir / rel_dir).mkdir(parents=True, exist_ok=True)
 
@@ -2058,6 +2094,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
         protect_v13: bool = False,
         protect_v14: bool = False,
         protect_v15: bool = False,
+        protect_v16: bool = False,
         download_workers: int = 1,
         pull_chunk_mb: int | None = None,
     ) -> list[str]:
@@ -2079,6 +2116,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
                 protect_v13=protect_v13,
                 protect_v14=protect_v14,
                 protect_v15=protect_v15,
+                protect_v16=protect_v16,
             ).as_posix()
             validated_specs.append((r_clean, l_clean))
 
@@ -2625,6 +2663,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="v15 NextGen mode: default pulls checkpoints_v15_exp/, onnx_v15_exp/, reports/v15_nextgen/ and strictly forbids overwriting v12, v13, and v14 artifacts")
     ap.add_argument("--v16", action="store_true",
                     help="v16 Chat mode: default pulls checkpoints_v16_exp/, onnx_v16_exp/, reports/v16_chat/ and strictly forbids overwriting v12, v13, v14, and v15 artifacts")
+    ap.add_argument("--v17", action="store_true",
+                    help="v17 Frontier mode: default pulls checkpoints_v17_exp/, onnx_v17_exp/, reports/v17_frontier/, auto-stages existing v17 blindspot packs, strictly excludes data/external_eval_v16/, and forbids overwriting v11..v16 artifacts")
     ap.add_argument("--no-default-pull", action="store_true",
                     help="Do not automatically pull default checkpoints/reports dirs")
     ap.add_argument("--no-pull-on-error", action="store_true",
@@ -2698,9 +2738,36 @@ def main(argv: list[str] | None = None) -> int:
     try:
         hf_backbones = [parse_hf_backbone_spec(s) for s in args.hf_backbone]
         upload_paths = [parse_path_pair(s) for s in args.upload_path]
+        if args.v17:
+            existing_dsts = {dst.strip("/") for _, dst in upload_paths}
+            v17_auto_candidates: list[Path] = []
+            v17_rep = REPO_ROOT / "reports" / "v17_frontier"
+            if v17_rep.is_dir():
+                for p in sorted(v17_rep.glob("v17_blindspot_tierA_pack*.jsonl")):
+                    v17_auto_candidates.append(p)
+                soft_p = v17_rep / "v17_pack_teacher_soft.jsonl"
+                if soft_p.is_file():
+                    v17_auto_candidates.append(soft_p)
+            if args.data_profile != "none":
+                for rel_pack in (
+                    "reports/v16_chat/multiturn_chat_train_pack.jsonl",
+                    "reports/v15_nextgen/youth_campus_train_pack.jsonl",
+                    "reports/v14_exp/v14_pragmatics_pack_v2.jsonl",
+                    "reports/v14_exp/v14_lccc_balanced_mix.jsonl.gz",
+                ):
+                    rp = REPO_ROOT / rel_pack
+                    if rp.is_file():
+                        v17_auto_candidates.append(rp)
+            for cand in v17_auto_candidates:
+                rel_s = cand.relative_to(REPO_ROOT).as_posix()
+                if rel_s not in existing_dsts:
+                    upload_paths.append((rel_s, rel_s))
+                    existing_dsts.add(rel_s)
         pull_specs: list[tuple[str, str]] = []
         if not args.no_default_pull:
-            if args.v16:
+            if args.v17:
+                pull_specs.extend(DEFAULT_PULL_SPECS_V17)
+            elif args.v16:
                 pull_specs.extend(DEFAULT_PULL_SPECS_V16)
             elif args.v15:
                 pull_specs.extend(DEFAULT_PULL_SPECS_V15)
@@ -2715,10 +2782,11 @@ def main(argv: list[str] | None = None) -> int:
         for _, l_rel in pull_specs:
             validate_safe_local_pull_rel(
                 l_rel,
-                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16),
-                protect_v13=(args.v14 or args.v15 or args.v16),
-                protect_v14=(args.v15 or args.v16),
-                protect_v15=args.v16,
+                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16 or args.v17),
+                protect_v13=(args.v14 or args.v15 or args.v16 or args.v17),
+                protect_v14=(args.v15 or args.v16 or args.v17),
+                protect_v15=(args.v16 or args.v17),
+                protect_v16=args.v17,
             )
         env_vars: dict[str, str] = {}
         for item in args.env:
@@ -2895,10 +2963,11 @@ def main(argv: list[str] | None = None) -> int:
                 fix_vocab=(not args.no_vocab_fix),
                 pre_snapshot=pre_snapshot,
                 exclude_fp32_onnx=(not args.include_fp32_onnx),
-                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16),
-                protect_v13=(args.v14 or args.v15 or args.v16),
-                protect_v14=(args.v15 or args.v16),
-                protect_v15=args.v16,
+                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16 or args.v17),
+                protect_v13=(args.v14 or args.v15 or args.v16 or args.v17),
+                protect_v14=(args.v15 or args.v16 or args.v17),
+                protect_v15=(args.v16 or args.v17),
+                protect_v16=args.v17,
                 download_workers=args.download_workers,
                 pull_chunk_mb=args.pull_chunk_mb,
             )

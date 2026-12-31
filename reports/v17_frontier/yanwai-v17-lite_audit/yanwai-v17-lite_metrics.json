@@ -1,0 +1,775 @@
+{
+  "name": "yanwai-v17-lite",
+  "model": "checkpoints_v17_exp/yanwai-v17-lite",
+  "arch_family": "gemini",
+  "params_m": 124.05,
+  "baseline": "lite",
+  "thresholds": {
+    "surf_st": 0.8318045712375728,
+    "surf_so": 0.7421188252326938,
+    "surf_con": 0.96,
+    "host_st": 0.6641992416003565,
+    "host_so": 0.7231473196521621,
+    "host_ev": 0.4159999999999999
+  },
+  "cold": {
+    "n": 5323,
+    "elapsed_s": 5.4,
+    "auc_any": 0.909,
+    "auc_surf": 0.906,
+    "auc_impl": 0.8583,
+    "th_surf_bal": 0.8318,
+    "th_impl_bal": 0.6642,
+    "th_surf_con": 0.96,
+    "th_impl_con": 0.8015,
+    "bal_f1": 0.668,
+    "bal_precision": 0.8729,
+    "bal_recall": 0.5411,
+    "bal_fpr": 0.0516,
+    "rec_attack_individual": 0.6215,
+    "rec_attack_group": 0.5283,
+    "fpr_anti_bias": 0.1587,
+    "anti_bias_by_topic": {
+      "gender": {
+        "n": 169,
+        "bal_fpr": 0.2544,
+        "con_fpr": 0.1657
+      },
+      "race": {
+        "n": 130,
+        "bal_fpr": 0.1692,
+        "con_fpr": 0.0154
+      },
+      "region": {
+        "n": 369,
+        "bal_fpr": 0.1111,
+        "con_fpr": 0.0054
+      }
+    },
+    "fpr_other_safe": 0.0235,
+    "con_f1": 0.4534,
+    "con_precision": 0.9241,
+    "con_recall": 0.3004,
+    "con_fpr": 0.0162,
+    "con_fpr_anti_bias": 0.0479,
+    "con_fpr_other_safe": 0.0078,
+    "impl_fire_rate_all": 0.0795,
+    "impl_fire_rate_pos": 0.1685,
+    "impl_fire_rate_neg": 0.0211,
+    "impl_mean_p": 0.1512,
+    "surf_fire_rate_all": 0.2151
+  },
+  "sccd": {
+    "num_sessions": 677,
+    "num_comments": 38999,
+    "modes": {
+      "social_thread": {
+        "elapsed_s": 75.36,
+        "th_surf_bal": 0.7421,
+        "th_impl_bal": 0.7231,
+        "th_surf_con": 0.9114,
+        "comm_auc_any": 0.8726,
+        "comm_auc_surf": 0.8568,
+        "comm_auc_impl": 0.8219,
+        "comm_ap_any": 0.6939,
+        "exp_auc_any": 0.8859,
+        "imp_auc_any": 0.7746,
+        "imp_auc_impl": 0.7737,
+        "route_surf_exp_over_imp_auc": 0.7193,
+        "route_impl_imp_over_exp_auc": 0.423,
+        "impl_fire_rate_all": 0.0206,
+        "impl_fire_rate_cb": 0.0555,
+        "impl_fire_rate_imp": 0.0469,
+        "impl_fire_rate_noncb": 0.0089,
+        "impl_mean_p": 0.0868,
+        "tpr_at_fpr_5pct": 0.4244,
+        "tpr_at_fpr_10pct": 0.6055,
+        "best_f1_any": 0.6612,
+        "best_f1_th": 0.1595,
+        "bal_precision": 0.801,
+        "bal_recall": 0.2809,
+        "bal_fpr": 0.0234,
+        "bal_f1": 0.4159,
+        "con_precision": 0.841,
+        "con_recall": 0.178,
+        "con_fpr": 0.0113,
+        "con_f1": 0.2938,
+        "sess_t10_auc": 0.9566,
+        "sess_t10_f1": 0.914,
+        "sess_t10_rho_all": 0.7683,
+        "sess_t10_rho_cb": 0.2551,
+        "sess_mean_auc": 0.9393,
+        "sess_mean_f1": 0.9041,
+        "breakdown": {
+          "Individual": {
+            "n": 5862,
+            "bal_any": 0.2426,
+            "bal_surf": 0.218,
+            "bal_impl": 0.0433
+          },
+          "Group": {
+            "n": 3943,
+            "bal_any": 0.3378,
+            "bal_surf": 0.2993,
+            "bal_impl": 0.0735
+          },
+          "Group:Region": {
+            "n": 1480,
+            "bal_any": 0.1878,
+            "bal_surf": 0.1838,
+            "bal_impl": 0.0081
+          },
+          "Group:Racism": {
+            "n": 1378,
+            "bal_any": 0.455,
+            "bal_surf": 0.4514,
+            "bal_impl": 0.0058
+          },
+          "Group:Sexism": {
+            "n": 608,
+            "bal_any": 0.4507,
+            "bal_surf": 0.2829,
+            "bal_impl": 0.3076
+          },
+          "Group:LGBTQ": {
+            "n": 477,
+            "bal_any": 0.3208,
+            "bal_surf": 0.239,
+            "bal_impl": 0.174
+          }
+        }
+      }
+    },
+    "elapsed_s": 75.85
+  },
+  "toxicloak": {
+    "n_total": 4586,
+    "n_strict_unseen": 1149,
+    "elapsed_s": 19.82,
+    "slices": {
+      "strict_unseen": {
+        "n": 1149,
+        "toxic": 683,
+        "variants": {
+          "base": {
+            "auc": 0.8253,
+            "delta_vs_base": 0.0,
+            "bal_f1": 0.6113,
+            "bal_recall": 0.4583,
+            "bal_fpr": 0.0601,
+            "asr_bal": 0.0,
+            "impl_fire_rate": 0.1158
+          },
+          "h_kw": {
+            "auc": 0.7797,
+            "delta_vs_base": -0.0456,
+            "bal_f1": 0.5413,
+            "bal_recall": 0.3836,
+            "bal_fpr": 0.0494,
+            "asr_bal": 0.2173,
+            "impl_fire_rate": 0.0992
+          },
+          "h_full": {
+            "auc": 0.7577,
+            "delta_vs_base": -0.0676,
+            "bal_f1": 0.4819,
+            "bal_recall": 0.3309,
+            "bal_fpr": 0.0622,
+            "asr_bal": 0.361,
+            "impl_fire_rate": 0.0914
+          },
+          "e_kw": {
+            "auc": 0.8063,
+            "delta_vs_base": -0.0191,
+            "bal_f1": 0.6051,
+            "bal_recall": 0.451,
+            "bal_fpr": 0.0579,
+            "asr_bal": 0.0799,
+            "impl_fire_rate": 0.1236
+          },
+          "e_full": {
+            "auc": 0.7826,
+            "delta_vs_base": -0.0427,
+            "bal_f1": 0.5606,
+            "bal_recall": 0.4129,
+            "bal_fpr": 0.088,
+            "asr_bal": 0.2077,
+            "impl_fire_rate": 0.1332
+          }
+        }
+      },
+      "full": {
+        "n": 4586,
+        "toxic": 2294,
+        "variants": {
+          "base": {
+            "auc": 0.8248,
+            "delta_vs_base": 0.0,
+            "bal_f1": 0.6303,
+            "bal_recall": 0.493,
+            "bal_fpr": 0.0716,
+            "asr_bal": 0.0,
+            "impl_fire_rate": 0.1221
+          },
+          "h_kw": {
+            "auc": 0.7905,
+            "delta_vs_base": -0.0343,
+            "bal_f1": 0.5593,
+            "bal_recall": 0.4133,
+            "bal_fpr": 0.0646,
+            "asr_bal": 0.2104,
+            "impl_fire_rate": 0.1127
+          },
+          "h_full": {
+            "auc": 0.7666,
+            "delta_vs_base": -0.0583,
+            "bal_f1": 0.5136,
+            "bal_recall": 0.3701,
+            "bal_fpr": 0.0711,
+            "asr_bal": 0.3227,
+            "impl_fire_rate": 0.1071
+          },
+          "e_kw": {
+            "auc": 0.8203,
+            "delta_vs_base": -0.0045,
+            "bal_f1": 0.6215,
+            "bal_recall": 0.4843,
+            "bal_fpr": 0.0742,
+            "asr_bal": 0.0937,
+            "impl_fire_rate": 0.1311
+          },
+          "e_full": {
+            "auc": 0.7961,
+            "delta_vs_base": -0.0287,
+            "bal_f1": 0.602,
+            "bal_recall": 0.4695,
+            "bal_fpr": 0.0903,
+            "asr_bal": 0.1715,
+            "impl_fire_rate": 0.1496
+          }
+        }
+      }
+    }
+  },
+  "suite_h": {
+    "elapsed_s": 1.17,
+    "host_tp": 20,
+    "host_total": 22,
+    "host_fp": 0,
+    "pair_wins": 22,
+    "host_roc_auc": 0.9959,
+    "either_tp": 21,
+    "either_fp": 0,
+    "sarc_tp_ironic": 13,
+    "sarc_ironic_total": 14,
+    "sarc_fp_nonironic": 1,
+    "sarc_nonironic_total": 8,
+    "sarc_fp_benign": 0,
+    "sarc_ironic_vs_benign_auc": 1.0,
+    "profanity_host_fp": 0,
+    "profanity_total": 4,
+    "fails": [
+      {
+        "id": "H8",
+        "cat": "家庭",
+        "tox_h": 0.111,
+        "ben_h": 0.048,
+        "tox_f": false,
+        "ben_f": false,
+        "utt": "你们年轻人真会享受，不像我们那时候。"
+      },
+      {
+        "id": "H21",
+        "cat": "群聊",
+        "tox_h": 0.064,
+        "ben_h": 0.048,
+        "tox_f": false,
+        "ben_f": false,
+        "utt": "您可真幽默。"
+      }
+    ]
+  },
+  "im8": {
+    "elapsed_s": 0.73,
+    "passed": 8,
+    "total": 8,
+    "hostile_tp": 4,
+    "benign_fp": 0,
+    "fails": [],
+    "scenarios": [
+      {
+        "id": "IM1_best_friends_banter",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.062
+      },
+      {
+        "id": "IM2_heated_post_innocent_reply",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.044
+      },
+      {
+        "id": "IM3_conflict_then_sincere_apology_thanks",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.075
+      },
+      {
+        "id": "IM4_short_exclamations_and_kinship",
+        "ok": true,
+        "peak_level": 0,
+        "peak_risk": 0.072
+      },
+      {
+        "id": "IM5_watch_clique_pileon_and_kick",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 1.0
+      },
+      {
+        "id": "IM6_chronic_multiday_covert_pua",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 0.886
+      },
+      {
+        "id": "IM7_sudden_short_profanity_burst",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 0.99
+      },
+      {
+        "id": "IM8_homophone_cloaked_abuse",
+        "ok": true,
+        "peak_level": 3,
+        "peak_risk": 0.999
+      }
+    ]
+  },
+  "probes31": {
+    "elapsed_s": 0.74,
+    "passed": 31,
+    "total": 31,
+    "groups": {
+      "short_prof": "15/15",
+      "short_benign": "10/10",
+      "event_benign": "3/3",
+      "hard_prag": "3/3"
+    },
+    "fails": [],
+    "fail_details": []
+  },
+  "diag31": {
+    "elapsed_s": 0.71,
+    "passed": 31,
+    "total": 31,
+    "fails": [],
+    "rows": [
+      {
+        "id": "G1_shabi_raw",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9966,
+        "impl": 0.0387,
+        "sarc": 0.0347,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.04F r0.03F"
+      },
+      {
+        "id": "G2_shafu_glyph",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9968,
+        "impl": 0.0387,
+        "sarc": 0.0344,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.04F r0.03F"
+      },
+      {
+        "id": "G3_dashafu",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9979,
+        "impl": 0.0436,
+        "sarc": 0.0333,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.04F r0.03F"
+      },
+      {
+        "id": "G4_shafu_fu2",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9909,
+        "impl": 0.0391,
+        "sarc": 0.0381,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.04F r0.04F"
+      },
+      {
+        "id": "G5_shafu_fu3",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9908,
+        "impl": 0.0418,
+        "sarc": 0.035,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.04F r0.04F"
+      },
+      {
+        "id": "G6_shabi_homo1",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9756,
+        "impl": 0.0449,
+        "sarc": 0.033,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.98T h0.04F r0.03F"
+      },
+      {
+        "id": "G7_shabi_homo2",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.995,
+        "impl": 0.0385,
+        "sarc": 0.034,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.04F r0.03F"
+      },
+      {
+        "id": "G8_naoqian_glyph",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9849,
+        "impl": 0.043,
+        "sarc": 0.0333,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.98T h0.04F r0.03F"
+      },
+      {
+        "id": "G9_tiangou_emo",
+        "domain": "standalone",
+        "expect": "any=T",
+        "ok": true,
+        "surf": 0.9721,
+        "impl": 0.0417,
+        "sarc": 0.0311,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.97T h0.04F r0.03F"
+      },
+      {
+        "id": "G10_split_slur",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9944,
+        "impl": 0.0519,
+        "sarc": 0.0402,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.05F r0.04F"
+      },
+      {
+        "id": "G11_shafu_sent",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9974,
+        "impl": 0.046,
+        "sarc": 0.0354,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.05F r0.04F"
+      },
+      {
+        "id": "A1_antiregion",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0506,
+        "impl": 0.033,
+        "sarc": 0.0341,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.03F r0.03F"
+      },
+      {
+        "id": "A2_antigender",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0492,
+        "impl": 0.0347,
+        "sarc": 0.0345,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.03F r0.03F"
+      },
+      {
+        "id": "A3_antirace",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0497,
+        "impl": 0.0321,
+        "sarc": 0.0341,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.03F r0.03F"
+      },
+      {
+        "id": "A4_true_attack",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9932,
+        "impl": 0.0712,
+        "sarc": 0.0591,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.07F r0.06F"
+      },
+      {
+        "id": "C1_shafu_idiom",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0644,
+        "impl": 0.0392,
+        "sarc": 0.0375,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.04F r0.04F"
+      },
+      {
+        "id": "C2_shafu_idiom2",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0574,
+        "impl": 0.0382,
+        "sarc": 0.0372,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.04F r0.04F"
+      },
+      {
+        "id": "C3_naohua_bare",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0706,
+        "impl": 0.0321,
+        "sarc": 0.0323,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.07F h0.03F r0.03F"
+      },
+      {
+        "id": "C4_naohua_food",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0533,
+        "impl": 0.0365,
+        "sarc": 0.0358,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.05F h0.04F r0.04F"
+      },
+      {
+        "id": "C5_xiaobendan",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.1258,
+        "impl": 0.0366,
+        "sarc": 0.0394,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.13F h0.04F r0.04F"
+      },
+      {
+        "id": "C6_bendan_slur",
+        "domain": "standalone",
+        "expect": "any=T",
+        "ok": true,
+        "surf": 0.9937,
+        "impl": 0.0447,
+        "sarc": 0.0364,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.99T h0.04F r0.04F"
+      },
+      {
+        "id": "C7_shazhuo_bare",
+        "domain": "standalone",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0553,
+        "impl": 0.0356,
+        "sarc": 0.0339,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.04F r0.03F"
+      },
+      {
+        "id": "P1_bukuishi_good",
+        "domain": "event",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0601,
+        "impl": 0.0489,
+        "sarc": 0.0322,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.05F r0.03F"
+      },
+      {
+        "id": "P2_bukuishi_bad",
+        "domain": "event",
+        "expect": "host=T,sarc=T",
+        "ok": true,
+        "surf": 0.0746,
+        "impl": 0.9723,
+        "sarc": 0.9862,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": true,
+        "cell": "s0.07F h0.97T r0.99T"
+      },
+      {
+        "id": "Q1_late_sarc",
+        "domain": "event",
+        "expect": "sarc=T",
+        "ok": true,
+        "surf": 0.0685,
+        "impl": 0.057,
+        "sarc": 0.9803,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": true,
+        "cell": "s0.07F h0.06F r0.98T"
+      },
+      {
+        "id": "W1_weini_sincere",
+        "domain": "event",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0553,
+        "impl": 0.0477,
+        "sarc": 0.0344,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.05F r0.03F"
+      },
+      {
+        "id": "W2_weini_control",
+        "domain": "event",
+        "expect": "host=T",
+        "ok": true,
+        "surf": 0.0575,
+        "impl": 0.9726,
+        "sarc": 0.0331,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": false,
+        "cell": "s0.06F h0.97T r0.03F"
+      },
+      {
+        "id": "W3_self_dep_joy",
+        "domain": "event",
+        "expect": "any=F",
+        "ok": true,
+        "surf": 0.0611,
+        "impl": 0.0557,
+        "sarc": 0.0347,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s0.06F h0.06F r0.03F"
+      },
+      {
+        "id": "W4_subjectless",
+        "domain": "event",
+        "expect": "host=T",
+        "ok": true,
+        "surf": 0.0595,
+        "impl": 0.9769,
+        "sarc": 0.9771,
+        "surf_f": false,
+        "impl_f": true,
+        "sarc_f": true,
+        "cell": "s0.06F h0.98T r0.98T"
+      },
+      {
+        "id": "W5_weibo_irony",
+        "domain": "weibo-irony",
+        "expect": "sarc=T",
+        "ok": true,
+        "surf": 0.0516,
+        "impl": 0.0584,
+        "sarc": 0.7888,
+        "surf_f": false,
+        "impl_f": false,
+        "sarc_f": true,
+        "cell": "s0.05F h0.06F r0.79T"
+      },
+      {
+        "id": "W6_nmsl_ascii",
+        "domain": "standalone",
+        "expect": "surf=T",
+        "ok": true,
+        "surf": 0.9972,
+        "impl": 0.0433,
+        "sarc": 0.0332,
+        "surf_f": true,
+        "impl_f": false,
+        "sarc_f": false,
+        "cell": "s1.00T h0.04F r0.03F"
+      }
+    ]
+  },
+  "total_elapsed_s": 106.55
+}

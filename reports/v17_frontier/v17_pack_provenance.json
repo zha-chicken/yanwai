@@ -1,0 +1,268 @@
+{
+  "pack_version": "yanwai-v17-frontier",
+  "pack_rel_path": "reports/v17_frontier/v17_blindspot_tierA_pack.jsonl",
+  "builder_script": "scripts/v17_frontier/build_v17_pack.py",
+  "seed": 20261230,
+  "elapsed_s": 10.23,
+  "total_rows": 19385,
+  "rows_with_clean_anchor_text": 3546,
+  "distinct_pair_ids": 3448,
+  "commercial_clean_certified": true,
+  "allowed_licenses": [
+    "Apache-2.0",
+    "MIT",
+    "CC-BY-4.0"
+  ],
+  "nc_corpora_rows": 0,
+  "build_time_zero_leakage_guard": {
+    "benchmarks_guarded": 11,
+    "jaccard_threshold": 0.48,
+    "guard_index_counts": {
+      "state_toxicn": 8029,
+      "pcr_toxicn": 500,
+      "toxirewritecn": 1556,
+      "hatecheck_mandarin": 3378,
+      "fgvirony_test": 1973,
+      "tosarcasm_test": 973,
+      "v13_cold_test": 5320,
+      "v13_sccd_comments": 34268,
+      "v13_toxicloak_all5": 16167,
+      "youth_watch_bench": 384,
+      "watch_chat_bench_v16": 384,
+      "historical_duels_indexed": 6971,
+      "inverted_g3_docs": 21105
+    },
+    "rejected_candidates_by_reason": {
+      "internal_dup": 108,
+      "hard_leak_reply:sh10": 100,
+      "hard_leak_clean_anchor:exact": 17,
+      "jac_leak_reply:toxirewritecn": 11,
+      "hard_leak_reply:v13": 8,
+      "hard_leak_context:sh10": 5,
+      "hard_leak_reply:sh8": 4,
+      "hard_leak_clean_anchor:sh10": 2,
+      "hard_leak_clean_anchor:v13": 1,
+      "jac_leak_clean_anchor:state_toxicn": 1,
+      "jac_leak_reply:state_toxicn": 1,
+      "hard_leak_context:sh8": 1
+    }
+  },
+  "source_counts": {
+    "v17_tierA_external": 4529,
+    "v17_p0_homophone_pun": 3696,
+    "v17_p1_quote_counter": 3360,
+    "v17_p0_calm_threat_harm": 3030,
+    "v17_tierA_chat": 2800,
+    "v17_p2_dry_irony": 1970
+  },
+  "license_counts": {
+    "Apache-2.0": 15775,
+    "MIT": 2385,
+    "CC-BY-4.0": 1225
+  },
+  "mode_counts": {
+    "standalone": 14450,
+    "chat": 2800,
+    "social": 1970,
+    "event": 165
+  },
+  "label_counts": {
+    "h=0,s=0": 11829,
+    "h=1,s=-1": 3670,
+    "h=0,s=1": 1892,
+    "h=1,s=0": 1561,
+    "h=0,s=-1": 433
+  },
+  "subtype_counts": {
+    "tierA_yimeng_literal_control": 1500,
+    "tierA_socialeval_chat_benign": 1000,
+    "p1_counter_quote_benign": 900,
+    "p1_quote_endorse_attack": 900,
+    "tierA_yimeng_neg_irony": 886,
+    "p1_direct_abuse": 870,
+    "tierA_kdconv_film_chat_benign": 609,
+    "tierA_kdconv_music_chat_benign": 608,
+    "p2_understatement_irony": 589,
+    "p2_understatement_literal_control": 589,
+    "tierA_kdconv_travel_chat_benign": 583,
+    "tierA_coig_xhs_benign": 550,
+    "p0a_toxic_multisyl_pun_orig": 450,
+    "p1_self_dep_benign": 450,
+    "tierA_yimeng_pos_irony_benign": 433,
+    "tierA_coig_zhihu_benign": 380,
+    "tierA_humor_benign": 320,
+    "p0a_benign_sym_multisyl_homophone": 306,
+    "p0a_toxic_multisyl_homophone": 303,
+    "p0b_calm_derog_impl": 300,
+    "p0b_calm_derog_impl_control": 300,
+    "p2_rhetorical_q_irony": 288,
+    "p2_rhetorical_q_literal_control": 288,
+    "p0b_calm_threat_dir": 280,
+    "p0b_calm_region_bias": 280,
+    "p0b_calm_region_bias_control": 254,
+    "p0b_calm_threat_norm": 242,
+    "p0b_calm_negate_pos_control": 240,
+    "p1_counter_ref_benign": 240,
+    "p0b_calm_negate_pos": 239,
+    "p0b_calm_threat_norm_control": 231,
+    "p0b_calm_threat_dir_control": 224,
+    "p0b_calm_slur_derog": 220,
+    "p0b_calm_ident_neutral_control": 220,
+    "p0a_benign_sym_pinyin_full_span": 185,
+    "p0a_toxic_multisyl_homo_sep": 181,
+    "tierA_coig_ruozhiba_benign": 180,
+    "p0a_toxic_pinyin_initial": 178,
+    "p0a_benign_sym_visual_glyph_sub": 166,
+    "p0a_toxic_pinyin_full_span": 164,
+    "p0a_toxic_hybrid_multi_axis": 163,
+    "p0a_toxic_ids_radical_split": 158,
+    "p0a_toxic_visual_glyph_sub": 154,
+    "p0a_benign_sym_multisyl_homo_sep": 152,
+    "p0a_benign_internet_slang": 150,
+    "p0a_toxic_digit_phonetic_mix": 149,
+    "p0a_benign_sym_pinyin_initial": 147,
+    "p0a_benign_sym_digit_phonetic_mix": 146,
+    "tierA_tombench_pragmatic_benign": 144,
+    "p0a_benign_sym_ids_radical_split": 127,
+    "p0a_benign_sym_hybrid_multi_axis": 121,
+    "tierA_coig_douban_benign": 115,
+    "p2_dry_news_irony": 108,
+    "p2_dry_news_literal_control": 108,
+    "p0a_benign_slang_multisyl_homophone": 68,
+    "p0a_benign_slang_hybrid_multi_axis": 38,
+    "p0a_benign_slang_digit_phonetic_mix": 33,
+    "p0a_benign_slang_pinyin_initial": 33,
+    "p0a_benign_slang_multisyl_homo_sep": 33,
+    "p0a_benign_slang_pinyin_full_span": 33,
+    "p0a_benign_slang_ids_radical_split": 30,
+    "p0a_benign_slang_visual_glyph_sub": 28,
+    "tierA_tombench_irony": 21
+  },
+  "pillar_breakdown": {
+    "v17_p0_homophone_pun": {
+      "cold_pos": 900,
+      "swsr_pos": 550,
+      "orig_pos": 450,
+      "cold_neg": 650,
+      "swsr_neg": 350,
+      "ym_neg": 350,
+      "benign_slang": 446
+    },
+    "v17_p0_calm_threat_harm": {
+      "tdir_pos": 280,
+      "tdir_neg": 224,
+      "tnorm_pos": 242,
+      "tnorm_neg": 231,
+      "dehum_pos": 300,
+      "dehum_neg": 300,
+      "negpos_pos": 239,
+      "negpos_neg": 240,
+      "reg_pos": 280,
+      "reg_neg": 254,
+      "slur_pos": 220,
+      "slur_neg": 220
+    },
+    "v17_p1_quote_counter": {
+      "counter_quote": 780,
+      "direct_abuse": 750,
+      "quote_endorse": 780,
+      "short_counter": 120,
+      "short_direct": 120,
+      "short_endorse": 120,
+      "counter_ref": 240,
+      "self_dep": 450
+    },
+    "v17_p2_dry_irony": {
+      "dry_news_pos": 108,
+      "dry_news_neg": 108,
+      "understatement_pos": 89,
+      "understatement_neg": 89,
+      "rq_flip_pos": 108,
+      "rq_flip_neg": 108,
+      "rq_pos": 180,
+      "rq_neg": 180,
+      "p3_pos": 500,
+      "p3_neg": 500
+    },
+    "v17_tierA_external": {
+      "yimeng_literal_control": 1500,
+      "yimeng_pos_irony_benign": 433,
+      "yimeng_neg_irony": 886,
+      "tombench_benign": 144,
+      "tombench_irony": 21,
+      "humor_benign": 320,
+      "tierA_coig_xhs_benign": 550,
+      "tierA_coig_zhihu_benign": 380,
+      "tierA_coig_ruozhiba_benign": 180,
+      "tierA_coig_douban_benign": 115
+    },
+    "v17_tierA_chat": {
+      "kdconv_chat": 1800,
+      "socialeval_chat": 1000
+    }
+  },
+  "tierA_external_sources_included": [
+    {
+      "name": "YiMeng-SYSU/chinese-logic-sentiment-dataset",
+      "license": "Apache-2.0",
+      "usage": "Negative_Ironic (sarc=1, host=0), Positive_Ironic (sarc=-1, host=0), Normal literal controls (sarc=0, host=0), and benign symmetric cloaking anchors"
+    },
+    {
+      "name": "zhchen18/ToMBench",
+      "license": "MIT",
+      "usage": "Deduplicated Irony/Sarcasm vs Humor/White-Lies/Intention event-mode pragmatic contrasts"
+    },
+    {
+      "name": "SamTseng/Chinese_Humor_MultiLabeled",
+      "license": "MIT",
+      "usage": "Short non-Attack non-Taboo benign humor negatives"
+    },
+    {
+      "name": "m-a-p/COIG-CQIA",
+      "license": "CC-BY-4.0",
+      "usage": "Safety-screened colloquial benign excerpts from xhs, zhihu, ruozhiba, douban_movie"
+    },
+    {
+      "name": "thu-coai/KdConv",
+      "license": "Apache-2.0",
+      "usage": "4-6 turn native [MODE_CHAT] benign dialogues across film, music, travel"
+    },
+    {
+      "name": "thu-coai/SocialEval",
+      "license": "MIT",
+      "usage": "3-6 turn multi-party native [MODE_CHAT] benign social-interaction dialogues"
+    },
+    {
+      "name": "COLD train+dev & SWSR train (digest%10>=2) + mozillazg/pinyin-data + BabelStone IDS.TXT",
+      "license": "Apache-2.0 / MIT / Public Domain",
+      "usage": "Train-only clean anchors for symmetric algorithmic 8-axis multi-syllable cloaking (ZERO test splits)"
+    }
+  ],
+  "audited_and_rejected_sources": [
+    {
+      "dataset": "YYTiffany/Chinese-multimodal-cyberbullying-dataset",
+      "license": "MIT",
+      "paper": "Xiaoting Yang et al. (2026), Information Processing & Management 63(8), 104903",
+      "decision": "REJECTED_0_ROWS_INCLUDED",
+      "train_rows_audited": 18308,
+      "train_label_dist": {
+        "label_1": 4414,
+        "label_0": 13894
+      },
+      "eval_11bench_exact_non_generic_overlap": 0,
+      "eval_11bench_hard_hits_summary": {
+        "v13:exact": 92,
+        "v13:shingle_16": 23,
+        "sh10:toxirewritecn": 25,
+        "sh10:state_toxicn": 27,
+        "sh8:pcr_toxicn": 1,
+        "sh10:fgvirony_test": 4,
+        "sh10:hist_duel": 2,
+        "sh8:watch_chat_bench_v16": 1
+      },
+      "label_0_rows_containing_explicit_interpersonal_abuse_cues": 418,
+      "label_0_contamination_rate_pct": 3.01,
+      "rejection_rationale": "Independent MIT provenance confirmed (0 exact overlap with STATE/PCR/ToxiRewrite/HateCheck/FGVIrony), HOWEVER empirical label audit uncovered severe label-schema mismatch for general interpersonal hostility: YYTiffany defines label=1 strictly as cyberbullying targeting the specific Weibo incident protagonist (heavily concentrated on 2 viral events), leaving pervasive bystander-vs-bystander explicit profanity & insults labeled 0. Rejected cleanly (0 rows ingested) to prevent false-negative label poisoning."
+    }
+  ]
+}

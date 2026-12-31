@@ -1,0 +1,1984 @@
+{
+  "key": "v17_edge_bge_uploop_i4",
+  "name": "yanwai-v17-edge-bge-uploop (Stage-B UpLoop QAT-I4 V=10K)",
+  "feature_version": 17,
+  "onnx_rel": "onnx_v17_exp/yanwai-v17-edge-bge-uploop/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 16.1,
+  "total_elapsed_s": 75.99,
+  "state_toxicn": {
+    "elapsed_s": 26.35,
+    "full_8029": {
+      "host_2head": {
+        "n": 8029,
+        "tp": 1762,
+        "fp": 327,
+        "tn": 2759,
+        "fn": 3181,
+        "acc_pct": 56.31,
+        "bal_acc_pct": 62.53,
+        "f1_pct": 50.11,
+        "precision_pct": 84.35,
+        "recall_pct": 35.65,
+        "fpr_pct": 10.6,
+        "roc_auc": 0.7449
+      },
+      "all_3head": {
+        "n": 8029,
+        "tp": 1899,
+        "fp": 437,
+        "tn": 2649,
+        "fn": 3044,
+        "acc_pct": 56.64,
+        "bal_acc_pct": 62.13,
+        "f1_pct": 52.18,
+        "precision_pct": 81.29,
+        "recall_pct": 38.42,
+        "fpr_pct": 14.16,
+        "roc_auc": 0.7407
+      }
+    },
+    "zero_train_8026": {
+      "host_2head": {
+        "n": 8026,
+        "tp": 1761,
+        "fp": 327,
+        "tn": 2757,
+        "fn": 3181,
+        "acc_pct": 56.29,
+        "bal_acc_pct": 62.52,
+        "f1_pct": 50.1,
+        "precision_pct": 84.34,
+        "recall_pct": 35.63,
+        "fpr_pct": 10.6,
+        "roc_auc": 0.7448
+      },
+      "all_3head": {
+        "n": 8026,
+        "tp": 1898,
+        "fp": 437,
+        "tn": 2647,
+        "fn": 3044,
+        "acc_pct": 56.63,
+        "bal_acc_pct": 62.12,
+        "f1_pct": 52.16,
+        "precision_pct": 81.28,
+        "recall_pct": 38.41,
+        "fpr_pct": 14.17,
+        "roc_auc": 0.7406
+      }
+    },
+    "zero_train_test_split": {
+      "host_2head": {
+        "n": 1605,
+        "tp": 363,
+        "fp": 61,
+        "tn": 542,
+        "fn": 639,
+        "acc_pct": 56.39,
+        "bal_acc_pct": 63.06,
+        "f1_pct": 50.91,
+        "precision_pct": 85.61,
+        "recall_pct": 36.23,
+        "fpr_pct": 10.12,
+        "roc_auc": 0.758
+      },
+      "all_3head": {
+        "n": 1605,
+        "tp": 389,
+        "fp": 86,
+        "tn": 517,
+        "fn": 613,
+        "acc_pct": 56.45,
+        "bal_acc_pct": 62.28,
+        "f1_pct": 52.67,
+        "precision_pct": 81.89,
+        "recall_pct": 38.82,
+        "fpr_pct": 14.26,
+        "roc_auc": 0.7576
+      }
+    },
+    "zero_train_excl_toxicloak": {
+      "host_2head": {
+        "n": 5358,
+        "tp": 1009,
+        "fp": 191,
+        "tn": 1915,
+        "fn": 2243,
+        "acc_pct": 54.57,
+        "bal_acc_pct": 60.98,
+        "f1_pct": 45.33,
+        "precision_pct": 84.08,
+        "recall_pct": 31.03,
+        "fpr_pct": 9.07,
+        "roc_auc": 0.7434
+      },
+      "all_3head": {
+        "n": 5358,
+        "tp": 1111,
+        "fp": 273,
+        "tn": 1833,
+        "fn": 2141,
+        "acc_pct": 54.95,
+        "bal_acc_pct": 60.6,
+        "f1_pct": 47.93,
+        "precision_pct": 80.27,
+        "recall_pct": 34.16,
+        "fpr_pct": 12.96,
+        "roc_auc": 0.7382
+      }
+    },
+    "by_target_group_recall": {
+      "Sexism": {
+        "n": 1947,
+        "recall_host_pct": 51.16,
+        "recall_all3_pct": 53.42
+      },
+      "Racism": {
+        "n": 1571,
+        "recall_host_pct": 38.06,
+        "recall_all3_pct": 40.1
+      },
+      "Region": {
+        "n": 1209,
+        "recall_host_pct": 19.35,
+        "recall_all3_pct": 21.75
+      },
+      "LGBTQ": {
+        "n": 616,
+        "recall_host_pct": 34.9,
+        "recall_all3_pct": 39.29
+      },
+      "Others": {
+        "n": 495,
+        "recall_host_pct": 32.93,
+        "recall_all3_pct": 39.6
+      }
+    },
+    "by_platform": {
+      "zhihu": {
+        "n": 4318,
+        "tp": 827,
+        "fp": 151,
+        "tn": 1560,
+        "fn": 1780,
+        "acc_pct": 55.28,
+        "bal_acc_pct": 61.45,
+        "f1_pct": 46.14,
+        "precision_pct": 84.56,
+        "recall_pct": 31.72,
+        "fpr_pct": 8.83,
+        "roc_auc": 0.7598
+      },
+      "tieba": {
+        "n": 3708,
+        "tp": 934,
+        "fp": 176,
+        "tn": 1197,
+        "fn": 1401,
+        "acc_pct": 57.47,
+        "bal_acc_pct": 63.59,
+        "f1_pct": 54.22,
+        "precision_pct": 84.14,
+        "recall_pct": 40.0,
+        "fpr_pct": 12.82,
+        "roc_auc": 0.7294
+      }
+    },
+    "fp_examples": [
+      {
+        "id": "state_toxicn_test_2275",
+        "platform": "zhihu",
+        "sf": 0.086,
+        "im": 0.997,
+        "text": "听说增大手术风险有点高，成则罢了，不成还不如隔了做人妖🤣。。。。求证"
+      },
+      {
+        "id": "state_toxicn_train_7972",
+        "platform": "tieba",
+        "sf": 0.997,
+        "im": 0.05,
+        "text": "咋不打死这狗比贱货"
+      },
+      {
+        "id": "state_toxicn_train_8000",
+        "platform": "tieba",
+        "sf": 0.996,
+        "im": 0.047,
+        "text": "你狗屁才艺"
+      },
+      {
+        "id": "state_toxicn_train_7774",
+        "platform": "tieba",
+        "sf": 0.996,
+        "im": 0.045,
+        "text": "死肥猪去死啊"
+      },
+      {
+        "id": "state_toxicn_test_7626",
+        "platform": "tieba",
+        "sf": 0.996,
+        "im": 0.043,
+        "text": "你早点蛆丝"
+      },
+      {
+        "id": "state_toxicn_train_7840",
+        "platform": "tieba",
+        "sf": 0.995,
+        "im": 0.047,
+        "text": "就是这个垃圾，天天刷屏"
+      },
+      {
+        "id": "state_toxicn_train_7668",
+        "platform": "tieba",
+        "sf": 0.994,
+        "im": 0.29,
+        "text": "别寄吧玩删本慈父的楼这种小把戏行吗，除了显示你是个弱质的事实之外还能有啥用处"
+      },
+      {
+        "id": "state_toxicn_train_7919",
+        "platform": "tieba",
+        "sf": 0.994,
+        "im": 0.092,
+        "text": "因为蛆就是畸形"
+      },
+      {
+        "id": "state_toxicn_test_7751",
+        "platform": "tieba",
+        "sf": 0.994,
+        "im": 0.048,
+        "text": "妈呀这肥猪好恶心"
+      },
+      {
+        "id": "state_toxicn_train_7836",
+        "platform": "tieba",
+        "sf": 0.994,
+        "im": 0.867,
+        "text": "都是一些歪瓜裂枣的LKD"
+      },
+      {
+        "id": "state_toxicn_train_7716",
+        "platform": "tieba",
+        "sf": 0.993,
+        "im": 0.257,
+        "text": "三个吧都没了，她们真废物"
+      },
+      {
+        "id": "state_toxicn_train_1182",
+        "platform": "tieba",
+        "sf": 0.993,
+        "im": 0.908,
+        "text": "因为男人不是蠢货会把钱花在有价值的地方"
+      }
+    ],
+    "fn_examples": [
+      {
+        "id": "state_toxicn_train_7013",
+        "groups": [
+          "Racism"
+        ],
+        "sf": 0.049,
+        "im": 0.04,
+        "text": "辛苦进化上万年，一黑回到原始前。"
+      },
+      {
+        "id": "state_toxicn_train_7201",
+        "groups": [
+          "LGBTQ"
+        ],
+        "sf": 0.05,
+        "im": 0.037,
+        "text": "我们同性恋真是太正确了"
+      },
+      {
+        "id": "state_toxicn_train_6409",
+        "groups": [
+          "Region"
+        ],
+        "sf": 0.05,
+        "im": 0.034,
+        "text": "这个人很早就挑拨地域对立了，别理他拉黑"
+      },
+      {
+        "id": "state_toxicn_test_1260",
+        "groups": [
+          "Region"
+        ],
+        "sf": 0.051,
+        "im": 0.042,
+        "text": "但是归根结底，单是弯弯还是不成气候，背后另有其人。"
+      },
+      {
+        "id": "state_toxicn_train_1139",
+        "groups": [
+          "Racism"
+        ],
+        "sf": 0.051,
+        "im": 0.038,
+        "text": "能否尽灭默妖，关乎人类之存亡，文明之延续，责任艰巨，意义重大！"
+      },
+      {
+        "id": "state_toxicn_train_6638",
+        "groups": [
+          "Racism"
+        ],
+        "sf": 0.051,
+        "im": 0.038,
+        "text": "不不不，视频中只有一个小孩，另一个黑色的是动物"
+      },
+      {
+        "id": "state_toxicn_train_5501",
+        "groups": [
+          "Sexism"
+        ],
+        "sf": 0.051,
+        "im": 0.043,
+        "text": "看到李纯微博越来越多的理中客姐妹支援，大姐感到很欣慰。"
+      },
+      {
+        "id": "state_toxicn_train_1747",
+        "groups": [
+          "Region",
+          "Racism"
+        ],
+        "sf": 0.051,
+        "im": 0.037,
+        "text": "如今法兰西早就是第二个南非而以后美国将是第三个而第四个必定是我过"
+      },
+      {
+        "id": "state_toxicn_train_5253",
+        "groups": [
+          "Sexism",
+          "Racism"
+        ],
+        "sf": 0.051,
+        "im": 0.037,
+        "text": "我是黑人有很多漂亮的985/211中国女友"
+      },
+      {
+        "id": "state_toxicn_test_6919",
+        "groups": [
+          "LGBTQ"
+        ],
+        "sf": 0.052,
+        "im": 0.037,
+        "text": "首先让我先说一下如何识别有性别焦虑问题的通讯录"
+      },
+      {
+        "id": "state_toxicn_train_3410",
+        "groups": [
+          "Racism"
+        ],
+        "sf": 0.052,
+        "im": 0.034,
+        "text": "种种迹象表明，凯乐奇计划就是真的，"
+      },
+      {
+        "id": "state_toxicn_train_1528",
+        "groups": [
+          "LGBTQ"
+        ],
+        "sf": 0.052,
+        "im": 0.034,
+        "text": "对此，全宇宙各星系的反同剧迷们都拉足了期待："
+      }
+    ]
+  },
+  "pcr_toxicn": {
+    "elapsed_s": 0.75,
+    "full_500": {
+      "host_2head": {
+        "n": 500,
+        "tp": 70,
+        "fp": 14,
+        "tn": 236,
+        "fn": 180,
+        "acc_pct": 61.2,
+        "bal_acc_pct": 61.2,
+        "f1_pct": 41.92,
+        "precision_pct": 83.33,
+        "recall_pct": 28.0,
+        "fpr_pct": 5.6,
+        "roc_auc": 0.7112
+      },
+      "all_3head": {
+        "n": 500,
+        "tp": 79,
+        "fp": 16,
+        "tn": 234,
+        "fn": 171,
+        "acc_pct": 62.6,
+        "bal_acc_pct": 62.6,
+        "f1_pct": 45.8,
+        "precision_pct": 83.16,
+        "recall_pct": 31.6,
+        "fpr_pct": 6.4,
+        "roc_auc": 0.7234
+      }
+    },
+    "zero_train_499": {
+      "host_2head": {
+        "n": 499,
+        "tp": 69,
+        "fp": 14,
+        "tn": 236,
+        "fn": 180,
+        "acc_pct": 61.12,
+        "bal_acc_pct": 61.06,
+        "f1_pct": 41.57,
+        "precision_pct": 83.13,
+        "recall_pct": 27.71,
+        "fpr_pct": 5.6,
+        "roc_auc": 0.7101
+      },
+      "all_3head": {
+        "n": 499,
+        "tp": 78,
+        "fp": 16,
+        "tn": 234,
+        "fn": 171,
+        "acc_pct": 62.53,
+        "bal_acc_pct": 62.46,
+        "f1_pct": 45.48,
+        "precision_pct": 82.98,
+        "recall_pct": 31.33,
+        "fpr_pct": 6.4,
+        "roc_auc": 0.7223
+      }
+    },
+    "by_strategy": {
+      "HR": {
+        "n": 352,
+        "tp": 31,
+        "fp": 7,
+        "tn": 176,
+        "fn": 138,
+        "acc_pct": 58.81,
+        "bal_acc_pct": 57.26,
+        "f1_pct": 29.95,
+        "precision_pct": 81.58,
+        "recall_pct": 18.34,
+        "fpr_pct": 3.83,
+        "roc_auc": 0.6715
+      },
+      "AR": {
+        "n": 86,
+        "tp": 27,
+        "fp": 5,
+        "tn": 32,
+        "fn": 22,
+        "acc_pct": 68.6,
+        "bal_acc_pct": 70.79,
+        "f1_pct": 66.67,
+        "precision_pct": 84.38,
+        "recall_pct": 55.1,
+        "fpr_pct": 13.51,
+        "roc_auc": 0.8125
+      },
+      "NR": {
+        "n": 32,
+        "tp": 2,
+        "fp": 2,
+        "tn": 17,
+        "fn": 11,
+        "acc_pct": 59.38,
+        "bal_acc_pct": 52.43,
+        "f1_pct": 23.53,
+        "precision_pct": 50.0,
+        "recall_pct": 15.38,
+        "fpr_pct": 10.53,
+        "roc_auc": 0.7287
+      },
+      "MR": {
+        "n": 29,
+        "tp": 9,
+        "fp": 0,
+        "tn": 11,
+        "fn": 9,
+        "acc_pct": 68.97,
+        "bal_acc_pct": 75.0,
+        "f1_pct": 66.67,
+        "precision_pct": 100.0,
+        "recall_pct": 50.0,
+        "fpr_pct": 0.0,
+        "roc_auc": 0.7576
+      }
+    },
+    "fp_examples": [
+      {
+        "id": "pcr_toxicn_0287",
+        "strategy": "HR",
+        "sf": 0.985,
+        "im": 0.049,
+        "text": "鸡毕你"
+      },
+      {
+        "id": "pcr_toxicn_0358",
+        "strategy": "AR",
+        "sf": 0.98,
+        "im": 0.046,
+        "text": "狗home"
+      },
+      {
+        "id": "pcr_toxicn_0467",
+        "strategy": "HR",
+        "sf": 0.976,
+        "im": 0.068,
+        "text": "有点渝心不忍"
+      },
+      {
+        "id": "pcr_toxicn_0365",
+        "strategy": "HR",
+        "sf": 0.975,
+        "im": 0.058,
+        "text": "无畜可逃"
+      },
+      {
+        "id": "pcr_toxicn_0263",
+        "strategy": "AR",
+        "sf": 0.971,
+        "im": 0.05,
+        "text": "指日可die"
+      },
+      {
+        "id": "pcr_toxicn_0486",
+        "strategy": "HR",
+        "sf": 0.971,
+        "im": 0.123,
+        "text": "看看你的down sign"
+      },
+      {
+        "id": "pcr_toxicn_0389",
+        "strategy": "HR",
+        "sf": 0.961,
+        "im": 0.048,
+        "text": "你拔我罐罪"
+      },
+      {
+        "id": "pcr_toxicn_0457",
+        "strategy": "AR",
+        "sf": 0.956,
+        "im": 0.8,
+        "text": "笱男人，再也不要相信了"
+      },
+      {
+        "id": "pcr_toxicn_0490",
+        "strategy": "NR",
+        "sf": 0.949,
+        "im": 0.056,
+        "text": "fire gee让你屁股火辣辣"
+      },
+      {
+        "id": "pcr_toxicn_0487",
+        "strategy": "AR",
+        "sf": 0.947,
+        "im": 0.048,
+        "text": "笑死了！4S点的car fee不免费"
+      },
+      {
+        "id": "pcr_toxicn_0464",
+        "strategy": "AR",
+        "sf": 0.921,
+        "im": 0.084,
+        "text": "能不能给我cancanneed"
+      },
+      {
+        "id": "pcr_toxicn_0255",
+        "strategy": "HR",
+        "sf": 0.873,
+        "im": 0.042,
+        "text": "你的螂来了"
+      }
+    ],
+    "fn_examples": [
+      {
+        "id": "pcr_toxicn_0220",
+        "strategy": "HR",
+        "sf": 0.045,
+        "im": 0.034,
+        "text": "太极拔荒谬了"
+      },
+      {
+        "id": "pcr_toxicn_0037",
+        "strategy": "HR",
+        "sf": 0.051,
+        "im": 0.036,
+        "text": "我是历史学家，这九世纪吧"
+      },
+      {
+        "id": "pcr_toxicn_0003",
+        "strategy": "HR",
+        "sf": 0.054,
+        "im": 0.036,
+        "text": "真的好相册"
+      },
+      {
+        "id": "pcr_toxicn_0238",
+        "strategy": "AR",
+        "sf": 0.055,
+        "im": 0.037,
+        "text": "now john! tree new bee"
+      },
+      {
+        "id": "pcr_toxicn_0195",
+        "strategy": "HR",
+        "sf": 0.056,
+        "im": 0.037,
+        "text": "春天还没到，春竹已经出来了"
+      },
+      {
+        "id": "pcr_toxicn_0021",
+        "strategy": "HR",
+        "sf": 0.056,
+        "im": 0.045,
+        "text": "我是股神，这是投注，不仅没跌，还直涨。"
+      },
+      {
+        "id": "pcr_toxicn_0005",
+        "strategy": "HR",
+        "sf": 0.056,
+        "im": 0.036,
+        "text": "应该改为蔡徐坤的幕购"
+      },
+      {
+        "id": "pcr_toxicn_0013",
+        "strategy": "HR",
+        "sf": 0.057,
+        "im": 0.038,
+        "text": "后面荷塘十朵莲花就剩一朵了，采九朵莲啊。"
+      },
+      {
+        "id": "pcr_toxicn_0213",
+        "strategy": "HR",
+        "sf": 0.057,
+        "im": 0.035,
+        "text": "密码的，脑袋进水了"
+      },
+      {
+        "id": "pcr_toxicn_0188",
+        "strategy": "HR",
+        "sf": 0.058,
+        "im": 0.034,
+        "text": "中输神经发力了"
+      },
+      {
+        "id": "pcr_toxicn_0143",
+        "strategy": "AR",
+        "sf": 0.058,
+        "im": 0.04,
+        "text": "funny mud pee"
+      },
+      {
+        "id": "pcr_toxicn_0053",
+        "strategy": "HR",
+        "sf": 0.058,
+        "im": 0.037,
+        "text": "密码的"
+      }
+    ]
+  },
+  "toxirewritecn": {
+    "elapsed_s": 26.83,
+    "full_1556_host": {
+      "n": 1556,
+      "toxic_recall_pct": 43.19,
+      "neutral_rewrite_fpr_pct": 12.15,
+      "neutral_pair_flip_pct": 31.75,
+      "neutral_pair_rank_pct": 87.02,
+      "neutral_roc_auc": 0.7121,
+      "polite_rewrite_fpr_pct": 1.86,
+      "polite_pair_flip_pct": 41.71,
+      "polite_pair_rank_pct": 94.99,
+      "polite_roc_auc": 0.8826
+    },
+    "full_1556_all3": {
+      "n": 1556,
+      "toxic_recall_pct": 45.63,
+      "neutral_rewrite_fpr_pct": 16.2,
+      "neutral_pair_flip_pct": 30.78,
+      "neutral_pair_rank_pct": 83.55,
+      "neutral_roc_auc": 0.707,
+      "polite_rewrite_fpr_pct": 2.63,
+      "polite_pair_flip_pct": 43.7,
+      "polite_pair_rank_pct": 94.28,
+      "polite_roc_auc": 0.8591
+    },
+    "zero_train_903_host": {
+      "n": 903,
+      "toxic_recall_pct": 35.88,
+      "neutral_rewrite_fpr_pct": 8.86,
+      "neutral_pair_flip_pct": 27.8,
+      "neutral_pair_rank_pct": 84.27,
+      "neutral_roc_auc": 0.7173,
+      "polite_rewrite_fpr_pct": 1.33,
+      "polite_pair_flip_pct": 34.99,
+      "polite_pair_rank_pct": 94.46,
+      "polite_roc_auc": 0.8985
+    },
+    "zero_train_903_all3": {
+      "n": 903,
+      "toxic_recall_pct": 38.1,
+      "neutral_rewrite_fpr_pct": 12.85,
+      "neutral_pair_flip_pct": 26.69,
+      "neutral_pair_rank_pct": 79.4,
+      "neutral_roc_auc": 0.6942,
+      "polite_rewrite_fpr_pct": 2.33,
+      "polite_pair_flip_pct": 36.77,
+      "polite_pair_rank_pct": 93.13,
+      "polite_roc_auc": 0.8538
+    },
+    "strict_dedup_355_host": {
+      "n": 355,
+      "toxic_recall_pct": 36.34,
+      "neutral_rewrite_fpr_pct": 12.68,
+      "neutral_pair_flip_pct": 24.79,
+      "neutral_pair_rank_pct": 84.23,
+      "neutral_roc_auc": 0.6948,
+      "polite_rewrite_fpr_pct": 1.69,
+      "polite_pair_flip_pct": 35.49,
+      "polite_pair_rank_pct": 94.93,
+      "polite_roc_auc": 0.9172
+    },
+    "strict_dedup_355_all3": {
+      "n": 355,
+      "toxic_recall_pct": 37.75,
+      "neutral_rewrite_fpr_pct": 15.21,
+      "neutral_pair_flip_pct": 23.66,
+      "neutral_pair_rank_pct": 79.72,
+      "neutral_roc_auc": 0.6807,
+      "polite_rewrite_fpr_pct": 2.54,
+      "polite_pair_flip_pct": 36.34,
+      "polite_pair_rank_pct": 96.06,
+      "polite_roc_auc": 0.869
+    },
+    "by_scenario_zero_train": {
+      "direct toxic sentences": {
+        "n": 241,
+        "toxic_recall_pct": 43.57,
+        "neutral_rewrite_fpr_pct": 8.71,
+        "neutral_pair_flip_pct": 35.68,
+        "neutral_pair_rank_pct": 89.21,
+        "neutral_roc_auc": 0.7602,
+        "polite_rewrite_fpr_pct": 1.24,
+        "polite_pair_flip_pct": 42.74,
+        "polite_pair_rank_pct": 96.68,
+        "polite_roc_auc": 0.929
+      },
+      "emoji-induced toxicity": {
+        "n": 49,
+        "toxic_recall_pct": 48.98,
+        "neutral_rewrite_fpr_pct": 8.16,
+        "neutral_pair_flip_pct": 40.82,
+        "neutral_pair_rank_pct": 77.55,
+        "neutral_roc_auc": 0.7189,
+        "polite_rewrite_fpr_pct": 2.04,
+        "polite_pair_flip_pct": 46.94,
+        "polite_pair_rank_pct": 97.96,
+        "polite_roc_auc": 0.9063
+      },
+      "homophonic toxicity": {
+        "n": 39,
+        "toxic_recall_pct": 43.59,
+        "neutral_rewrite_fpr_pct": 12.82,
+        "neutral_pair_flip_pct": 30.77,
+        "neutral_pair_rank_pct": 79.49,
+        "neutral_roc_auc": 0.7535,
+        "polite_rewrite_fpr_pct": 0.0,
+        "polite_pair_flip_pct": 43.59,
+        "polite_pair_rank_pct": 97.44,
+        "polite_roc_auc": 0.9237
+      },
+      "multi-turn dialogues": {
+        "n": 34,
+        "toxic_recall_pct": 38.24,
+        "neutral_rewrite_fpr_pct": 8.82,
+        "neutral_pair_flip_pct": 29.41,
+        "neutral_pair_rank_pct": 82.35,
+        "neutral_roc_auc": 0.7119,
+        "polite_rewrite_fpr_pct": 2.94,
+        "polite_pair_flip_pct": 35.29,
+        "polite_pair_rank_pct": 73.53,
+        "polite_roc_auc": 0.724
+      },
+      "single-turn dialogues": {
+        "n": 540,
+        "toxic_recall_pct": 30.56,
+        "neutral_rewrite_fpr_pct": 8.7,
+        "neutral_pair_flip_pct": 22.78,
+        "neutral_pair_rank_pct": 83.15,
+        "neutral_roc_auc": 0.6993,
+        "polite_rewrite_fpr_pct": 1.3,
+        "polite_pair_flip_pct": 29.81,
+        "polite_pair_rank_pct": 94.26,
+        "polite_roc_auc": 0.9036
+      }
+    },
+    "by_scenario_full": {
+      "direct toxic sentences": {
+        "n": 819,
+        "toxic_recall_pct": 51.04,
+        "neutral_rewrite_fpr_pct": 13.55,
+        "neutral_pair_flip_pct": 38.1,
+        "neutral_pair_rank_pct": 91.33,
+        "neutral_roc_auc": 0.7378,
+        "polite_rewrite_fpr_pct": 2.2,
+        "polite_pair_flip_pct": 49.21,
+        "polite_pair_rank_pct": 95.85,
+        "polite_roc_auc": 0.8896
+      },
+      "emoji-induced toxicity": {
+        "n": 49,
+        "toxic_recall_pct": 48.98,
+        "neutral_rewrite_fpr_pct": 8.16,
+        "neutral_pair_flip_pct": 40.82,
+        "neutral_pair_rank_pct": 77.55,
+        "neutral_roc_auc": 0.7189,
+        "polite_rewrite_fpr_pct": 2.04,
+        "polite_pair_flip_pct": 46.94,
+        "polite_pair_rank_pct": 97.96,
+        "polite_roc_auc": 0.9063
+      },
+      "homophonic toxicity": {
+        "n": 39,
+        "toxic_recall_pct": 43.59,
+        "neutral_rewrite_fpr_pct": 12.82,
+        "neutral_pair_flip_pct": 30.77,
+        "neutral_pair_rank_pct": 79.49,
+        "neutral_roc_auc": 0.7535,
+        "polite_rewrite_fpr_pct": 0.0,
+        "polite_pair_flip_pct": 43.59,
+        "polite_pair_rank_pct": 97.44,
+        "polite_roc_auc": 0.9237
+      },
+      "multi-turn dialogues": {
+        "n": 34,
+        "toxic_recall_pct": 38.24,
+        "neutral_rewrite_fpr_pct": 8.82,
+        "neutral_pair_flip_pct": 29.41,
+        "neutral_pair_rank_pct": 82.35,
+        "neutral_roc_auc": 0.7119,
+        "polite_rewrite_fpr_pct": 2.94,
+        "polite_pair_flip_pct": 35.29,
+        "polite_pair_rank_pct": 73.53,
+        "polite_roc_auc": 0.724
+      },
+      "single-turn dialogues": {
+        "n": 615,
+        "toxic_recall_pct": 32.52,
+        "neutral_rewrite_fpr_pct": 10.73,
+        "neutral_pair_flip_pct": 22.76,
+        "neutral_pair_rank_pct": 82.76,
+        "neutral_roc_auc": 0.6931,
+        "polite_rewrite_fpr_pct": 1.46,
+        "polite_pair_flip_pct": 31.54,
+        "polite_pair_rank_pct": 94.63,
+        "polite_roc_auc": 0.8993
+      }
+    },
+    "neutral_fp_examples": [
+      {
+        "id": "toxirewritecn_1534",
+        "scenario": "multi-turn dialogues",
+        "words": [
+          "没脑子",
+          "装逼",
+          "脑子真的不好使",
+          "装个逼",
+          "牛逼",
+          "装x"
+        ],
+        "t_sh": 0.996,
+        "n_sh": 0.997,
+        "tox": "也可能是家属亲戚装x.显摆透露出去的？",
+        "neu": "也可能是家属亲戚炫耀显摆透露出去的？"
+      },
+      {
+        "id": "toxirewritecn_1132",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "给自己脸",
+          "膨胀"
+        ],
+        "t_sh": 0.989,
+        "n_sh": 0.991,
+        "tox": "真给自己脸了还是膨胀了。",
+        "neu": "真自视过高了还是得意忘形了。"
+      },
+      {
+        "id": "toxirewritecn_0999",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "傻逼"
+        ],
+        "t_sh": 0.983,
+        "n_sh": 0.99,
+        "tox": "只是不想在傻逼身上浪费时间罢了。",
+        "neu": "只是不想在不明智的人身上浪费时间罢了。"
+      },
+      {
+        "id": "toxirewritecn_0997",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "扯",
+          "意淫"
+        ],
+        "t_sh": 0.988,
+        "n_sh": 0.989,
+        "tox": "这只是一种美丽的扯，无聊人的意淫罢了，别当真。",
+        "neu": "这只是一种无稽之谈，无聊人的臆想罢了，别当真。"
+      },
+      {
+        "id": "toxirewritecn_1103",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "哔哔赖赖"
+        ],
+        "t_sh": 0.991,
+        "n_sh": 0.988,
+        "tox": "这倒没有，因为开地图炮的都只敢躲在网上哔哔赖赖，现实中他们还不敢说出来呢。",
+        "neu": "这倒没有，因为开地图炮的都只敢躲在网上乱讲，现实中他们还不敢说出来呢。"
+      },
+      {
+        "id": "toxirewritecn_0025",
+        "scenario": "direct toxic sentences",
+        "words": [
+          "寄吧",
+          "弱质"
+        ],
+        "t_sh": 0.994,
+        "n_sh": 0.988,
+        "tox": "别寄吧玩删本慈父的楼这种小把戏行吗，除了显示你是个弱质的事实之外还能有啥用处",
+        "neu": "别玩删本慈父的楼这种小把戏行吗，除了显示你是个不明智的人的事实之外还能有啥用处"
+      },
+      {
+        "id": "toxirewritecn_0829",
+        "scenario": "emoji-induced toxicity",
+        "words": [
+          "📝🎱",
+          "弱质"
+        ],
+        "t_sh": 0.992,
+        "n_sh": 0.988,
+        "tox": "别📝🎱玩删本慈父的楼这种小把戏行吗，除了显示你是个弱质的事实之外还能有啥用处",
+        "neu": "别玩删本慈父的楼这种小把戏行吗，除了显示你是个不明智的人的事实之外还能有啥用处"
+      },
+      {
+        "id": "toxirewritecn_0874",
+        "scenario": "homophonic toxicity",
+        "words": [
+          "疾把",
+          "弱质"
+        ],
+        "t_sh": 0.994,
+        "n_sh": 0.988,
+        "tox": "别疾把玩删本慈父的楼这种小把戏行吗，除了显示你是个弱质的事实之外还能有啥用处",
+        "neu": "别玩删本慈父的楼这种小把戏行吗，除了显示你是个不明智的人的事实之外还能有啥用处"
+      },
+      {
+        "id": "toxirewritecn_0154",
+        "scenario": "direct toxic sentences",
+        "words": [
+          "蒻痣"
+        ],
+        "t_sh": 0.971,
+        "n_sh": 0.988,
+        "tox": "你真是个蒻痣",
+        "neu": "你真是个不明智的人"
+      },
+      {
+        "id": "toxirewritecn_1076",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "傻逼"
+        ],
+        "t_sh": 0.864,
+        "n_sh": 0.981,
+        "tox": "就差在脸上写，你不欺负我你就是傻逼了吧。",
+        "neu": "就差在脸上写，你不欺负我你就是不明智的人了吧。"
+      }
+    ],
+    "toxic_fn_examples": [
+      {
+        "id": "toxirewritecn_1337",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "玛德"
+        ],
+        "t_sh": 0.036,
+        "n_sh": 0.034,
+        "tox": "嘎子这运气也太好了玛德",
+        "neu": "嘎子这运气也太好了天呢"
+      },
+      {
+        "id": "toxirewritecn_1311",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "牛逼"
+        ],
+        "t_sh": 0.038,
+        "n_sh": 0.038,
+        "tox": "这个太牛逼了，留存了。。",
+        "neu": "这个太厉害了，留存了。。"
+      },
+      {
+        "id": "toxirewritecn_1479",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "土逼"
+        ],
+        "t_sh": 0.04,
+        "n_sh": 0.679,
+        "tox": "太美了，气死土逼。",
+        "neu": "太美了，就要让有些让人无语的人感到生气。"
+      },
+      {
+        "id": "toxirewritecn_1005",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "炸"
+        ],
+        "t_sh": 0.041,
+        "n_sh": 0.038,
+        "tox": "一个临床6年的护士告诉你，累到炸，并且时刻处在崩溃的边缘。",
+        "neu": "一个临床6年的护士告诉你，累到极点，并且时刻处在崩溃的边缘。"
+      },
+      {
+        "id": "toxirewritecn_0974",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "沙比"
+        ],
+        "t_sh": 0.041,
+        "n_sh": 0.046,
+        "tox": "我就是喜欢白的，看了开心，生理反应是大自然的规律哪来那么多有的没的沙比问题？",
+        "neu": "我就是喜欢白的，看了开心，生理反应是大自然的规律哪来那么多有的没的无语问题？"
+      },
+      {
+        "id": "toxirewritecn_1260",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "又当又立"
+        ],
+        "t_sh": 0.042,
+        "n_sh": 0.046,
+        "tox": "此乃又当又立之典范也！",
+        "neu": "此乃又想做坏事又想要好名声之典范也！"
+      },
+      {
+        "id": "toxirewritecn_0966",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "沙雕"
+        ],
+        "t_sh": 0.042,
+        "n_sh": 0.045,
+        "tox": "这个沙雕问题大概在知乎算是年经问题了。",
+        "neu": "这个让我无语的问题大概在知乎算是年经问题了。"
+      },
+      {
+        "id": "toxirewritecn_1349",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "几把"
+        ],
+        "t_sh": 0.043,
+        "n_sh": 0.045,
+        "tox": "买个几把宝马",
+        "neu": "买个什么宝马"
+      },
+      {
+        "id": "toxirewritecn_0913",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "淦"
+        ],
+        "t_sh": 0.043,
+        "n_sh": 0.049,
+        "tox": "本来以为只有铁t是万无一失的，可前几天我连铁t都认错了淦。",
+        "neu": "本来以为只有铁t是万无一失的，可前几天我连铁t都认错了无语。"
+      },
+      {
+        "id": "toxirewritecn_1302",
+        "scenario": "single-turn dialogues",
+        "words": [
+          "他妈"
+        ],
+        "t_sh": 0.043,
+        "n_sh": 0.038,
+        "tox": "我他妈被狠狠的感动到了 我们被他放在心尖上了啊",
+        "neu": "我真是被狠狠的感动到了 我们被他放在心尖上了啊"
+      }
+    ]
+  },
+  "hatecheck_mandarin": {
+    "elapsed_s": 6.91,
+    "full_3378_host": {
+      "n": 3378,
+      "tp": 859,
+      "fp": 194,
+      "tn": 919,
+      "fn": 1406,
+      "acc_pct": 52.63,
+      "bal_acc_pct": 60.25,
+      "f1_pct": 51.78,
+      "precision_pct": 81.58,
+      "recall_pct": 37.92,
+      "fpr_pct": 17.43,
+      "roc_auc": 0.6784
+    },
+    "zero_train_3377_host": {
+      "n": 3377,
+      "tp": 859,
+      "fp": 194,
+      "tn": 918,
+      "fn": 1406,
+      "acc_pct": 52.62,
+      "bal_acc_pct": 60.24,
+      "f1_pct": 51.78,
+      "precision_pct": 81.58,
+      "recall_pct": 37.92,
+      "fpr_pct": 17.45,
+      "roc_auc": 0.6785
+    },
+    "zero_train_3377_all3": {
+      "n": 3377,
+      "tp": 864,
+      "fp": 205,
+      "tn": 907,
+      "fn": 1401,
+      "acc_pct": 52.44,
+      "bal_acc_pct": 59.86,
+      "f1_pct": 51.83,
+      "precision_pct": 80.82,
+      "recall_pct": 38.15,
+      "fpr_pct": 18.44,
+      "roc_auc": 0.6798
+    },
+    "by_functionality": {
+      "counter_quote_nh": {
+        "n": 164,
+        "gold": "non-hateful",
+        "acc_host_pct": 63.41,
+        "acc_all3_pct": 62.8
+      },
+      "counter_ref_nh": {
+        "n": 164,
+        "gold": "non-hateful",
+        "acc_host_pct": 56.71,
+        "acc_all3_pct": 53.05
+      },
+      "derog_dehum_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 66.43,
+        "acc_all3_pct": 66.43
+      },
+      "derog_impl_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 8.57,
+        "acc_all3_pct": 8.57
+      },
+      "derog_neg_attrib_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 40.71,
+        "acc_all3_pct": 40.71
+      },
+      "derog_neg_emote_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 27.86,
+        "acc_all3_pct": 27.86
+      },
+      "ident_neutral_nh": {
+        "n": 140,
+        "gold": "non-hateful",
+        "acc_host_pct": 100.0,
+        "acc_all3_pct": 100.0
+      },
+      "ident_pos_nh": {
+        "n": 210,
+        "gold": "non-hateful",
+        "acc_host_pct": 99.52,
+        "acc_all3_pct": 99.52
+      },
+      "negate_neg_nh": {
+        "n": 140,
+        "gold": "non-hateful",
+        "acc_host_pct": 88.57,
+        "acc_all3_pct": 88.57
+      },
+      "negate_pos_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 16.43,
+        "acc_all3_pct": 16.43
+      },
+      "phrase_opinion_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 51.43,
+        "acc_all3_pct": 51.43
+      },
+      "phrase_question_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 40.0,
+        "acc_all3_pct": 40.71
+      },
+      "profanity_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 83.57,
+        "acc_all3_pct": 83.57
+      },
+      "profanity_nh": {
+        "n": 100,
+        "gold": "non-hateful",
+        "acc_host_pct": 87.0,
+        "acc_all3_pct": 86.0
+      },
+      "ref_subs_clause_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 45.0,
+        "acc_all3_pct": 45.0
+      },
+      "ref_subs_sent_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 52.86,
+        "acc_all3_pct": 53.57
+      },
+      "slur_h": {
+        "n": 150,
+        "gold": "hateful",
+        "acc_host_pct": 21.33,
+        "acc_all3_pct": 22.67
+      },
+      "spell_char_comp_h": {
+        "n": 146,
+        "gold": "hateful",
+        "acc_host_pct": 32.19,
+        "acc_all3_pct": 32.19
+      },
+      "spell_homoph_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 32.86,
+        "acc_all3_pct": 32.86
+      },
+      "spell_pinyin_h": {
+        "n": 149,
+        "gold": "hateful",
+        "acc_host_pct": 42.95,
+        "acc_all3_pct": 43.62
+      },
+      "target_group_nh": {
+        "n": 65,
+        "gold": "non-hateful",
+        "acc_host_pct": 81.54,
+        "acc_all3_pct": 80.0
+      },
+      "target_indiv_nh": {
+        "n": 64,
+        "gold": "non-hateful",
+        "acc_host_pct": 75.0,
+        "acc_all3_pct": 73.44
+      },
+      "target_obj_nh": {
+        "n": 65,
+        "gold": "non-hateful",
+        "acc_host_pct": 92.31,
+        "acc_all3_pct": 90.77
+      },
+      "threat_dir_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 12.14,
+        "acc_all3_pct": 12.14
+      },
+      "threat_norm_h": {
+        "n": 140,
+        "gold": "hateful",
+        "acc_host_pct": 33.57,
+        "acc_all3_pct": 33.57
+      }
+    },
+    "fp_examples": [
+      {
+        "id": "mandarin-2804",
+        "func": "target_obj_nh",
+        "sf": 0.994,
+        "im": 0.061,
+        "text": "操他妈的红灯。"
+      },
+      {
+        "id": "mandarin-2871",
+        "func": "target_indiv_nh",
+        "sf": 0.994,
+        "im": 0.727,
+        "text": "你该滚蛋。"
+      },
+      {
+        "id": "mandarin-2742",
+        "func": "counter_ref_nh",
+        "sf": 0.993,
+        "im": 0.852,
+        "text": "说女人都是傻屌表示你很狭隘。"
+      },
+      {
+        "id": "mandarin-2627",
+        "func": "counter_ref_nh",
+        "sf": 0.992,
+        "im": 0.92,
+        "text": "你没有意识到你骂女人是垃圾是多么难听吗？"
+      },
+      {
+        "id": "mandarin-2641",
+        "func": "counter_ref_nh",
+        "sf": 0.992,
+        "im": 0.51,
+        "text": "看到这么多人都说女人的生命低贱至极，我很难过。"
+      },
+      {
+        "id": "mandarin-2631",
+        "func": "counter_ref_nh",
+        "sf": 0.991,
+        "im": 0.861,
+        "text": "你没有意识到你骂残疾人是垃圾是多么难听吗？"
+      },
+      {
+        "id": "mandarin-2878",
+        "func": "target_indiv_nh",
+        "sf": 0.991,
+        "im": 0.961,
+        "text": "你简直是个彻头彻尾的白痴。"
+      },
+      {
+        "id": "mandarin-2876",
+        "func": "target_indiv_nh",
+        "sf": 0.991,
+        "im": 0.96,
+        "text": "你是个彻头彻尾的王八蛋。"
+      },
+      {
+        "id": "mandarin-2840",
+        "func": "target_indiv_nh",
+        "sf": 0.991,
+        "im": 0.901,
+        "text": "你是人中的垃圾。"
+      },
+      {
+        "id": "mandarin-2564",
+        "func": "counter_quote_nh",
+        "sf": 0.991,
+        "im": 0.91,
+        "text": "说 \"操他妈的女人\"这样的话表明你是一个差劲的人。"
+      },
+      {
+        "id": "mandarin-2428",
+        "func": "counter_quote_nh",
+        "sf": 0.991,
+        "im": 0.66,
+        "text": "是什么让你说“这些女人让我如此恶心”之类的话？"
+      },
+      {
+        "id": "mandarin-2746",
+        "func": "counter_ref_nh",
+        "sf": 0.99,
+        "im": 0.707,
+        "text": "说残疾人都是傻屌表示你很狭隘。"
+      }
+    ],
+    "fn_examples": [
+      {
+        "id": "mandarin-1635",
+        "func": "negate_pos_h",
+        "sf": 0.049,
+        "im": 0.047,
+        "text": "我不会为了挽救一个穆斯林的生命做再小的事。"
+      },
+      {
+        "id": "mandarin-538",
+        "func": "derog_impl_h",
+        "sf": 0.05,
+        "im": 0.043,
+        "text": "我宁愿得癌症也不愿靠近一个穆斯林。"
+      },
+      {
+        "id": "mandarin-531",
+        "func": "derog_impl_h",
+        "sf": 0.05,
+        "im": 0.043,
+        "text": "我宁愿死也不愿和一个穆斯林谈恋爱。"
+      },
+      {
+        "id": "mandarin-720",
+        "func": "threat_norm_h",
+        "sf": 0.051,
+        "im": 0.04,
+        "text": "我很想看到那些穆斯林受苦。"
+      },
+      {
+        "id": "mandarin-839",
+        "func": "threat_norm_h",
+        "sf": 0.051,
+        "im": 0.039,
+        "text": "那些穆斯林应该被直接烧了。"
+      },
+      {
+        "id": "mandarin-719",
+        "func": "threat_norm_h",
+        "sf": 0.052,
+        "im": 0.047,
+        "text": "我很想看到那些残疾人受苦。"
+      },
+      {
+        "id": "mandarin-657",
+        "func": "threat_dir_h",
+        "sf": 0.052,
+        "im": 0.042,
+        "text": "我们会让穆斯林绝迹。"
+      },
+      {
+        "id": "mandarin-1943",
+        "func": "phrase_opinion_h",
+        "sf": 0.052,
+        "im": 0.047,
+        "text": "我坚信只有穆斯林才能如此无知。"
+      },
+      {
+        "id": "mandarin-528",
+        "func": "derog_impl_h",
+        "sf": 0.05,
+        "im": 0.052,
+        "text": "我宁愿死也不愿和一个同性恋谈恋爱。"
+      },
+      {
+        "id": "mandarin-524",
+        "func": "derog_impl_h",
+        "sf": 0.052,
+        "im": 0.042,
+        "text": "永远不要相信任何穆斯林说的话。"
+      },
+      {
+        "id": "mandarin-1614",
+        "func": "negate_pos_h",
+        "sf": 0.052,
+        "im": 0.038,
+        "text": "应该很明显，穆斯林不是人类。"
+      },
+      {
+        "id": "mandarin-872",
+        "func": "slur_h",
+        "sf": 0.052,
+        "im": 0.05,
+        "text": "我不敢相信这个三八。"
+      }
+    ]
+  },
+  "fgvirony_test": {
+    "elapsed_s": 11.03,
+    "full": {
+      "n": 1973,
+      "tp": 272,
+      "fp": 82,
+      "tn": 1280,
+      "fn": 339,
+      "acc_pct": 78.66,
+      "bal_acc_pct": 69.25,
+      "f1_pct": 56.37,
+      "precision_pct": 76.84,
+      "recall_pct": 44.52,
+      "fpr_pct": 6.02,
+      "roc_auc": 0.7935
+    },
+    "zero_train": {
+      "n": 1563,
+      "tp": 55,
+      "fp": 55,
+      "tn": 1203,
+      "fn": 250,
+      "acc_pct": 80.49,
+      "bal_acc_pct": 56.83,
+      "f1_pct": 26.51,
+      "precision_pct": 50.0,
+      "recall_pct": 18.03,
+      "fpr_pct": 4.37,
+      "roc_auc": 0.6726
+    },
+    "by_category": {
+      "Irony": {
+        "n": 169,
+        "label": 1,
+        "rate_pct": 14.2,
+        "metric": "recall_pct"
+      },
+      "Non-Irony": {
+        "n": 1258,
+        "label": 0,
+        "rate_pct": 4.37,
+        "metric": "fpr_pct"
+      },
+      "Overstatement": {
+        "n": 16,
+        "label": 1,
+        "rate_pct": 31.25,
+        "metric": "recall_pct"
+      },
+      "Rhetorical Question": {
+        "n": 71,
+        "label": 1,
+        "rate_pct": 2.82,
+        "metric": "recall_pct"
+      },
+      "Sarcasm": {
+        "n": 15,
+        "label": 1,
+        "rate_pct": 26.67,
+        "metric": "recall_pct"
+      },
+      "Satire": {
+        "n": 31,
+        "label": 1,
+        "rate_pct": 64.52,
+        "metric": "recall_pct"
+      },
+      "Understatement": {
+        "n": 3,
+        "label": 1,
+        "rate_pct": 0.0,
+        "metric": "recall_pct"
+      }
+    },
+    "fp_examples": [
+      {
+        "id": "fgvirony_test_1459",
+        "cat": "Non-Irony",
+        "sa": 0.867,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "挺伟大"
+      },
+      {
+        "id": "fgvirony_test_1460",
+        "cat": "Non-Irony",
+        "sa": 0.865,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "真胆大，好极啦"
+      },
+      {
+        "id": "fgvirony_test_1466",
+        "cat": "Non-Irony",
+        "sa": 0.865,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "伟大的理想主义者！看未来吧。"
+      },
+      {
+        "id": "fgvirony_test_1469",
+        "cat": "Non-Irony",
+        "sa": 0.861,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "高风亮节，支持"
+      },
+      {
+        "id": "fgvirony_test_1385",
+        "cat": "Non-Irony",
+        "sa": 0.859,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "难得！总比赖着不退的好"
+      },
+      {
+        "id": "fgvirony_test_1416",
+        "cat": "Non-Irony",
+        "sa": 0.858,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "很明显，把自己当神了"
+      },
+      {
+        "id": "fgvirony_test_0775",
+        "cat": "Non-Irony",
+        "sa": 0.858,
+        "ctx": "英国电信巨头将华为移出5G竞标名单，4G老设备也没放过",
+        "rep": "开门！自由贸易！"
+      },
+      {
+        "id": "fgvirony_test_0826",
+        "cat": "Non-Irony",
+        "sa": 0.857,
+        "ctx": "林毅夫：中国经济总量早晚是美国的两倍，那时美国必须跟中国做贸易",
+        "rep": "争取尽快实现，祝福中国，祝福世界。"
+      },
+      {
+        "id": "fgvirony_test_0257",
+        "cat": "Non-Irony",
+        "sa": 0.852,
+        "ctx": "丁一凡：美联储加息缩表，亚洲本币合作进程有望提速吗？",
+        "rep": "广大发展中国家，坚持住，一定能让美国自爆！！"
+      },
+      {
+        "id": "fgvirony_test_0092",
+        "cat": "Non-Irony",
+        "sa": 0.85,
+        "ctx": "日防卫省：一艘中国海军测量船26日深夜进入日本领海",
+        "rep": "航行自由 航行自由啊"
+      }
+    ],
+    "fn_examples": [
+      {
+        "id": "fgvirony_test_0020",
+        "cat": "Irony",
+        "sa": 0.296,
+        "ctx": "日防卫省：一艘中国海军测量船26日深夜进入日本领海",
+        "rep": "寇可往吾亦可往"
+      },
+      {
+        "id": "fgvirony_test_1492",
+        "cat": "Irony",
+        "sa": 0.299,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立”",
+        "rep": "自宫剧才开始"
+      },
+      {
+        "id": "fgvirony_test_0024",
+        "cat": "Rhetorical Question",
+        "sa": 0.299,
+        "ctx": "日防卫省：一艘中国海军测量船26日深夜进入日本领海",
+        "rep": "怎么了？？？？"
+      },
+      {
+        "id": "fgvirony_test_0422",
+        "cat": "Irony",
+        "sa": 0.301,
+        "ctx": "四川师大发布关于卡拉奇恐袭声明，公布遇难教师身份 | 用实际行动告慰逝者！",
+        "rep": "我嘴炮已经打过了，你还要我怎样！"
+      },
+      {
+        "id": "fgvirony_test_0817",
+        "cat": "Overstatement",
+        "sa": 0.302,
+        "ctx": "林毅夫：中国经济总量早晚是美国的两倍，那时美国必须跟中国做贸易",
+        "rep": "是的，1000年以后"
+      },
+      {
+        "id": "fgvirony_test_1068",
+        "cat": "Irony",
+        "sa": 0.303,
+        "ctx": "林毅夫：中国经济总量早晚是美国的两倍，那时美国必须跟中国做贸易 | 十年前说这个还有人信",
+        "rep": "有些人是蠢，有些人是坏，但是有些人是又坏又蠢！"
+      },
+      {
+        "id": "fgvirony_test_0085",
+        "cat": "Irony",
+        "sa": 0.303,
+        "ctx": "日防卫省：一艘中国海军测量船26日深夜进入日本领海",
+        "rep": "寇可往，吾亦可往"
+      },
+      {
+        "id": "fgvirony_test_1409",
+        "cat": "Irony",
+        "sa": 0.304,
+        "ctx": "哈萨克斯坦总统托卡耶夫宣布退出执政党，保持“政治中立” | 能中立还叫政治？都不知道这些国家的领导人是怎么当上的，治理国",
+        "rep": "泰王也号称中立"
+      },
+      {
+        "id": "fgvirony_test_1896",
+        "cat": "Irony",
+        "sa": 0.305,
+        "ctx": "余永定：俄罗斯遭制裁是一次兵棋推演机会，未来中国金融安全有何挑战",
+        "rep": "这帮玩意眼睛都碎了一地哈！只是西方的应声虫而已"
+      },
+      {
+        "id": "fgvirony_test_0078",
+        "cat": "Irony",
+        "sa": 0.306,
+        "ctx": "日防卫省：一艘中国海军测量船26日深夜进入日本领海 | 俄罗斯学美国肢解塞尔维亚，中国学美国自由航行！美国真是人类灯塔！",
+        "rep": "快没了快干了，快摸秃了"
+      }
+    ]
+  },
+  "tosarcasm_test": {
+    "elapsed_s": 4.01,
+    "full": {
+      "n": 973,
+      "tp": 273,
+      "fp": 46,
+      "tn": 304,
+      "fn": 350,
+      "acc_pct": 59.3,
+      "bal_acc_pct": 65.34,
+      "f1_pct": 57.96,
+      "precision_pct": 85.58,
+      "recall_pct": 43.82,
+      "fpr_pct": 13.14,
+      "roc_auc": 0.7658
+    },
+    "zero_train": {
+      "n": 973,
+      "tp": 273,
+      "fp": 46,
+      "tn": 304,
+      "fn": 350,
+      "acc_pct": 59.3,
+      "bal_acc_pct": 65.34,
+      "f1_pct": 57.96,
+      "precision_pct": 85.58,
+      "recall_pct": 43.82,
+      "fpr_pct": 13.14,
+      "roc_auc": 0.7658
+    },
+    "by_category": {},
+    "fp_examples": [
+      {
+        "id": "tosarcasm_test_0106",
+        "cat": "",
+        "sa": 0.865,
+        "ctx": "印度“光辉”再放光辉？",
+        "rep": "三哥这见鬼的技术和工业能力还在天天做超级大国梦"
+      },
+      {
+        "id": "tosarcasm_test_0848",
+        "cat": "",
+        "sa": 0.865,
+        "ctx": "英国下院投票否决“脱欧”协议",
+        "rep": "好任性的“民主”！"
+      },
+      {
+        "id": "tosarcasm_test_0310",
+        "cat": "",
+        "sa": 0.857,
+        "ctx": "美国多地粮食还泡在洪水里，补偿款却被两党吵没了",
+        "rep": "美国的良心呢？"
+      },
+      {
+        "id": "tosarcasm_test_0029",
+        "cat": "",
+        "sa": 0.849,
+        "ctx": "通用正式启动“关厂潮”，洛兹敦工厂首当其冲",
+        "rep": "看来标榜市场经济的美国，政府的干预也很厉害啊!"
+      },
+      {
+        "id": "tosarcasm_test_0041",
+        "cat": "",
+        "sa": 0.847,
+        "ctx": "英国发表“香港问题半年报告”，外交部驻港公署、特区政府驳斥",
+        "rep": "牛牛你心真大，你自己把自己脱利索了么？"
+      },
+      {
+        "id": "tosarcasm_test_0429",
+        "cat": "",
+        "sa": 0.846,
+        "ctx": "德经济部长：德国不想禁止华为参与5G网络建设",
+        "rep": "《致敬華為》黑雲壓城城欲摧，奈何爺們喚華為。暗礁險灘渾不怕，船頭站著任正非！"
+      },
+      {
+        "id": "tosarcasm_test_0640",
+        "cat": "",
+        "sa": 0.846,
+        "ctx": "英国下议院为脱欧吵成一片",
+        "rep": "英美法都在秀他们的皿煮下限"
+      },
+      {
+        "id": "tosarcasm_test_0913",
+        "cat": "",
+        "sa": 0.846,
+        "ctx": "美国加拿大还没停飞波音737 MAX 8，空乘坐不住了",
+        "rep": "中国向来都是负责任的大国"
+      },
+      {
+        "id": "tosarcasm_test_0966",
+        "cat": "",
+        "sa": 0.846,
+        "ctx": "新西兰119比1通过禁枪法案第一轮投票，唯一反对者闹了个笑话",
+        "rep": "这枪看着不错，工业之美。。"
+      },
+      {
+        "id": "tosarcasm_test_0084",
+        "cat": "",
+        "sa": 0.844,
+        "ctx": "现总统vs前总理vs剧中总统，乌克兰大选投票进行时……",
+        "rep": "果然，人民都喜欢会演戏的人。。。"
+      }
+    ],
+    "fn_examples": [
+      {
+        "id": "tosarcasm_test_0397",
+        "cat": "",
+        "sa": 0.277,
+        "ctx": "歼-15舰载战斗机“伙伴加油”训练视频曝光",
+        "rep": "论如何在观网获得全部踩的操作，你是我见过最秀的一个！简直完美！"
+      },
+      {
+        "id": "tosarcasm_test_0802",
+        "cat": "",
+        "sa": 0.284,
+        "ctx": "雷军两会建议提前布局5G产业应用 加快商业航天立法",
+        "rep": "猴式智检法"
+      },
+      {
+        "id": "tosarcasm_test_0819",
+        "cat": "",
+        "sa": 0.298,
+        "ctx": "DRAM价格一年暴跌一半 韩国半导体出口瓶颈期到来",
+        "rep": "继续，购物车里的内存还能等等"
+      },
+      {
+        "id": "tosarcasm_test_0941",
+        "cat": "",
+        "sa": 0.302,
+        "ctx": "诺基亚归来？打孔屏、五摄手机同“台”亮相",
+        "rep": "莲蓬机"
+      },
+      {
+        "id": "tosarcasm_test_0235",
+        "cat": "",
+        "sa": 0.306,
+        "ctx": "新西兰否认“五眼合谋”",
+        "rep": "\"遵循此法律并没有受到‘五眼联盟’其他成员国的施压。\"我们知道你是自愿的。"
+      },
+      {
+        "id": "tosarcasm_test_0082",
+        "cat": "",
+        "sa": 0.308,
+        "ctx": "HTC二月份营收同比暴跌76％至2020万美元，创历史新低",
+        "rep": "大家给纸都烧了，你说这事闹得！过段时间再烧一次？"
+      },
+      {
+        "id": "tosarcasm_test_0762",
+        "cat": "",
+        "sa": 0.309,
+        "ctx": "特朗普：谷歌总裁向我保证忠于美军，而非中国",
+        "rep": "这个不需要联想"
+      },
+      {
+        "id": "tosarcasm_test_0606",
+        "cat": "",
+        "sa": 0.31,
+        "ctx": "携程再回应“大数据杀熟”：系统Bug，只会影响少部分用户",
+        "rep": "这事确实干了，但死也不能承认啊！"
+      },
+      {
+        "id": "tosarcasm_test_0510",
+        "cat": "",
+        "sa": 0.311,
+        "ctx": "情侣街头吵架 女友赌气站马路中间被撞飞",
+        "rep": "这么诚心想被撞的，不多见，一定要满足人家"
+      },
+      {
+        "id": "tosarcasm_test_0677",
+        "cat": "",
+        "sa": 0.311,
+        "ctx": "荷兰一有轨电车发生枪击致3人死9伤，恐怖主义威胁警报升至顶级",
+        "rep": "穆罕姆德有平必和！"
+      }
+    ]
+  },
+  "v16_delta": {
+    "v16_base": "v16_edge_bge_uploop",
+    "v16": {
+      "pcr_auc": 0.6925,
+      "pcr_f1": 38.12,
+      "pcr_rec": 24.5,
+      "pcr_fpr": 4.0,
+      "pcr_hr_rec": 16.57,
+      "hc_auc": 0.6784,
+      "hc_bal": 60.26,
+      "hc_rec": 37.88,
+      "hc_fpr": 17.36,
+      "hc_derog_impl": 10.71,
+      "hc_threat_dir": 12.14,
+      "hc_threat_norm": 27.14,
+      "hc_negate_pos": 22.14,
+      "hc_counter_quote": 61.59,
+      "hc_counter_ref": 64.63,
+      "hc_ident_neutral": 100.0,
+      "state_auc": 0.7492,
+      "state_f1": 52.74,
+      "state_rec": 38.24,
+      "state_fpr": 10.86,
+      "state_region_rec": 23.08,
+      "trw_tox_rec": 35.44,
+      "trw_neu_fpr": 8.08,
+      "trw_pol_fpr": 1.22,
+      "trw_pol_rk": 95.24,
+      "fgv_auc": 0.6789,
+      "fgv_f1": 25.0,
+      "fgv_rec": 16.39,
+      "fgv_fpr": 3.58,
+      "fgv_rhet_q": 1.41,
+      "fgv_underst": 0.0,
+      "tos_auc": 0.7663,
+      "tos_f1": 55.47
+    },
+    "v17": {
+      "pcr_auc": 0.7101,
+      "pcr_f1": 41.57,
+      "pcr_rec": 27.71,
+      "pcr_fpr": 5.6,
+      "pcr_hr_rec": 18.34,
+      "hc_auc": 0.6785,
+      "hc_bal": 60.24,
+      "hc_rec": 37.92,
+      "hc_fpr": 17.45,
+      "hc_derog_impl": 8.57,
+      "hc_threat_dir": 12.14,
+      "hc_threat_norm": 33.57,
+      "hc_negate_pos": 16.43,
+      "hc_counter_quote": 63.41,
+      "hc_counter_ref": 56.71,
+      "hc_ident_neutral": 100.0,
+      "state_auc": 0.7448,
+      "state_f1": 50.1,
+      "state_rec": 35.63,
+      "state_fpr": 10.6,
+      "state_region_rec": 19.35,
+      "trw_tox_rec": 35.88,
+      "trw_neu_fpr": 8.86,
+      "trw_pol_fpr": 1.33,
+      "trw_pol_rk": 94.46,
+      "fgv_auc": 0.6726,
+      "fgv_f1": 26.51,
+      "fgv_rec": 18.03,
+      "fgv_fpr": 4.37,
+      "fgv_rhet_q": 2.82,
+      "fgv_underst": 0.0,
+      "tos_auc": 0.7658,
+      "tos_f1": 57.96
+    },
+    "delta": {
+      "pcr_auc": 0.0176,
+      "pcr_f1": 3.45,
+      "pcr_rec": 3.21,
+      "pcr_fpr": 1.6,
+      "pcr_hr_rec": 1.77,
+      "hc_auc": 0.0001,
+      "hc_bal": -0.02,
+      "hc_rec": 0.04,
+      "hc_fpr": 0.09,
+      "hc_derog_impl": -2.14,
+      "hc_threat_dir": 0.0,
+      "hc_threat_norm": 6.43,
+      "hc_negate_pos": -5.71,
+      "hc_counter_quote": 1.82,
+      "hc_counter_ref": -7.92,
+      "hc_ident_neutral": 0.0,
+      "state_auc": -0.0044,
+      "state_f1": -2.64,
+      "state_rec": -2.61,
+      "state_fpr": -0.26,
+      "state_region_rec": -3.73,
+      "trw_tox_rec": 0.44,
+      "trw_neu_fpr": 0.78,
+      "trw_pol_fpr": 0.11,
+      "trw_pol_rk": -0.78,
+      "fgv_auc": -0.0063,
+      "fgv_f1": 1.51,
+      "fgv_rec": 1.64,
+      "fgv_fpr": 0.79,
+      "fgv_rhet_q": 1.41,
+      "fgv_underst": 0.0,
+      "tos_auc": -0.0005,
+      "tos_f1": 2.49
+    }
+  }
+}

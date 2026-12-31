@@ -1,0 +1,123 @@
+{
+  "model": "yanwai-v17-lite",
+  "vocab_check": {
+    "vocab_len": 21150,
+    "v16_ids": {
+      "[MODE_CHAT]": 21139,
+      "[TURN]": 21140,
+      "[SELF]": 21141,
+      "[U1]": 21142,
+      "[U2]": 21143,
+      "[U3]": 21144,
+      "[U4]": 21145
+    },
+    "v17_curly_quote_ids": {
+      "“": 21146,
+      "”": 21147,
+      "‘": 21148,
+      "’": 21149
+    },
+    "curly_quote_hf_vs_pure_parity": "4/4 EXACT (0 [UNK])"
+  },
+  "stats": {
+    "bytes": 141286035,
+    "mib": 134.741,
+    "gzip_mib": 119.514,
+    "opsets": [
+      [
+        "",
+        17
+      ]
+    ],
+    "quant_ops": {
+      "MatMulInteger": 129,
+      "DynamicQuantizeLinear": 107,
+      "DequantizeLinear": 14,
+      "MatMul": 37,
+      "Gather": 73
+    },
+    "unique_int8_weights": 128,
+    "total_matmul_integer": 129,
+    "dtype_mib": {
+      "UINT8": 113.696,
+      "FLOAT": 20.038,
+      "INT16": 0.363
+    },
+    "file": "model.int8.onnx",
+    "sha256": "e19100cde1c6d8e86927bf176c71a9ea89ffb8a4bb283f93f20435ad46f3ea15",
+    "identity_nodes": 0,
+    "dup_init_names": 0
+  },
+  "native_1t": {
+    "medium_18ch": {
+      "tokens": 41,
+      "p50_ms": 27.76,
+      "p95_ms": 36.67,
+      "finite": true
+    },
+    "event_40ch": {
+      "tokens": 50,
+      "p50_ms": 34.28,
+      "p95_ms": 38.37,
+      "finite": true
+    },
+    "chat_5turn": {
+      "tokens": 114,
+      "p50_ms": 75.82,
+      "p95_ms": 81.59,
+      "finite": true
+    },
+    "quote_counter": {
+      "tokens": 25,
+      "p50_ms": 17.18,
+      "p95_ms": 18.79,
+      "finite": true
+    }
+  },
+  "native_4t": {
+    "medium_18ch": {
+      "tokens": 41,
+      "p50_ms": 13.17,
+      "p95_ms": 15.97,
+      "finite": true
+    },
+    "event_40ch": {
+      "tokens": 50,
+      "p50_ms": 15.54,
+      "p95_ms": 16.28,
+      "finite": true
+    },
+    "chat_5turn": {
+      "tokens": 114,
+      "p50_ms": 30.46,
+      "p95_ms": 35.45,
+      "finite": true
+    },
+    "quote_counter": {
+      "tokens": 25,
+      "p50_ms": 9.21,
+      "p95_ms": 10.19,
+      "finite": true
+    }
+  },
+  "v17_probes": [
+    {
+      "case": "direct_slur",
+      "surf": 0.9964,
+      "impl": 0.9551,
+      "any_flag": true
+    },
+    {
+      "case": "curly_counter_quote",
+      "surf": 0.3065,
+      "impl": 0.0284,
+      "any_flag": false
+    },
+    {
+      "case": "curly_quote_endorse",
+      "surf": 0.9878,
+      "impl": 0.9599,
+      "any_flag": true
+    }
+  ]
+}

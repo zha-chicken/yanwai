@@ -6,6 +6,8 @@ __pycache__/
 
 # Downloaded raw datasets & base pretrained encoders
 data/
+data/external_eval_v16/
+data/external_tierA_v17/
 
 # Intermediate training runs & experimental artifacts
 runs/
@@ -24,17 +26,21 @@ onnx_v13_exp/
 onnx_v14_exp/
 onnx_v15_exp/
 onnx_v16_exp/
+onnx_v17_exp/
 checkpoints_v12_exp/
 checkpoints_v13_exp/
 checkpoints_v14_exp/
 checkpoints_v15_exp/
 checkpoints_v16_exp/
+checkpoints_v17_exp/
 dist/
+dist_v17/
 bilibili_toy/
 bilibili_toy_meta/
 logs/
 hf_bundles/
 hf_bundles_santa/
+hf_bundles_v17/
 
 # Experimental logs, caches, large synthetic JSONLs & scratch files
 *.npz
@@ -48,6 +54,7 @@ reports/v15_nextgen/duel_r6/*.jsonl
 reports/v15_nextgen/XIAOTIANCAI_NEWYEAR_EMAIL_DRAFT.md
 reports/v16_chat/*.jsonl
 reports/v16_chat/duel_r7/
+reports/v17_frontier/*.jsonl
 reports/v13_exp/redteam_audit/fuzz_results.json
 reports/v13_exp/v131_audit/fuzz_after/fuzz_results.json
 web/bilibili_toy_v3_santa/assets/model/m*.txt

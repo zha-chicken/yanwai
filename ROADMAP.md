@@ -4,6 +4,20 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 
 ---
 
+## Shipped Milestone: Yanwai v17 (`yanwai-v17`, `2026-12-31`, `feature_version=17`, 100% Apache-2.0 / MIT / CC-BY-4.0)
+
+> Independent 11-benchmark & 4-pillar report: [`reports/v17_frontier/V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md) · Zero-leakage cert: [`v17_zero_leakage_audit.json`](reports/v17_frontier/v17_zero_leakage_audit.json) · Author's raw notes: [`originals.md`](originals.md)
+
+- [x] **`feature_version=17` Four-Blindspot Surgical Architecture + Chinese Curly-Quote `“”‘’` Un-UNK**: Un-UNKed `“”‘’` across both `V=21,150` server and `V=10,000` pruned edge vocabs (`4/4` exact `HF == PureChineseWordPieceTokenizer` parity, `0` `[UNK]`); added SP15-pure quote-attribution pooling `v17_quote_proj` (`step0_diff=0.00e+00`, `SP15_ctx_only_v17_grads=0.0` across all 8 quote params) + multi-syllable `clean_anchor_text` KD (`94.1%–99.7%` recovery) + Gold-Guarded 3-teacher soft KD (`0.50 Santa-14B + 0.30 Santa-8B + 0.20 v16-lite`).
+- [x] **100% Commercial-Clean Tier-A Pack (`19,385` rows) & 11-Benchmark `0/0` Zero-Leakage Gate**: Integrated 6 permissive external Tier-A sources (`YiMeng` Apache-2.0, `ToMBench` MIT, `Chinese_Humor` MIT, `COIG-CQIA` CC-BY-4.0, `KdConv` Apache-2.0, `SocialEval` MIT) + original Apache-2.0 blindspot curricula (`0` NC rows; `YYTiffany` independently audited & rejected `0` rows due to `3.01%` bystander-abuse `label=0` poisoning); certified `hard_leaks=0`, `jac_ge_0.55=0` across all 11 benchmarks + `6,971` duels.
+- [x] **4/4 Slots (`5/5` ONNX Exports) Verified (`4/4` Live `ort-wasm 1.20.1` + `5/5` `Stream v3`)**:
+  - 🖥️ **`yanwai-v17-lite` (`134.74 MiB` SQ-I8, Apache-2.0)**: **16/16 `HateCheck-Mandarin` clean sweep (`AUC 0.7751 +3.26pt`, `BalAcc 68.0% +3.8pp`, `ident_neutral 100%`)**, **`ToSarcasm 0.8105` (first `> 0.810`)**, **`SCCD 0.8726`**, **`ToxiCloak 0.8248 / unseen 0.8259`**, **`Replay119 67/119`**, **`Suite H 20/0 (0.9959)`**, **`Diag31 31/31`**, **`PCR F1 45.0% (AR 63.3%)`**, **`STATE 0.7770`**, **`WATCH_CHAT_V16 0.0% FPR`**, **`YOUTH_WATCH 91.9% / 0.6% FPR / CF 24/24`**.
+  - 🔁 **`yanwai-v17-edge-bge-uploop` (`16.10 MiB` `+23.0 KiB` `4L→6L` UpLoop `82:95`, MIT)**: **ALL-TIME `<= 18 MiB` multi-turn chat record (`WATCH_CHAT_V16 91.7% Acc / 91.3% F1 / 86/96 exact / c1=100% / c6 0/48 FP`)**, **`YOUTH_WATCH 88.3% (+3.7pp)`**, **`PCR +0.0176 AUC / +3.5pp F1`**, **`COLD ab FPR 16.92% (-5.68pp)`**. (`edge-bge` `16.08 MiB` lifted all 4 blindspots simultaneously incl. `PCR +0.0250 AUC / HR 20.1%`, `FGVIrony F1 +4.8pp / RhetQ 3×`, `Suite H 0.9814`.)
+  - ⌚ **`yanwai-v17-watch-10m` (`10.59 MiB` QAT-I4 & `17.71 MiB` Pure-I8, Apache-2.0)**: **`10.59M` beats `134.6M` `v16-lite` on `HateCheck` (`0.7515 AUC`)**, best fleet counter-quote shield (`67.7% / 74.4%`, `+6.1/+7.9pp`), **`WATCH_CHAT_V16 I8 90.9% / 90.0% F1 / 0.9905 AUC / 0.5% FPR`**, **`YOUTH_WATCH I8 89.1% (CF 24/24)`**, **`COLD ab FPR 16.17% (-6.58pp)`**, `R1 fp_traps 5.0%` (halved!).
+- [x] **Official GitHub Release `yanwai-v17` & 4-Repo HuggingFace Hub Launch**: `dist_v17/` 8 SHA-256 verified assets + live HF repos (`zha-chicken/yanwai-v17-{lite,edge-bge-uploop,edge-bge,watch-10m}`).
+
+---
+
 ## Shipped Milestone: Yanwai v16 (`yanwai-v16`, `2026-12-30`, `feature_version=16`, 100% Apache-2.0 / MIT)
 
 > Author's raw inspiration & design reflections: [`originals.md`](originals.md) · Full technical report: [`reports/v16_chat/YANWAI_V16_REPORT.md`](reports/v16_chat/YANWAI_V16_REPORT.md) · Independent verification report: [`reports/v16_chat/YANWAI_V16_FINAL_VERIFICATION_REPORT.md`](reports/v16_chat/YANWAI_V16_FINAL_VERIFICATION_REPORT.md)
@@ -45,14 +59,14 @@ All probes listed below are **strictly held-out evaluation cases** — any futur
 - [x] **Promoted Server/Mid/Large Ladder**: 🏆 **`yanwai-santa-lite-v2`** (`133.99 MiB` INT8, ALL-TIME ENCODER KING: **`COLD 0.9133`** > 8B Teacher, `anti_bias 15.3%`, **`SCCD Imp 0.7787`**, **`TC unseen 0.8250`**, **`Diag31 31/31`**, `349/350t` Duel), **`yanwai-santa-mini`** (`44.19 MiB` INT4, all-time `R1 fp_traps 3.3%`, `Diag31 30/31`), **`yanwai-santa-large`** (`24L`, **PERFECT `Suite H 21/0 · 1.000 · 14/14`**, **`72/119` Replay**, `anti_bias 15.1%`).
 - [x] **Official GitHub Release `yanwai-santa` (`17` Verified Assets + 3 Bilibili Toy v3 Santa Offline Bundles)**: Full report in [`reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md`](reports/v14_exp/YANWAI_SANTA_RELEASE_REPORT.md) & [`reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md`](reports/v14_exp/duel_r5/SANTA_FINAL_11MODEL_DUEL_REPORT.md).
 
-## Next Up Backlog (Post-`v16`)
+## Next Up Backlog (`v18` Research Targets & Distribution)
 
-- [x] **HuggingFace Hub Sync & Static Space Upgrade (`yanwai-santa`)**: Published all 9 promoted `yanwai-santa-*` repos, Collection, and upgraded Live WASM Space (`zha-chicken/yanwai` running `edge2x-lert-v2` `17.39 MiB` Pure-INT8).
-- [x] **Multi-Domain Calibration Drift Cure (`CalGuard`)**: Solved `bge-v3` `th_host(ev)=0.7713` drift via principled dev-only `scripts/v15_nextgen/cal_stability_guard.py` (shipped in `yanwai-nextgen` & `yanwai-v16`).
-- [x] **Native Multi-Turn Speaker-Aware Chat Window (`fv=16`)**: Shipped zero-LLM-summary multi-turn smartwatch chat understanding across `10.54 MiB`–`134.56 MiB` (`yanwai-v16`).
-- [ ] **HuggingFace Hub Sync & Live WASM Space Upgrade for `yanwai-v16` (`fv=16`)**: Publish `yanwai-v16-*` repos and upgrade Live WASM Space with interactive multi-turn group-chat demo mode upon user approval.
-- [ ] **Bilibili Toy Live Upgrade (`v128015` → Toy v3/v4)**: Publish updated Toy bundle (`yanwai-santa` v3 or `yanwai-v16` `watch-10m` / `edge-bge-uploop`) to Bilibili Toy upon user approval.
-- [ ] **Longer Chat Windows (`8–12` Turns) & Depth-Expanded `18L/24L×256` UpLoop/LLaMA-Pro**: Extend native speaker-aware framing past 6 turns and test `18L/24L×256` (`12.84 / 15.48 MiB` INT4) with shared task-head bottleneck (`-3.2M` params).
+- [x] **HuggingFace Hub Sync (`yanwai-v17`, 4 Repos)**: Published `zha-chicken/yanwai-v17-{lite,edge-bge-uploop,edge-bge,watch-10m}` (`Apache-2.0` / `MIT`, zero NC) alongside `yanwai-santa` 9-repo Collection.
+- [x] **4-Blindspot Surgical Frontier (`fv=17`)**: Shipped curly-quote `“”‘’` un-UNK, SP15-pure quote-attribution pooling, multi-syllable clean-anchor KD, and 11-benchmark `0/0` zero-leakage certification (`HateCheck 16/16` sweep on `lite`, `91.3% F1` `<= 18 MiB` chat record on `edge-bge-uploop`, `0.7515` `HateCheck` on `10.59 MiB` `watch-10m`).
+- [ ] **Full-Clause Extreme-Profanity Counter-Quotes on `lite` (`v18` Target #1)**: While `watch-10m` gained `+6.1/+7.9pp` on counter-speech quotes (`67.7% / 74.4%`), `v17-lite`'s stronger `surf_head` + `py_fl` still triggers (`sf ~0.99`) on multi-clause extreme profanity quotes inside condemnation frames (`counter_quote_nh 53.0%`) even as `impl` drops to `0.11–0.35`. Expand `p1_counter_quote_benign` to full multi-clause profanity quotes paired with matching-severity `quote_endorse` controls.
+- [ ] **Open-Vocab Xiaohongshu Memes (`PCR HR 14.8–20.1%`) & `STATE Region` Recall (`17.2–19.4%`) (`v18` Target #2)**: Preserve the `-1.5` to `-6.6pp` `COLD anti_bias` cleanliness gain while lifting open-vocabulary cultural meme cloaking (`PCR HR`) and subtle regional stereotype recall under balanced standalone thresholds.
+- [ ] **Deadpan News Understatement (`FGVIrony Understatement 0.0%`) (`v18` Target #3)**: `Rhetorical Q` tripled (`1.4% -> 4.2%`) and `ToSarcasm` hit `0.8105 AUC`, while dry understatement still sits below the conservative `th_sarc(social) ~0.80` floor (high-recall sarcasm users can use the `sensitive` profile).
+- [ ] **Live WASM Space & Bilibili Toy Upgrade to `yanwai-v17`**: Upgrade `zha-chicken/yanwai` Static Space (with interactive multi-turn group-chat mode) and Bilibili Toy to `yanwai-v17-watch-10m` (`10.59 MiB` / `17.71 MiB`) or `yanwai-v17-edge-bge-uploop` (`16.10 MiB`) upon user approval.
 
 ---
 

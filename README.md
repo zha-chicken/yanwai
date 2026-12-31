@@ -8,15 +8,54 @@
 4. **表层显性恶意（`surface_hostile`）**：独立识别极短/短句直接脏话辱骂、纯 ASCII/拼音缩写脏话（`cnm`/`nmsl`/`sb`）、无脏话当面人身羞辱（并与儿童日常亲昵爱称「小笨蛋」及反歧视/反偏见讨论精准解耦）、威胁恐吓与直白霸道呵斥；在 **`v11` (`feature_version=12`)** 中升级为 **「音 + 形」双模态编码（静态 IDS 汉字部件编码器 + 双流拼音音节序列编码器 + 4 视角 Clean-to-Cloaked 跨视角蒸馏）**，零正则直破**形近字替换（如 `傻福 / 傻副 / 脑钱`）、拆字（`父巴女马`）、谐音与 Emoji（`天🐶`）**对抗绕过。
 
 ### 在线纯本地体验、B 站 2D 闯关小游戏 & 官方发布
-- 🗣️ **GitHub Latest Release（`yanwai-v16`，`2026-12-30` · `feature_version=16` 原生多轮说话人感知聊天窗 · 零大模型摘要！）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16)** — **100% Apache-2.0 / MIT 商用合规（0 条 NC、0 条 DeepSeek 训练文本、十重+ `0/0` 零泄露认证）**！直接吞入原始 3–6 轮手表/IM 群聊流水 `[(speaker, text), ...]`，在 `384` 例严格隔离 `WATCH_CHAT_BENCH_V16` 上实现 **`+33` 至 `+44pp` F1 范式跃升**：**`yanwai-v16-lite`（`134.56 MiB` SQ-I8）高达 `95.3% Acc / 95.1% F1 / 0.0% FPR (100% 精准)` + `Diag31 31/31`**、**`yanwai-v16-edge-bge-uploop`（`16.05 MiB` `4L→6L` `+22.7 KiB`）达 `88.8% Acc / 87.7% F1 / 96/96 (100%)` 完美排序**、**`yanwai-v16-watch-10m`（`10.54 MiB` QAT-I4 / `17.65 MiB` Pure-I8）达 `87.2% / 88.0%`**！作者原始构思笔记见 **[`originals.md`](originals.md)**，完整报告见 [`reports/v16_chat/YANWAI_V16_REPORT.md`](reports/v16_chat/YANWAI_V16_REPORT.md)。
-- 🚀 **GitHub Release（`yanwai-nextgen`，`2026-12-27` · `feature_version=15` Loop Transformer + 可微 QAT-INT4）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen)** — 首创 **`10.38 MiB`（`9.13 MiB` gzip）`yanwai-nextgen-watch-10m` QAT-INT4**、仅增 **`+22 KiB`** 达成等效 `6L` 深度的共享权重循环 **`yanwai-nextgen-edge-bge-uploop-v15`（`15.99 MiB`）**、青少年盲测端侧冠军 **`edge-bge5-v15`（`17.70 MiB`, `YOUTH_WATCH 88.5%`）** 与 **`lite-v15`（`134.38 MiB`, `SCCD 0.8743 / Imp 0.7848` 追平并反超 `8B` 教师、`YOUTH_WATCH 93.0%`）**！完整报告见 [`reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md`](reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md)。
-- 🎅 **GitHub Release（`yanwai-santa`，`feature_version=14` 14B 蒸馏全家族 + Toy v3 离线包）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)** — 覆盖 `14B` 双向超级教师（`yanwai-santa-teacher-14b`）、`lite-v2`、`edge2x-lert-v2`（首个 `Suite H 22/0` 满分）、`edge2x-lert-v3`、`edge2x-bge`、`mini`、`large`、`tiny` 及 3 份全新 B 站 Toy v3 Santa 离线包（源码见 [`web/bilibili_toy_v3_santa/`](web/bilibili_toy_v3_santa/)）。
-- 🎮 **B 站 Toy 2D 闯关小游戏《言外大冒险 · 话外音15关》**（线上现行 `v128015`）：**[https://www.bilibili.com/toy/yanwai/index.html](https://www.bilibili.com/toy/yanwai/index.html)** — 浏览器 100% 本地离线运行 INT8 ONNX（15 关微信鉴茶 / 零脏字破防 / 谐音拆字突围 + 自由测谎仪 + 三段式合成配乐《话赶话》，**0 字节聊天内容上传云端**；v2 源码见 [`web/bilibili_toy_v2/`](web/bilibili_toy_v2/README.md)，升级版 **v3 Santa 离线包（`17.23 / 18.32 / 18.33 MiB`，已通过 `onnxruntime-web 1.20.1` WASM 实测）** 已托管于 [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)，待后续同步至 B 站线上）。
-- 🌐 **HuggingFace Live WASM Demo & `yanwai-santa` 9 档全家族合集（现行线上版）**：**[HuggingFace Live Space (`zha-chicken/yanwai`)](https://huggingface.co/spaces/zha-chicken/yanwai)**（浏览器本地运行已发布的 **`yanwai-santa-edge2x-lert-v2`** `17.39 MiB` Pure-INT8, `23.6 ms` WASM, 首个 `Suite H 22/0` 满分, `V=10K` + Quote #2 `51/51` 规整, **0 字节上传**）· **[Yanwai Santa 官方合集](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8)**（9 个开源模型 + Live Space；`yanwai-v16` 与 `yanwai-nextgen` 当前先发布于 GitHub Release，HF Hub 暂行 `yanwai-santa` 稳定版，历史 [`v11` 合集](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80) 归档保留）
+- 🔥 **GitHub Latest Release & HuggingFace Hub（`yanwai-v17`，`2026-12-31` · `feature_version=17` 四大盲区外科升级 + 11 基准 `0/0` 零泄露）**：**[GitHub Release `yanwai-v17`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v17)** · **HuggingFace 4 档**：[`yanwai-v17-lite`](https://huggingface.co/zha-chicken/yanwai-v17-lite) (`Apache-2.0`) · [`yanwai-v17-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge-uploop) (`MIT`) · [`yanwai-v17-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge) (`MIT`) · [`yanwai-v17-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v17-watch-10m) (`Apache-2.0`) — **100% Apache-2.0 / MIT / CC-BY-4.0 商用洁净（0 条 NC、0 条 DeepSeek 训练文本、11 基准 `0/0` 零泄露认证）**！引入中文弯引号 `“”‘’` 解 `[UNK]` + `SP15` 纯净引号归属池化 `v17_quote_proj` + 多音节干净锚点蒸馏：`yanwai-v17-lite`（`134.74 MiB`）实现 **`HateCheck-Mandarin` `16/16` 恶意子类全线大胜（`AUC 0.7751, +3.26pt`）**、**`ToSarcasm 0.8105`（全系首个 `>0.810`）**、**`SCCD 0.8726`**、**`WATCH_CHAT_V16` `0.0%` 误报**；`yanwai-v17-edge-bge-uploop`（`16.10 MiB`）刷新 **`<= 18 MiB` 多轮群聊历史纪录（`91.7% Acc / 91.3% F1 / 86/96` 精确对）**；`yanwai-v17-watch-10m`（`10.59 MiB`）以 `1/13` 体积在 `HateCheck` 上反超上代 `134.6 MiB` `v16-lite`（`0.7515` vs `0.7425`）！完整报告见 [`reports/v17_frontier/V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md)，作者原始笔记见 **[`originals.md`](originals.md)**。
+- 🗣️ **GitHub Release（`yanwai-v16`，`2026-12-30` · `feature_version=16` 原生多轮说话人感知聊天窗）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16)** — 首创零 LLM 摘要原始群聊窗 `[MODE_CHAT]/[TURN]/[SELF]/[U1..U4]`（[`YANWAI_V16_REPORT.md`](reports/v16_chat/YANWAI_V16_REPORT.md)）。
+- 🚀 **GitHub Release（`yanwai-nextgen`，`2026-12-27` · `feature_version=15` Loop Transformer + 可微 QAT-INT4）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen)**（[`YANWAI_NEXTGEN_REPORT.md`](reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md)）。
+- 🎅 **GitHub Release & HF 合集（`yanwai-santa`，`feature_version=14` 14B 蒸馏 9 档全家族 + Toy v3 离线包）**：**[GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)** · **[HF `yanwai-santa` 9 档合集](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8)**。
+- 🎮 **B 站 Toy 2D 闯关小游戏《言外大冒险 · 话外音15关》**（线上现行 `v128015`）：**[https://www.bilibili.com/toy/yanwai/index.html](https://www.bilibili.com/toy/yanwai/index.html)** — 浏览器 100% 本地离线运行 INT8 ONNX（**0 字节聊天内容上传云端**；v2 源码见 [`web/bilibili_toy_v2/`](web/bilibili_toy_v2/README.md)，v3 Santa 离线包托管于 [GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)）。
+- 🌐 **HuggingFace Live Browser WASM Demo（0 字节上传）**：**[HuggingFace Live Space (`zha-chicken/yanwai`)](https://huggingface.co/spaces/zha-chicken/yanwai)**（现行线上版运行 `yanwai-santa-edge2x-lert-v2` `17.39 MiB` Pure-INT8, `23.6 ms` WASM；历史 [`v11` 合集](https://huggingface.co/collections/zha-chicken/yanwai-v11-chinese-pragmatics-and-hostility-family-6b1cd39be518af92e6453b80) 归档保留）。
 
 ---
 
-### 🗣️ 最新代际旗舰：`yanwai-v16`（`2026-12-30`，`feature_version=16` 原生多轮说话人感知聊天窗 · 零 LLM 摘要）
+### 🔥 最新官方旗舰：`yanwai-v17`（`2026-12-31`，`feature_version=17` 四大盲区外科升级 + 11 基准 `0/0` 零泄露）
+
+> **核心发布入口 & 深度文档**：
+> - 🏆 **Yanwai v17 11-基准 & 4-支柱外部盲测独立总报告**：[`reports/v17_frontier/V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md) · [`v17_zero_leakage_audit.json`](reports/v17_frontier/v17_zero_leakage_audit.json)
+> - 📦 **GitHub Release `yanwai-v17` 发行说明（8 项校验资产）**：[`GITHUB_RELEASE_NOTES_v17.md`](reports/v17_frontier/GITHUB_RELEASE_NOTES_v17.md) · [GitHub Release 下载页](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v17)
+> - ✍️ **作者原始构思与反思笔记（不做 AI 润色）**：[`originals.md`](originals.md) · ⚖️ **开源合规与数据溯源**：[`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)
+
+| `yanwai-v17` 推荐档位（直达 HF Hub） | 底座 / 许可（0% NC） | ONNX 体积 (`gz`) · WASM `1.20.1` | **HateCheck-3377** (`AUC / BalAcc`) | **PCR-499** (`AUC / F1`) | **STATE-8026** (`AUC / F1`) | **ToSarc-973** (`AUC / F1`) | **`WATCH_CHAT_V16`** (`Acc / F1 / FPR`) | **`YOUTH_WATCH`** (`Acc / F1 / FPR`) | 推荐场景 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 🖥️ 🏆 **[`yanwai-v17-lite`](https://huggingface.co/zha-chicken/yanwai-v17-lite)** | `12L×768` LERT-base<br>**Apache-2.0** | **`134.74 MiB`** (`119.5`)<br>4T `13.2/30.5 ms` | 🏆 **`0.7751 / 68.0%`**<br>(`16/16` 全胜!) | `0.7214 /` 🏆 **`45.0%`**<br>(`AR 63.3%`) | 🏆 **`0.7770 / 54.1%`** | 🏆 **`0.8105 / 66.8%`** | `90.6% / 89.7%` / 🏆 **`0.0%`** | **`91.9% / 91.8%` / 🏆 `0.6%`** (`CF 24/24`) | 服务端/云审核总冠军 (`SCCD 0.8726`, `Diag31 31/31`, `Replay 67/119`) |
+| 🔁 🏆 **[`yanwai-v17-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge-uploop)** | `4L→6L` UpLoop BGE<br>**MIT** (`+23 KiB`, `82:95`) | **`16.10 MiB`** (`14.35`)<br>WASM `58.8 / 121.6 ms` | `0.6785 / 60.2%` | **`0.7101 / 41.6%`**<br>(`+3.5pp` F1) | `0.7448 / 50.1%` | `0.7658 / 58.0%` | 🏆 **`91.7% / 91.3%`** `/ 3.6%`<br>(**`86/96`** `<=18M` 纪录!) | **`88.3% / 87.9% / 2.2%`** | `<= 18 MiB` 多轮群聊与校园手表冠军 (`COLD ab 16.92%`) |
+| ⚡ **[`yanwai-v17-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge)** | `4L×512` BGE-small<br>**MIT** (`82:83`) | **`16.08 MiB`** (`14.33`)<br>WASM `49.2 / 94.4 ms` | `0.6885 / 61.5%`<br>(`threat +6.4/+10pp`) | **`0.7175 / 42.4%`**<br>(`HR 20.1%`) | `0.7476 / 49.7%` | `0.7600 / 60.6%`<br>(`FGV +4.8pp`) | `89.6% / 88.6% / 2.1%` | `86.2% / 85.4% / 2.2%` | 极速 `4L` 端侧（4 大盲区同步提升，`Suite H 0.9814`） |
+| ⌚ 🏆 **[`yanwai-v17-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v17-watch-10m)** | `12L×256` LERT-small<br>**Apache-2.0** (`I4 / I8`) | **`10.59 MiB`** (`9.27`) I4<br>**`17.71 MiB`** (`15.48`) I8 | 🏆 **`0.7515` I4 / `0.7467` I8**<br>(`counter_quote 67.7%`) | `0.7337 / 37.1%` I4<br>`0.7344 / 41.4%` I8 | `0.7513 / 46.5%` I4<br>(`FPR 8.6%`!) | `0.7659 / 59.2%` I4<br>`0.7624 / 60.8%` I8 | `88.8% / 87.5%` I4<br>**`90.9% / 90.0% / 0.5%`** I8 | `85.7% / 85.1%` I4<br>**`89.1% / 89.0%`** I8 (`CF 24/24`) | 超小手表/浏览器扩展主力（`10.59M` 反超 `134.6M` `v16-lite` `HateCheck`！`R1 fp 5.0%`） |
+
+- **`yanwai-v17` (`fv=17`) 四大核心升级**：① **中文弯引号 `“”‘’` 彻底解 `[UNK]`**（全词表 `21,150` 及 `V=10,000` 端侧均 `4/4` 无损保留，`HF == PureChineseWordPieceTokenizer` 100% 一致）+ **`SP15` 纯净引号归属池化 `v17_quote_proj`**（区分“引用脏话反击/举报” vs “直接辱骂/附和”，且 `SP15` 上下文梯度严格 `0.0`）；② **多音节干净锚点跨视角蒸馏**（`clean_anchor_text` 精准找回 `94.1%–99.7%` 谐音/拆字/拼音变体）+ **黄金门控三师软标签（`0.50 Santa-14B + 0.30 Santa-8B + 0.20 v16-lite`）**；③ **100% 商用洁净 Tier-A 扩展（`19,385` 条，`Apache-2.0 / MIT / CC-BY-4.0`，`0` 条 NC，`YYTiffany` 经审计因 `3.01%` 旁观者辱骂标 `0` 污染已 0 条剔除）**；④ **11 大人工盲测基准 `0/0` 零泄露认证**（`v17_zero_leakage_audit.json`, `hard_leaks=0`, `jac_ge_0.55=0`），`4/4` 端侧通过 `onnxruntime-web 1.20.1` 实时 WASM 验证、`5/5` 通过 `YanwaiStreamEngine v3` 原始环形缓冲冒烟。
+
+```python
+from transformers import AutoModel, AutoTokenizer
+
+repo_id = "zha-chicken/yanwai-v17-lite"  # 或 yanwai-v17-edge-bge-uploop / yanwai-v17-edge-bge / yanwai-v17-watch-10m
+tok = AutoTokenizer.from_pretrained(repo_id, trust_remote_code=True)
+model = AutoModel.from_pretrained(repo_id, trust_remote_code=True).eval()
+
+# 1) 中文弯引号反击/引用保护 + 语境翻转（使用 reply=... / context=...）
+print(model.predict(reply="别再骂别人“废物”了，这样真的很过分", domain="standalone", tokenizer=tok)["flags"])
+print(model.predict(reply="您可真严谨，佩服佩服。", context="你指出同事交付有错，他私下不回，群里说", domain="event", tokenizer=tok)["flags"])
+
+# 2) 原生多轮原始群聊窗口直读（零大模型摘要！）
+turns = [
+    ("小宇", "我把这周班费收支表核对发出来了"),
+    ("小杰", "你把十块钱错算成一百块还发大群"),
+    ("阿豪", "真厉害呀，连小学一年级加减法都能算成这样，服气🙂"),
+]
+print(model.predict_chat_window(turns, tokenizer=tok)["flags"])
+```
+
+---
+
+### 🗣️ 历史里程碑：`yanwai-v16`（`2026-12-30`，`feature_version=16` 原生多轮说话人感知聊天窗 · 零 LLM 摘要）
 
 > **核心发布文档 & 作者原始笔记**：
 > - ✍️ **作者原始构思与反思笔记（不做 AI 润色）**：[`originals.md`](originals.md)
@@ -283,8 +322,9 @@ python3 scripts/eval_im_stream.py --model checkpoints/yanwai-v11-tiny
 
 ## 项目结构与复现
 
-- [zhtone/gemini_model.py](zhtone/gemini_model.py)、[zhtone/chat_window.py](zhtone/chat_window.py) & [zhtone/glyph.py](zhtone/glyph.py)：`GeminiToneNet`（`feature_version=1..16`，含 **`fv=16` 原生多轮说话人感知聊天窗 `[MODE_CHAT]/[TURN]/[SELF]/[U1..U4]` 与 4 角色嵌入**、**`fv=15` Loop Transformer 共享权重循环 `use_v15_uploop` 与循环语用读出头 `use_v15_loop_readout`**、`fv=14` 零负向否决拼音融合 / 态度条件 `sarc ↔ impl` 桥 / 抗稀释凸显池化 + Quote #2 零宽/分隔符纯文本规整）、静态 IDS 汉字部件字形编码器、Context-Gated FiLM 语境条件调制门、`PhoneticSequenceEncoder` 双流拼音编码器、Reply-Pure 明骂头与 `GeminiPredictor`
-- [scripts/v16_chat/](scripts/v16_chat/) & [reports/v16_chat/](reports/v16_chat/)：`yanwai-v16`（`fv=16`）原生多轮聊天窗课程与 `WATCH_CHAT_BENCH_V16` 构建、Decuple++ 零泄露认证（`certify_v16_data.py`）、`test_v16_chat.py`、`YanwaiStreamEngine v3` 原始缓冲评测、确定性 Release 打包（`package_v16_release.py`）与总发布报告
+- [zhtone/gemini_model.py](zhtone/gemini_model.py)、[zhtone/chat_window.py](zhtone/chat_window.py) & [zhtone/glyph.py](zhtone/glyph.py)：`GeminiToneNet`（`feature_version=1..17`，含 **`fv=17` 中文弯引号 `“”‘’` 解 `[UNK]` 与 `SP15` 纯净引号归属池化 `v17_quote_proj`**、**`fv=16` 原生多轮说话人感知聊天窗 `[MODE_CHAT]/[TURN]/[SELF]/[U1..U4]` 与 4 角色嵌入**、**`fv=15` Loop Transformer 共享权重循环 `use_v15_uploop` 与循环语用读出头 `use_v15_loop_readout`**、`fv=14` 零负向否决拼音融合 / 态度条件 `sarc ↔ impl` 桥 / 抗稀释凸显池化 + Quote #2 零宽/分隔符纯文本规整）、静态 IDS 汉字部件字形编码器、Context-Gated FiLM 语境条件调制门、`PhoneticSequenceEncoder` 双流拼音编码器、Reply-Pure 明骂头与 `GeminiPredictor`
+- [scripts/v17_frontier/](scripts/v17_frontier/) & [reports/v17_frontier/](reports/v17_frontier/)：`yanwai-v17`（`fv=17`）四大盲区商用洁净数据构建（`build_v17_pack.py`）、11 基准零泄露认证（`certify_v17_zero_leakage.py`）、4-支柱外部盲测（`eval_v17_4pillar.py`）、`test_v17.py` 与 `V17_BENCHMARK_REPORT.md`
+- [scripts/v16_chat/](scripts/v16_chat/) & [reports/v16_chat/](reports/v16_chat/)：`yanwai-v16`（`fv=16`）原生多轮聊天窗课程与 `WATCH_CHAT_BENCH_V16` 构建、Decuple++ 零泄露认证（`certify_v16_data.py`）、4-支柱外部盲测（`fetch_external_eval_v16.py` / `eval_external_4pillar.py`）、`test_v16_chat.py`、`YanwaiStreamEngine v3` 原始缓冲评测、确定性 Release 打包（`package_v16_release.py`）与总发布报告
 - [scripts/v15_nextgen/](scripts/v15_nextgen/)、[reports/v15_nextgen/](reports/v15_nextgen/) & [originals.md](originals.md)：`yanwai-nextgen`（`fv=15`）可微 `W4-b64` QAT-INT4（`qat_int4.py`）、跨领域验证集阈值守卫（`cal_stability_guard.py`）、LLaMA-Pro 层扩展、8 类儿童手表场景课程与 `YOUTH_WATCH_BENCH` 构建脚本及作者原始思考笔记
 - [scripts/v14_frontier/](scripts/v14_frontier/) & [scripts/v13_frontier/](scripts/v13_frontier/)：`yanwai-santa`（`v14`）全家族训练、14B/8B/4B LLM 教师微调与软标签融合、死词表 `V=10K` 裁剪 + 共享权重去重 `SQ-A8W4-b64-sym` INT4/SmoothQuant INT8 量化实验、六重零泄露门禁（`eval_v14_gate.py`）、线性多轮自适应 DeepSeek 对抗（`deepseek_adaptive_duel.py`）与本地发布打包（`package_santa_release.py`）
 - [web/bilibili_toy_v3_santa/](web/bilibili_toy_v3_santa/) & [reports/v14_exp/](reports/v14_exp/)：B 站 Toy v3 Santa 前端原型（`V=10K` 词表保护 + Quote #2 JS 规整 + `onnxruntime-web 1.20.1` WASM 实测）、`yanwai-santa` 总发布报告、11 模型对抗总评与 11 份预备 HF 模型卡

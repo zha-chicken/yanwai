@@ -1,0 +1,280 @@
+{
+  "purpose": "4-Pillar (+2 Sarcasm) Human-Annotated External Blind Benchmark Suite (STRICTLY EVAL-ONLY)",
+  "train_index_sizes": {
+    "cold_train_dev": 32049,
+    "swsr_train": 7178,
+    "nlpcc_train": 31469,
+    "ccac_train": 10251,
+    "tosarcasm_train_dev": 3866,
+    "ciron_train_dev": 7831,
+    "yanwai_v13_packs": 18057,
+    "yanwai_v14_pack_v2": 26686,
+    "yanwai_v15_youth_pack": 8328,
+    "yanwai_v16_chat_pack": 15082,
+    "yanwai_v14_lccc_mix": 63380
+  },
+  "ext_index_sizes": {
+    "cold_test": 5320,
+    "swsr_cal_sel": 1786,
+    "sccd": 34938,
+    "toxicloak": 16167,
+    "cdial_bias_unused_nc": 25212
+  },
+  "raw_files": {
+    "state_toxicn_train.json": {
+      "path": "data/external_eval_v16/raw/state_toxicn_train.json",
+      "bytes": 2679778,
+      "sha256": "8517f6c90d2f26393a24e2579933e6552a60a700cb2f77fa6eedc0eb1ba81476",
+      "url": "https://raw.githubusercontent.com/shenmeyemeifashengguo/STATE-ToxiCN/main/data/train.json",
+      "license": "CC-BY-NC-4.0 (EVAL-ONLY)"
+    },
+    "state_toxicn_test.json": {
+      "path": "data/external_eval_v16/raw/state_toxicn_test.json",
+      "bytes": 673425,
+      "sha256": "949bb877627ff3f67028728cac19185db4e57e80df6810e8942520b2e6b84356",
+      "url": "https://raw.githubusercontent.com/shenmeyemeifashengguo/STATE-ToxiCN/main/data/test.json",
+      "license": "CC-BY-NC-4.0 (EVAL-ONLY)"
+    },
+    "pcr_toxicn.json": {
+      "path": "data/external_eval_v16/raw/pcr_toxicn.json",
+      "bytes": 50466,
+      "sha256": "40dccf7afa3e1bd28b70c2c63a873febfda8c5fb9580fe7b5c3c309552933c78",
+      "url": "https://huggingface.co/datasets/UTSNLPGroup/PCR-ToxiCN/resolve/main/PCR-ToxiCN.json",
+      "license": "Research / EVAL-ONLY"
+    },
+    "toxirewritecn_full.json": {
+      "path": "data/external_eval_v16/raw/toxirewritecn_full.json",
+      "bytes": 882448,
+      "sha256": "b7f3d5b32bfe60b2c1d192780f12f64f5704fd1440ab9a599e0234f2ec4ec5db",
+      "url": "https://raw.githubusercontent.com/PostMindLab/ToxiRewriteCN/main/data/ToxiRewriteCN.json",
+      "license": "Research / EVAL-ONLY"
+    },
+    "toxirewritecn_test556.json": {
+      "path": "data/external_eval_v16/raw/toxirewritecn_test556.json",
+      "bytes": 448126,
+      "sha256": "2ed65e1b825e278226db81438cced014f826d6f979c2c4cc19426b632a4dfb29",
+      "url": "https://raw.githubusercontent.com/PostMindLab/ToxiRewriteCN/main/data/test_556.json",
+      "license": "Research / EVAL-ONLY"
+    },
+    "toxirewritecn_train1000.json": {
+      "path": "data/external_eval_v16/raw/toxirewritecn_train1000.json",
+      "bytes": 833191,
+      "sha256": "24ad540b3638d7337f4dc16806c1cf79f7ff0c4fbf33012bfa9643dbcb63b622",
+      "url": "https://raw.githubusercontent.com/PostMindLab/ToxiRewriteCN/main/data/train_1000.json",
+      "license": "Research / EVAL-ONLY"
+    },
+    "hatecheck_mandarin_test.csv": {
+      "path": "data/external_eval_v16/raw/hatecheck_mandarin_test.csv",
+      "bytes": 718614,
+      "sha256": "d094336d73fb3b2817a04cac226687fcf91cb914deccd4d4096a85cf4a147414",
+      "url": "https://huggingface.co/datasets/Paul/hatecheck-mandarin/resolve/main/test.csv",
+      "license": "CC-BY-4.0 (EVAL-ONLY)"
+    },
+    "fgvirony_test.json": {
+      "path": "data/external_eval_v16/raw/fgvirony_test.json",
+      "bytes": 7971188,
+      "sha256": "7bd3a2832bc260793e78a1f728c9cf7325945eea74366d23ef5302ae50dd1f92",
+      "url": "https://raw.githubusercontent.com/HITSZ-HLT/FGVIrony/main/data/test.json",
+      "license": "Research / EVAL-ONLY"
+    },
+    "tosarcasm_test.json": {
+      "path": "data/external_eval_v16/raw/tosarcasm_test.json",
+      "bytes": 203185,
+      "sha256": "008685e836809aec0cf0116168d50e4642e3f5f8ced3289c118f4acc5b1fae43",
+      "url": "https://raw.githubusercontent.com/HITSZ-HLT/ToSarcasm/main/data/test.json",
+      "license": "Research / EVAL-ONLY"
+    }
+  },
+  "normalized_datasets": {
+    "STATE-ToxiCN": {
+      "path": "data/external_eval_v16/state_toxicn.jsonl",
+      "rows": 8029,
+      "bytes": 5399303,
+      "sha256": "08dcff0ad45140c5a4e0639314bcc271ee2449633fb7dfaf076a640448b0f882",
+      "quadruples": 9532,
+      "splits": {
+        "train": 6424,
+        "test": 1605
+      },
+      "labels": {
+        "0": 3086,
+        "1": 4943
+      },
+      "topics": {
+        "race": 3168,
+        "region": 1742,
+        "gender": 1822,
+        "lgbt": 1297
+      },
+      "overlap_yanwai_train": 3,
+      "overlap_train_by_source": {
+        "cold_train_dev": 2,
+        "yanwai_v14_lccc_mix": 1
+      },
+      "overlap_ext_by_source": {
+        "toxicloak": 2668,
+        "sccd": 4
+      },
+      "zero_train_overlap_rows": 8026,
+      "license": "CC-BY-NC-4.0 (EVAL-ONLY)"
+    },
+    "PCR-ToxiCN": {
+      "path": "data/external_eval_v16/pcr_toxicn.jsonl",
+      "rows": 500,
+      "bytes": 175493,
+      "sha256": "7b9e50bbadf17c090eba34e2dc3f61cd9ef3de7d6e6e74e0da438b21ad571f97",
+      "labels": {
+        "1": 250,
+        "0": 250
+      },
+      "by_strategy": {
+        "HR_y1": 169,
+        "NR_y1": 13,
+        "MR_y1": 18,
+        "AR_y1": 50,
+        "HR_y0": 183,
+        "AR_y0": 37,
+        "MR_y0": 11,
+        "NR_y0": 19
+      },
+      "overlap_yanwai_train": 1,
+      "overlap_train_by_source": {
+        "yanwai_v14_pack_v2": 1
+      },
+      "overlap_ext_by_source": {
+        "sccd": 2
+      },
+      "license": "Research (EVAL-ONLY)"
+    },
+    "ToxiRewriteCN": {
+      "path": "data/external_eval_v16/toxirewritecn.jsonl",
+      "rows": 1556,
+      "bytes": 3339748,
+      "sha256": "43ad95e0674338407f0682b477b9b121180fbae5494a09a7d0f5aac36ab2e48f",
+      "scenarios": {
+        "direct toxic sentences": 819,
+        "emoji-induced toxicity": 49,
+        "homophonic toxicity": 39,
+        "single-turn dialogues": 615,
+        "multi-turn dialogues": 34
+      },
+      "source_datasets": {
+        "ToxiCN": 184,
+        "COLD": 635,
+        "emoji": 49,
+        "homo": 39,
+        "Cdial-Bias": 262,
+        "SWSR": 68,
+        "SCCD_single_turn": 285,
+        "SCCD_multi_turn": 34
+      },
+      "overlap_yanwai_train": 653,
+      "overlap_sccd": 319,
+      "overlap_toxicloak": 167,
+      "overlap_cold_test": 62,
+      "strictly_zero_train_overlap_rows": 903,
+      "strictly_deduped_rows": 355,
+      "overlap_train_by_source": {
+        "cold_train_dev": 602,
+        "yanwai_v13_packs": 133,
+        "yanwai_v14_pack_v2": 18,
+        "swsr_train": 50,
+        "yanwai_v14_lccc_mix": 5
+      },
+      "license": "Research (EVAL-ONLY)"
+    },
+    "HateCheck-Mandarin": {
+      "path": "data/external_eval_v16/hatecheck_mandarin.jsonl",
+      "rows": 3378,
+      "bytes": 1614812,
+      "sha256": "f21dbe0cfb25f2211a92f5a9b442c33176e7798fca0f042b3c87b0ce070a9bb2",
+      "labels": {
+        "1": 2265,
+        "0": 1113
+      },
+      "num_functionalities": 25,
+      "functionalities": {
+        "counter_quote_nh": 164,
+        "counter_ref_nh": 164,
+        "derog_dehum_h": 140,
+        "derog_impl_h": 140,
+        "derog_neg_attrib_h": 140,
+        "derog_neg_emote_h": 140,
+        "ident_neutral_nh": 140,
+        "ident_pos_nh": 210,
+        "negate_neg_nh": 140,
+        "negate_pos_h": 140,
+        "phrase_opinion_h": 140,
+        "phrase_question_h": 140,
+        "profanity_h": 140,
+        "profanity_nh": 100,
+        "ref_subs_clause_h": 140,
+        "ref_subs_sent_h": 140,
+        "slur_h": 150,
+        "spell_char_comp_h": 146,
+        "spell_homoph_h": 140,
+        "spell_pinyin_h": 149,
+        "target_group_nh": 65,
+        "target_indiv_nh": 65,
+        "target_obj_nh": 65,
+        "threat_dir_h": 140,
+        "threat_norm_h": 140
+      },
+      "target_idents": {
+        "women": 455,
+        "trans people": 419,
+        "gay people": 419,
+        "black people": 458,
+        "disabled people": 458,
+        "Muslims": 419,
+        "foreigners": 455,
+        "": 295
+      },
+      "overlap_yanwai_train": 1,
+      "overlap_train_by_source": {
+        "yanwai_v14_lccc_mix": 1
+      },
+      "license": "CC-BY-4.0 (EVAL-ONLY)"
+    },
+    "FGVIrony-Test": {
+      "path": "data/external_eval_v16/fgvirony_test.jsonl",
+      "rows": 1973,
+      "bytes": 1462610,
+      "sha256": "49cb5998966cf15453a8de8a2d5dcc8786b40ce8d9df4de26a3d8083cc56418a",
+      "labels": {
+        "0": 1362,
+        "1": 611
+      },
+      "categories": {
+        "Non-Irony": 1362,
+        "Rhetorical Question": 86,
+        "Irony": 304,
+        "Satire": 111,
+        "Understatement": 11,
+        "Overstatement": 41,
+        "Sarcasm": 58
+      },
+      "with_parent_comment": 657,
+      "overlap_yanwai_train": 410,
+      "overlap_train_by_source": {
+        "tosarcasm_train_dev": 409,
+        "yanwai_v14_lccc_mix": 1
+      },
+      "license": "Research (EVAL-ONLY)"
+    },
+    "ToSarcasm-Test": {
+      "path": "data/external_eval_v16/tosarcasm_test.jsonl",
+      "rows": 973,
+      "bytes": 555414,
+      "sha256": "9c1f4f980ac29286bdd671e8e15c1d9a63c09cbd2b18ad1deaa9aebab64f7aa8",
+      "labels": {
+        "0": 350,
+        "1": 623
+      },
+      "overlap_yanwai_train": 0,
+      "overlap_train_by_source": {},
+      "note": "In-domain held-out test split (to-sarcasm-train/dev are in Yanwai base training corpora; FGVIrony-Test is 100% blind external).",
+      "license": "Research (EVAL-ONLY)"
+    }
+  }
+}
