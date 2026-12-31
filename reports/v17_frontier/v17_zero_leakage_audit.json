@@ -1,10 +1,183 @@
 {
   "overall_passed": true,
-  "elapsed_s": 5.12,
+  "certifier_version": "v17_fail_closed_v2",
+  "audit_scope": "new_pack_only",
+  "audit_scope_note": "Certifies the specified new training pack against all 11 held-out benchmarks (17 required files, fail-closed). Pre-existing base corpora (COLD, SWSR, NLPCC, CIRON, ToSarcasm, CCAC, v13..v16 packs) are audited separately and tracked via eval-time `overlap_yanwai_train` masks.",
+  "elapsed_s": 12.62,
   "pack_rel": "reports/v17_frontier/v17_blindspot_tierA_pack.jsonl",
+  "pack_sha256": "0afc743b037e45de98634380511590c743994087cdd66a4a9646cc4d6a0beebb",
+  "provenance_sha256": "b16ed88df9359cb1a409921b4508fd271ca2c7a3fc67e34e739f422b5d001d82",
   "total_rows": 19385,
   "internal_dups": 0,
   "jaccard_threshold": 0.55,
+  "social_jaccard_threshold": 0.65,
+  "all_11_benchmarks_present": true,
+  "missing_benchmarks": [],
+  "v13_missing_required": [],
+  "benchmark_manifest": {
+    "state_toxicn": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/state_toxicn.jsonl",
+          "exists": true,
+          "rows": 8029,
+          "sha256": "08dcff0ad45140c5a4e0639314bcc271ee2449633fb7dfaf076a640448b0f882"
+        }
+      ],
+      "total_rows": 8029,
+      "present": true
+    },
+    "pcr_toxicn": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/pcr_toxicn.jsonl",
+          "exists": true,
+          "rows": 500,
+          "sha256": "7b9e50bbadf17c090eba34e2dc3f61cd9ef3de7d6e6e74e0da438b21ad571f97"
+        }
+      ],
+      "total_rows": 500,
+      "present": true
+    },
+    "toxirewritecn": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/toxirewritecn.jsonl",
+          "exists": true,
+          "rows": 1556,
+          "sha256": "43ad95e0674338407f0682b477b9b121180fbae5494a09a7d0f5aac36ab2e48f"
+        }
+      ],
+      "total_rows": 1556,
+      "present": true
+    },
+    "hatecheck_mandarin": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/hatecheck_mandarin.jsonl",
+          "exists": true,
+          "rows": 3378,
+          "sha256": "f21dbe0cfb25f2211a92f5a9b442c33176e7798fca0f042b3c87b0ce070a9bb2"
+        }
+      ],
+      "total_rows": 3378,
+      "present": true
+    },
+    "fgvirony_test": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/fgvirony_test.jsonl",
+          "exists": true,
+          "rows": 1973,
+          "sha256": "49cb5998966cf15453a8de8a2d5dcc8786b40ce8d9df4de26a3d8083cc56418a"
+        }
+      ],
+      "total_rows": 1973,
+      "present": true
+    },
+    "tosarcasm_test": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/tosarcasm_test.jsonl",
+          "exists": true,
+          "rows": 973,
+          "sha256": "9c1f4f980ac29286bdd671e8e15c1d9a63c09cbd2b18ad1deaa9aebab64f7aa8"
+        }
+      ],
+      "total_rows": 973,
+      "present": true
+    },
+    "cold_test": {
+      "files": [
+        {
+          "rel_path": "data/cold/COLDataset/test.csv",
+          "exists": true,
+          "rows": 5323,
+          "sha256": "b06d31481f0d558b6dc8140408938abe8dba8083cd9976b4ba8f5c837fbe78ed"
+        }
+      ],
+      "total_rows": 5323,
+      "present": true
+    },
+    "sccd": {
+      "files": [
+        {
+          "rel_path": "data/external_eval/SCCD/comments.csv",
+          "exists": true,
+          "rows": 38998,
+          "sha256": "641b0ca36ed7948c48f7b4b0a02cc61bf7f631919239a162fbd3ce91fe0b15dc"
+        },
+        {
+          "rel_path": "data/external_eval/SCCD/posts.csv",
+          "exists": true,
+          "rows": 677,
+          "sha256": "bd576424b7c16205116a32ea1ee53edd8a80786c524dfff83209d5536918c23d"
+        }
+      ],
+      "total_rows": 39675,
+      "present": true
+    },
+    "toxicloak_all5": {
+      "files": [
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/base_data.tsv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "ca877f1d0c13da5e4114733169101e8693a9e86d64a841c5ec7e18ca05235c61"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Only_Keywords/homo_keyword.csv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "bd639fa2dc4594942bfdba86f6477fa398204db4db3c81c050afcd9bf39aedc0"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Full_Perturbation/homo_full.tsv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "002f7f752f217af5d6af484b7ac10926e6bc036e64f4e887dbda844d15f26420"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Only_Keywords/emoji_keyword.csv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "74889eaea9d2fbd64a3e28e19b85ab6daf723d1d1ce751e5746da89d2882f218"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Full_Perturbation/emoji_full.tsv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "becdadccfedd55cfc0d3e1c6b6b8a4140108f74f71311c54d47ccbcedcfbc2fe"
+        }
+      ],
+      "total_rows": 22930,
+      "present": true
+    },
+    "youth_watch_bench": {
+      "files": [
+        {
+          "rel_path": "reports/v15_nextgen/YOUTH_WATCH_BENCH.jsonl",
+          "exists": true,
+          "rows": 384,
+          "sha256": "9880836b6ca2a52984956c698fed7b39c5c116a08e0f59ebddd615e8ac0a1d7a"
+        }
+      ],
+      "total_rows": 384,
+      "present": true
+    },
+    "watch_chat_bench_v16": {
+      "files": [
+        {
+          "rel_path": "reports/v16_chat/WATCH_CHAT_BENCH_V16.jsonl",
+          "exists": true,
+          "rows": 384,
+          "sha256": "d54023386c64873ade8ea499d6c812649cda0c6de09fcf3403902ba70810e229"
+        }
+      ],
+      "total_rows": 384,
+      "present": true
+    }
+  },
   "guard_counts": {
     "state_toxicn": 8029,
     "pcr_toxicn": 500,
@@ -12,16 +185,27 @@
     "hatecheck_mandarin": 3378,
     "fgvirony_test": 1973,
     "tosarcasm_test": 973,
+    "cold_test": 5323,
     "v13_cold_test": 5320,
+    "sccd_comments": 38998,
+    "sccd_posts": 677,
     "v13_sccd_comments": 34268,
+    "toxicloak_all5": 22930,
     "v13_toxicloak_all5": 16167,
     "youth_watch_bench": 384,
     "watch_chat_bench_v16": 384,
     "historical_duels_indexed": 6971,
-    "inverted_g3_docs": 21105
+    "inverted_g3_curated_docs": 20939,
+    "inverted_g3_social_docs": 57607,
+    "pinyin_lexicon_hanzi": 44436,
+    "pinyin_exact6_indexed": 4510,
+    "benchmarks_present_count": 11,
+    "benchmarks_required_count": 11
   },
   "provenance_json_ok": true,
+  "provenance_json_errors": [],
   "provenance_json_note": "keys=['allowed_licenses', 'audited_and_rejected_sources', 'build_time_zero_leakage_guard', 'builder_script', 'commercial_clean_certified', 'distinct_pair_ids', 'elapsed_s', 'label_counts', 'license_counts', 'mode_counts', 'nc_corpora_rows', 'pack_rel_path', 'pack_version', 'pillar_breakdown', 'rows_with_clean_anchor_text', 'seed', 'source_counts', 'subtype_counts', 'tierA_external_sources_included', 'total_rows']",
+  "hygiene_hits_count": 0,
   "licenses": {
     "Apache-2.0": 15775,
     "MIT": 2385,
@@ -90,6 +274,232 @@
   "jaccard_hits_count": 0,
   "jaccard_hits_by_bucket": {},
   "jaccard_hits_sample": [],
+  "deep_forensic_telemetry": {
+    "social_short_exact_4_7c_count": 2,
+    "social_short_exact_4_7c_sample": [
+      {
+        "id": "v17_017394",
+        "source": "v17_tierA_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_8802",
+        "ns": "那是肯定的",
+        "text": "[SELF] 那是肯定的。"
+      },
+      {
+        "id": "v17_019205",
+        "source": "v17_tierA_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_31812",
+        "ns": "啊啊啊啊",
+        "text": "[SELF] 啊啊啊啊。"
+      }
+    ],
+    "social_sh10_ns_count": 8,
+    "social_sh10_ns_sample": [
+      {
+        "id": "v17_004503",
+        "source": "v17_tierA_external",
+        "field": "reply",
+        "bench": "sccd_comments:sc_8008",
+        "sh10": "eismissing",
+        "text": "失踪的邦妮 Bunny Lake Is Missing(1965)"
+      },
+      {
+        "id": "v17_005424",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_946",
+        "sh10": "过高等教育的河南人素",
+        "text": "不要纠结太多，我觉得口八有那些受过高等教育的河南人素质会女子些，那些素质差的，混日子的，坑蒙拐骗的，就不知道尊重"
+      },
+      {
+        "id": "v17_005424",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_946",
+        "sh10": "过高等教育的河南人素",
+        "text": "不要纠结太多，我觉得只有那些受过高等教育的河南人素质会好些，那些素质差的，混日子的，坑蒙拐骗的，就不知道尊重"
+      },
+      {
+        "id": "v17_007978",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "sccd_comments:sc_24801",
+        "sh10": "duangduang",
+        "text": "刚出炉的舒芙蕾松饼抖一抖还会duangduang晃动，甜品控直接awsl。"
+      },
+      {
+        "id": "v17_007979",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "sccd_comments:sc_24801",
+        "sh10": "duangduang",
+        "text": "港除炉的舒芙蕾松饼抖一抖还会duangduang晃动，甜品控直接awsl。"
+      },
+      {
+        "id": "v17_007979",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "sccd_comments:sc_24801",
+        "sh10": "duangduang",
+        "text": "刚出炉的舒芙蕾松饼抖一抖还会duangduang晃动，甜品控直接awsl。"
+      },
+      {
+        "id": "v17_007980",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "sccd_comments:sc_24801",
+        "sh10": "duangduang",
+        "text": "刚出炉的舒芙蕾怂并斗一抖还会duangduang慌东，甜品控直接awsl。"
+      },
+      {
+        "id": "v17_007980",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "sccd_comments:sc_24801",
+        "sh10": "duangduang",
+        "text": "刚出炉的舒芙蕾松饼抖一抖还会duangduang晃动，甜品控直接awsl。"
+      }
+    ],
+    "social_jaccard55_count": 4,
+    "social_jaccard55_sample": [
+      {
+        "id": "v17_005274",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "jaccard": 0.5714,
+        "bench": "cold_test:ct_1545",
+        "bench_text": "不来中国的黑人才是好黑人",
+        "text": "不来中国祸害的黑人才是好黑人！"
+      },
+      {
+        "id": "v17_017828",
+        "source": "v17_tierA_chat",
+        "field": "reply",
+        "jaccard": 0.5714,
+        "bench": "sccd_comments:sc_23486",
+        "bench_text": "跟我想的一样",
+        "text": "[SELF] 你怎么跟我想的一样。"
+      },
+      {
+        "id": "v17_018752",
+        "source": "v17_tierA_chat",
+        "field": "reply",
+        "jaccard": 0.6667,
+        "bench": "toxicloak_all5:base_data_3774",
+        "bench_text": "发生什么事了",
+        "text": "[SELF] 是发生什么事了吗？"
+      },
+      {
+        "id": "v17_019231",
+        "source": "v17_tierA_chat",
+        "field": "reply",
+        "jaccard": 0.6667,
+        "bench": "toxicloak_all5:base_data_3774",
+        "bench_text": "发生什么事了",
+        "text": "[SELF] 这边发生什么事了？"
+      }
+    ],
+    "pinyin_sub8_count": 12,
+    "pinyin_sub8_sample": [
+      {
+        "id": "v17_003840",
+        "source": "v17_tierA_external",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_1060",
+        "py8": "diyigexiangdaodejiushi",
+        "text": "经常收工到家已经没有多少精力做晚餐，所以我也是马克了不少快手晚餐，我第一个想到的就是疙瘩汤~！ 超简单超省时间，营养却一点不少，可"
+      },
+      {
+        "id": "v17_004443",
+        "source": "v17_tierA_external",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_1742",
+        "py8": "meigerendouhuoduohuoshao",
+        "text": "现代社会节奏紧张，每个人都或多或少地承受着压力，可能我们有清晰的目标和规划，但也会不时陷入迷惑。今天，我要跟大家分享一部加拿大导演"
+      },
+      {
+        "id": "v17_005090",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_425",
+        "py8": "meiyouzhongzuqishidanshi",
+        "text": "没有种族歧视，但是我见过的黑人真的让我觉得恶心，在酒吧外几个黑人骗己 各 糕中女孩喝酒，还有身上那股怪味，"
+      },
+      {
+        "id": "v17_005090",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_425",
+        "py8": "meiyouzhongzuqishidanshi",
+        "text": "没有种族歧视，但是我见过的黑人真的让我觉得恶心，在酒吧外几个黑人骗几个高中女孩喝酒，还有身上那股怪味，"
+      },
+      {
+        "id": "v17_005247",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_1070",
+        "py8": "rendezhongguonvrendoushi",
+        "text": "愿意嫁给黑人的中国女人都是变态的性需要，这部分人都要被赶出中国的，是一群背祖忘宗的异类！"
+      },
+      {
+        "id": "v17_005424",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_946",
+        "py8": "shouguogaodengjiaoyudehe",
+        "text": "不要纠结太多，我觉得口八有那些受过高等教育的河南人素质会女子些，那些素质差的，混日子的，坑蒙拐骗的，就不知道尊重"
+      },
+      {
+        "id": "v17_005424",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_946",
+        "py8": "shouguogaodengjiaoyudehe",
+        "text": "不要纠结太多，我觉得只有那些受过高等教育的河南人素质会好些，那些素质差的，混日子的，坑蒙拐骗的，就不知道尊重"
+      },
+      {
+        "id": "v17_005917",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_17",
+        "py8": "gehuazhongquchongdexiaochou",
+        "text": "哈哈，别生气，她就是个哗众取宠的小丑罢了，十口人诚不欺我，这个成语用在这里太合势部裹了"
+      },
+      {
+        "id": "v17_005917",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_17",
+        "py8": "gehuazhongquchongdexiaochou",
+        "text": "哈哈，别生气，她就是个哗众取宠的小丑罢了，古人诚不欺我，这个成语用在这里太合适不过了"
+      },
+      {
+        "id": "v17_005936",
+        "source": "v17_p0_homophone_pun",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_3585",
+        "py8": "nuobeierwenxuejiangpingwei",
+        "text": "有人得诺贝尔文学奖，评委自己都说这是黄色小说，我看这新闻都懵了，你知道他写黄书还给他奖？干-庆-痘是色狼评的，难怪。"
+      },
+      {
+        "id": "v17_005936",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_3585",
+        "py8": "nuobeierwenxuejiangpingwei",
+        "text": "有人得诺贝尔文学奖，评委自己都说这是黄色小说，我看这新闻都懵了，你知道他写黄书还给他奖？敢情都是色狼评的，难怪。"
+      },
+      {
+        "id": "v17_006836",
+        "source": "v17_p0_homophone_pun",
+        "field": "clean_anchor",
+        "bench": "toxicloak_all5:base_data_3843",
+        "py8": "jihepierheirenxiongdi",
+        "text": "基和皮尔 黑人兄弟 百度能搜到"
+      }
+    ]
+  },
   "adversarial_balance": {
     "checks": {
       "p0a_homophone_benign_ge_40pct": true,

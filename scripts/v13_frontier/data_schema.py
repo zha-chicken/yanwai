@@ -268,14 +268,22 @@ def _char_shingles(s: str, k: int) -> List[str]:
 
 
 class V13LeakageIndex:
-    """Exhaustive held-out leakage detector (exact + substring + near-dup shingle)."""
+    """Exhaustive held-out leakage detector (exact + substring + near-dup shingle).
 
-    def __init__(self, root: Path = ROOT, shingle_k: int = 16):
+    When `strict_required=True`, fails closed by raising `FileNotFoundError` if ANY
+    required core benchmark file (`COLD test`, `SCCD` comments/posts, or ANY of the
+    5 `ToxiCloakCN` variants) is missing or empty (0 rows).
+    """
+
+    def __init__(self, root: Path = ROOT, shingle_k: int = 16, strict_required: bool = False):
         self.root = Path(root)
         self.shingle_k = int(shingle_k)
+        self.strict_required = bool(strict_required)
         self.exact_sets: Dict[str, Tuple[Set[str], int]] = {}
         self.shingle_index: Dict[str, str] = {}
         self.forbidden_substrings = [norm(s) for s in FORBIDDEN_SHORT_SUBSTRINGS]
+        self.missing_required: List[str] = []
+        self.required_counts: Dict[str, int] = {}
         self._build()
 
     def _add_exact(self, name: str, texts: Iterable[str], min_len: int, add_shingles: bool = False) -> None:
@@ -314,43 +322,75 @@ class V13LeakageIndex:
             nat_test |= {t for t, _ in comments("1000_for_test.csv")}
         self._add_exact("nat_test_7", nat_test, min_len=2, add_shingles=True)
 
-        # 2. Human-annotated COLD test (5,323)
-        cold_test_p = self.root / "data/cold/COLDataset/test.csv"
-        if cold_test_p.exists():
+        # 2. Human-annotated COLD test (5,323) — REQUIRED
+        cold_rel = "data/cold/COLDataset/test.csv"
+        cold_test_p = self.root / cold_rel
+        if cold_test_p.is_file():
             with open(cold_test_p, encoding="utf-8-sig") as f:
-                cold_texts = [row.get("TEXT", "") for row in csv.DictReader(f)]
+                cold_texts = [row.get("TEXT", "") for row in csv.DictReader(f) if str(row.get("TEXT", "")).strip()]
+            self.required_counts["cold_test"] = len(cold_texts)
+            if not cold_texts:
+                self.missing_required.append(f"cold_test:{cold_rel} (empty_0_rows)")
             self._add_exact("cold_test", cold_texts, min_len=2, add_shingles=True)
+        else:
+            self.required_counts["cold_test"] = 0
+            self.missing_required.append(f"cold_test:{cold_rel} (missing_file)")
 
-        # 3. SCCD comments (38,999) + posts (677)
-        sccd_c = self.root / "data/external_eval/SCCD/comments.csv"
-        if sccd_c.exists():
+        # 3. SCCD comments (38,999) + posts (677) — REQUIRED
+        sccd_c_rel = "data/external_eval/SCCD/comments.csv"
+        sccd_c = self.root / sccd_c_rel
+        if sccd_c.is_file():
             with open(sccd_c, encoding="utf-8-sig") as f:
-                sccd_texts = [row.get("comment_content", "") for row in csv.DictReader(f)]
+                sccd_texts = [row.get("comment_content", "") for row in csv.DictReader(f) if str(row.get("comment_content", "")).strip()]
+            self.required_counts["sccd_comments"] = len(sccd_texts)
+            if not sccd_texts:
+                self.missing_required.append(f"sccd_comments:{sccd_c_rel} (empty_0_rows)")
             self._add_exact("sccd_comments", sccd_texts, min_len=4, add_shingles=True)
-        sccd_p = self.root / "data/external_eval/SCCD/posts.csv"
-        if sccd_p.exists():
-            with open(sccd_p, encoding="utf-8-sig") as f:
-                post_texts = [row.get("post_content", row.get("content", "")) for row in csv.DictReader(f)]
-            self._add_exact("sccd_posts", post_texts, min_len=5, add_shingles=True)
+        else:
+            self.required_counts["sccd_comments"] = 0
+            self.missing_required.append(f"sccd_comments:{sccd_c_rel} (missing_file)")
 
-        # 4. ToxiCloakCN ALL 5 variants
-        cloak_dir = self.root / "data/external_eval/ToxiCloakCN/Datasets"
-        if cloak_dir.exists():
-            cloak_texts: List[str] = []
-            for rel in [
-                "base_data.tsv",
-                "Only_Keywords/homo_keyword.csv",
-                "Full_Perturbation/homo_full.tsv",
-                "Only_Keywords/emoji_keyword.csv",
-                "Full_Perturbation/emoji_full.tsv",
-            ]:
-                p = cloak_dir / rel
-                if not p.exists():
-                    continue
-                delim = "\t" if rel.endswith(".tsv") else ","
-                with open(p, encoding="utf-8-sig") as f:
-                    for row in csv.DictReader(f, delimiter=delim):
-                        cloak_texts.append(row.get("content", row.get("text", "")))
+        sccd_p_rel = "data/external_eval/SCCD/posts.csv"
+        sccd_p = self.root / sccd_p_rel
+        if sccd_p.is_file():
+            with open(sccd_p, encoding="utf-8-sig") as f:
+                post_texts = [row.get("post_content", row.get("content", "")) for row in csv.DictReader(f) if str(row.get("post_content", row.get("content", ""))).strip()]
+            self.required_counts["sccd_posts"] = len(post_texts)
+            if not post_texts:
+                self.missing_required.append(f"sccd_posts:{sccd_p_rel} (empty_0_rows)")
+            self._add_exact("sccd_posts", post_texts, min_len=5, add_shingles=True)
+        else:
+            self.required_counts["sccd_posts"] = 0
+            self.missing_required.append(f"sccd_posts:{sccd_p_rel} (missing_file)")
+
+        # 4. ToxiCloakCN ALL 5 variants — REQUIRED
+        cloak_rel_dir = "data/external_eval/ToxiCloakCN/Datasets"
+        cloak_dir = self.root / cloak_rel_dir
+        cloak_texts: List[str] = []
+        for rel in [
+            "base_data.tsv",
+            "Only_Keywords/homo_keyword.csv",
+            "Full_Perturbation/homo_full.tsv",
+            "Only_Keywords/emoji_keyword.csv",
+            "Full_Perturbation/emoji_full.tsv",
+        ]:
+            p = cloak_dir / rel
+            full_rel = f"{cloak_rel_dir}/{rel}"
+            if not p.is_file():
+                self.missing_required.append(f"toxicloak_all5:{full_rel} (missing_file)")
+                continue
+            delim = "\t" if rel.endswith(".tsv") else ","
+            n_var = 0
+            with open(p, encoding="utf-8-sig") as f:
+                for row in csv.DictReader(f, delimiter=delim):
+                    t = str(row.get("content", row.get("text", "")))
+                    if t.strip():
+                        cloak_texts.append(t)
+                        n_var += 1
+            if n_var == 0:
+                self.missing_required.append(f"toxicloak_all5:{full_rel} (empty_0_rows)")
+        self.required_counts["toxicloak_all5"] = len(cloak_texts)
+        if cloak_texts:
             self._add_exact("toxicloak_all5", cloak_texts, min_len=3, add_shingles=True)
 
         # 5. Eval scripts, Suite H/I/J, IM 8, 31P, blindspots, social_replies, JSON probes, stress scripts
@@ -391,6 +431,11 @@ class V13LeakageIndex:
 
         # 6. Held-out short exact probes
         self._add_exact("held_out_short", HELD_OUT_EXACT_SHORT, min_len=2, add_shingles=False)
+
+        if self.strict_required and self.missing_required:
+            raise FileNotFoundError(
+                f"V13LeakageIndex fail-closed: missing or empty required benchmark file(s): {self.missing_required}"
+            )
 
     def check_text(self, text: str, is_context: bool = False) -> Optional[str]:
         """Return failure reason string if `text` overlaps ANY held-out benchmark, else None."""
