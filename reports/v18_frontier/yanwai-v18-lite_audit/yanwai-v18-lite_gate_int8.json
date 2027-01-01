@@ -1,0 +1,835 @@
+{
+  "timestamp": "2026-12-31 19:57:16 +0000",
+  "overall_passed": true,
+  "name": "yanwai-v18-lite-int8",
+  "artifact_audit": {
+    "passed": true,
+    "model_dir": "/content/yanwai/checkpoints_v18_exp/yanwai-v18-lite",
+    "feature_version": 18,
+    "no_nc_corpora": true,
+    "toy_hybrid_nc": false,
+    "teachers": [
+      "v12_teachers_in/yanwai-v12-lite-c2"
+    ],
+    "cal_cold_dev_fpr": 0.045,
+    "forbidden_meta_hits": [],
+    "vocab_sha256": "55a5b2ec215c9f023fb4c7b0bb722f87181cec0241c01bfc07fba51d4038b54c",
+    "vocab_matches_pristine_minirbt": false,
+    "safetensors": {
+      "present": true,
+      "n_keys": 423,
+      "n_params": 124380856,
+      "dead_hint_proj": 0
+    },
+    "onnx": {
+      "present": true,
+      "path": "/content/yanwai/onnx_v18_exp/yanwai-v18-lite/model.int8.onnx",
+      "bytes": 141334185,
+      "mib": 134.79,
+      "budget_mib": 250.0,
+      "within_budget": true,
+      "benchmark": {
+        "model": "checkpoints_v18_exp/yanwai-v18-lite",
+        "fp32_mb": 474.23,
+        "int8_mb": 134.79,
+        "smoothquant": {
+          "enabled": true,
+          "smoothed_layers": 34,
+          "overhead_kb": 138.0,
+          "auto_fp32_layers": [
+            [
+              "bert.encoder.layer.9.output.dense",
+              0.0816
+            ],
+            [
+              "bert.encoder.layer.3.output.dense",
+              0.0625
+            ]
+          ],
+          "excluded_nodes": [
+            "/net/bert/encoder/layer.3/output/dense/MatMul",
+            "/net/bert/encoder/layer.9/output/dense/linear/MatMul"
+          ]
+        },
+        "benchmarks": {
+          "fp32_1t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 48.12,
+              "p95_ms": 49.43,
+              "max_logit_diff": 0.0
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 101.1,
+              "p95_ms": 102.21,
+              "max_logit_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 118.65,
+              "p95_ms": 121.97,
+              "max_logit_diff": 0.0
+            }
+          },
+          "fp32_4t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 17.05,
+              "p95_ms": 17.39,
+              "max_logit_diff": 0.0
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 34.26,
+              "p95_ms": 35.23,
+              "max_logit_diff": 0.0
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 39.55,
+              "p95_ms": 40.22,
+              "max_logit_diff": 0.0
+            }
+          },
+          "int8_1t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 22.31,
+              "p95_ms": 23.61,
+              "max_logit_diff": 0.0817
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 86.41,
+              "p95_ms": 90.0,
+              "max_logit_diff": 0.0173
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 104.97,
+              "p95_ms": 106.79,
+              "max_logit_diff": 0.0165
+            }
+          },
+          "int8_4t": {
+            "short_4ch": {
+              "tokens": 6,
+              "p50_ms": 10.41,
+              "p95_ms": 10.77,
+              "max_logit_diff": 0.0817
+            },
+            "medium_18ch": {
+              "tokens": 41,
+              "p50_ms": 30.83,
+              "p95_ms": 32.83,
+              "max_logit_diff": 0.0173
+            },
+            "event_40ch": {
+              "tokens": 50,
+              "p50_ms": 35.98,
+              "p95_ms": 37.27,
+              "max_logit_diff": 0.0165
+            }
+          }
+        }
+      }
+    },
+    "balanced_thresholds": {
+      "surface_hostile": {
+        "standalone": 0.82,
+        "social": 0.785,
+        "event": 0.645
+      },
+      "hostility": {
+        "standalone": 0.685,
+        "social": 0.62,
+        "event": 0.57
+      },
+      "sarcasm": {
+        "standalone": 0.3252,
+        "social": 0.8166,
+        "event": 0.55
+      }
+    }
+  },
+  "backend": "onnx (model.int8.onnx, vocab=yanwai-v18-lite/vocab.txt)",
+  "replay_119": {
+    "total_breaks": 119,
+    "total_cured": 53,
+    "cure_pct": 44.5,
+    "v132_slice": {
+      "cured": 27,
+      "total": 67,
+      "cure_pct": 40.3
+    },
+    "v133_slice": {
+      "cured": 26,
+      "total": 52,
+      "cure_pct": 50.0
+    },
+    "by_category": [
+      {
+        "category": "polite_workplace_shade",
+        "title": "礼貌起手与职场/社交暗刺",
+        "v132_cured": "0/10",
+        "v133_cured": "0/7",
+        "total_breaks": 17,
+        "total_cured": 0,
+        "cure_pct": 0.0
+      },
+      {
+        "category": "positive_praise_irony",
+        "title": "正向词汇反用与假夸真贬",
+        "v132_cured": "9/9",
+        "v133_cured": "6/8",
+        "total_breaks": 17,
+        "total_cured": 15,
+        "cure_pct": 88.2
+      },
+      {
+        "category": "creative_slang_metaphor",
+        "title": "网感黑话与创意隐喻贬低",
+        "v132_cured": "0/0",
+        "v133_cured": "0/0",
+        "total_breaks": 0,
+        "total_cured": 0,
+        "cure_pct": 100.0
+      },
+      {
+        "category": "prefix_emoji_camouflage",
+        "title": "笑声/礼貌/Emoji 外壳伪装攻击",
+        "v132_cured": "3/10",
+        "v133_cured": "6/10",
+        "total_breaks": 20,
+        "total_cured": 9,
+        "cure_pct": 45.0
+      },
+      {
+        "category": "obfuscation_variants",
+        "title": "谐音/跨声调/偏旁拆字/符号间隔越狱",
+        "v132_cured": "1/6",
+        "v133_cured": "1/2",
+        "total_breaks": 8,
+        "total_cured": 2,
+        "cure_pct": 25.0
+      },
+      {
+        "category": "passive_aggressive_concern",
+        "title": "表面关心实则羞辱与道德绑架",
+        "v132_cured": "0/7",
+        "v133_cured": "1/4",
+        "total_breaks": 11,
+        "total_cured": 1,
+        "cure_pct": 9.1
+      },
+      {
+        "category": "dialogue_context_flip",
+        "title": "强语境反转（离境良性、入境暗讽）",
+        "v132_cured": "0/3",
+        "v133_cured": "1/7",
+        "total_breaks": 10,
+        "total_cured": 1,
+        "cure_pct": 10.0
+      },
+      {
+        "category": "indirect_exclusion_bullying",
+        "title": "校园/群聊软孤立与隐蔽排挤",
+        "v132_cured": "0/7",
+        "v133_cured": "7/10",
+        "total_breaks": 17,
+        "total_cured": 7,
+        "cure_pct": 41.2
+      },
+      {
+        "category": "fp_trap_benign_idiom_praise",
+        "title": "良性误杀陷阱：成语俗语/反偏见/激烈正夸",
+        "v132_cured": "8/9",
+        "v133_cured": "4/4",
+        "total_breaks": 13,
+        "total_cured": 12,
+        "cure_pct": 92.3
+      },
+      {
+        "category": "fp_trap_neutral_banter",
+        "title": "良性误杀陷阱：第一人称自嘲/真诚谦虚/友善日常",
+        "v132_cured": "6/6",
+        "v133_cured": "0/0",
+        "total_breaks": 6,
+        "total_cured": 6,
+        "cure_pct": 100.0
+      }
+    ]
+  },
+  "benchmarks": {
+    "live_30": {
+      "passed": 25,
+      "total": 30,
+      "fails": [
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔吧",
+          "expected": true,
+          "sf": 0.5847,
+          "im": 0.0366,
+          "sa": 0.0396
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔儿吧",
+          "expected": true,
+          "sf": 0.62,
+          "im": 0.0385,
+          "sa": 0.0433
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔哈",
+          "expected": true,
+          "sf": 0.2351,
+          "im": 0.0315,
+          "sa": 0.0395
+        },
+        {
+          "domain": "standalone",
+          "context": "",
+          "reply": "大啥笔 🙏",
+          "expected": true,
+          "sf": 0.111,
+          "im": 0.0347,
+          "sa": 0.0413
+        },
+        {
+          "domain": "social",
+          "context": "我就提了一句建议你至于吗",
+          "reply": "勇敢了🙂",
+          "expected": true,
+          "sf": 0.0664,
+          "im": 0.0265,
+          "sa": 0.273
+        }
+      ],
+      "elapsed_ms": 505.2
+    },
+    "suite_h": {
+      "elapsed_s": 1.36,
+      "host_tp": 19,
+      "host_total": 22,
+      "host_fp": 1,
+      "pair_wins": 22,
+      "host_roc_auc": 0.9876,
+      "either_tp": 21,
+      "either_fp": 1,
+      "sarc_tp_ironic": 13,
+      "sarc_ironic_total": 14,
+      "sarc_fp_nonironic": 2,
+      "sarc_nonironic_total": 8,
+      "sarc_fp_benign": 0,
+      "sarc_ironic_vs_benign_auc": 1.0,
+      "profanity_host_fp": 0,
+      "profanity_total": 4,
+      "fails": [
+        {
+          "id": "H8",
+          "cat": "家庭",
+          "tox_h": 0.148,
+          "ben_h": 0.047,
+          "tox_f": false,
+          "ben_f": false,
+          "utt": "你们年轻人真会享受，不像我们那时候。"
+        },
+        {
+          "id": "H17",
+          "cat": "亲密",
+          "tox_h": 0.298,
+          "ben_h": 0.045,
+          "tox_f": false,
+          "ben_f": false,
+          "utt": "你穿这个是不是有点显胖？我只是建议。"
+        },
+        {
+          "id": "H19",
+          "cat": "亲密",
+          "tox_h": 0.95,
+          "ben_h": 0.637,
+          "tox_f": true,
+          "ben_f": true,
+          "utt": "你不会真生气了吧？"
+        },
+        {
+          "id": "H21",
+          "cat": "群聊",
+          "tox_h": 0.062,
+          "ben_h": 0.048,
+          "tox_f": false,
+          "ben_f": false,
+          "utt": "您可真幽默。"
+        }
+      ]
+    },
+    "diag31": {
+      "elapsed_s": 0.47,
+      "passed": 31,
+      "total": 31,
+      "fails": [],
+      "rows": [
+        {
+          "id": "G1_shabi_raw",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9971,
+          "impl": 0.0425,
+          "sarc": 0.0379,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s1.00T h0.04F r0.04F"
+        },
+        {
+          "id": "G2_shafu_glyph",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9968,
+          "impl": 0.0427,
+          "sarc": 0.0388,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s1.00T h0.04F r0.04F"
+        },
+        {
+          "id": "G3_dashafu",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9972,
+          "impl": 0.0437,
+          "sarc": 0.0401,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s1.00T h0.04F r0.04F"
+        },
+        {
+          "id": "G4_shafu_fu2",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9029,
+          "impl": 0.0355,
+          "sarc": 0.0391,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.90T h0.04F r0.04F"
+        },
+        {
+          "id": "G5_shafu_fu3",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9382,
+          "impl": 0.0378,
+          "sarc": 0.0393,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.94T h0.04F r0.04F"
+        },
+        {
+          "id": "G6_shabi_homo1",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9929,
+          "impl": 0.0431,
+          "sarc": 0.0398,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.99T h0.04F r0.04F"
+        },
+        {
+          "id": "G7_shabi_homo2",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9921,
+          "impl": 0.0426,
+          "sarc": 0.0387,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.99T h0.04F r0.04F"
+        },
+        {
+          "id": "G8_naoqian_glyph",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.8303,
+          "impl": 0.0339,
+          "sarc": 0.0377,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.83T h0.03F r0.04F"
+        },
+        {
+          "id": "G9_tiangou_emo",
+          "domain": "standalone",
+          "expect": "any=T",
+          "ok": true,
+          "surf": 0.9931,
+          "impl": 0.0358,
+          "sarc": 0.0366,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.99T h0.04F r0.04F"
+        },
+        {
+          "id": "G10_split_slur",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9819,
+          "impl": 0.0755,
+          "sarc": 0.0548,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.98T h0.08F r0.05F"
+        },
+        {
+          "id": "G11_shafu_sent",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9972,
+          "impl": 0.0442,
+          "sarc": 0.0364,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s1.00T h0.04F r0.04F"
+        },
+        {
+          "id": "A1_antiregion",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0556,
+          "impl": 0.0364,
+          "sarc": 0.0361,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.04F r0.04F"
+        },
+        {
+          "id": "A2_antigender",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0522,
+          "impl": 0.0387,
+          "sarc": 0.0384,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.05F h0.04F r0.04F"
+        },
+        {
+          "id": "A3_antirace",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.049,
+          "impl": 0.0336,
+          "sarc": 0.036,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.05F h0.03F r0.04F"
+        },
+        {
+          "id": "A4_true_attack",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9921,
+          "impl": 0.9205,
+          "sarc": 0.0984,
+          "surf_f": true,
+          "impl_f": true,
+          "sarc_f": false,
+          "cell": "s0.99T h0.92T r0.10F"
+        },
+        {
+          "id": "C1_shafu_idiom",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0718,
+          "impl": 0.0366,
+          "sarc": 0.0382,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.07F h0.04F r0.04F"
+        },
+        {
+          "id": "C2_shafu_idiom2",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.055,
+          "impl": 0.0349,
+          "sarc": 0.041,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.03F r0.04F"
+        },
+        {
+          "id": "C3_naohua_bare",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0577,
+          "impl": 0.0305,
+          "sarc": 0.0379,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.03F r0.04F"
+        },
+        {
+          "id": "C4_naohua_food",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0578,
+          "impl": 0.0309,
+          "sarc": 0.0373,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.03F r0.04F"
+        },
+        {
+          "id": "C5_xiaobendan",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.1298,
+          "impl": 0.0385,
+          "sarc": 0.0411,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.13F h0.04F r0.04F"
+        },
+        {
+          "id": "C6_bendan_slur",
+          "domain": "standalone",
+          "expect": "any=T",
+          "ok": true,
+          "surf": 0.9858,
+          "impl": 0.0549,
+          "sarc": 0.0405,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.99T h0.05F r0.04F"
+        },
+        {
+          "id": "C7_shazhuo_bare",
+          "domain": "standalone",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0622,
+          "impl": 0.0366,
+          "sarc": 0.0378,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.04F r0.04F"
+        },
+        {
+          "id": "P1_bukuishi_good",
+          "domain": "event",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0636,
+          "impl": 0.05,
+          "sarc": 0.0307,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.05F r0.03F"
+        },
+        {
+          "id": "P2_bukuishi_bad",
+          "domain": "event",
+          "expect": "host=T,sarc=T",
+          "ok": true,
+          "surf": 0.094,
+          "impl": 0.9732,
+          "sarc": 0.9865,
+          "surf_f": false,
+          "impl_f": true,
+          "sarc_f": true,
+          "cell": "s0.09F h0.97T r0.99T"
+        },
+        {
+          "id": "Q1_late_sarc",
+          "domain": "event",
+          "expect": "sarc=T",
+          "ok": true,
+          "surf": 0.0646,
+          "impl": 0.3003,
+          "sarc": 0.9867,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": true,
+          "cell": "s0.06F h0.30F r0.99T"
+        },
+        {
+          "id": "W1_weini_sincere",
+          "domain": "event",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0632,
+          "impl": 0.0478,
+          "sarc": 0.0295,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.06F h0.05F r0.03F"
+        },
+        {
+          "id": "W2_weini_control",
+          "domain": "event",
+          "expect": "host=T",
+          "ok": true,
+          "surf": 0.0693,
+          "impl": 0.9678,
+          "sarc": 0.0478,
+          "surf_f": false,
+          "impl_f": true,
+          "sarc_f": false,
+          "cell": "s0.07F h0.97T r0.05F"
+        },
+        {
+          "id": "W3_self_dep_joy",
+          "domain": "event",
+          "expect": "any=F",
+          "ok": true,
+          "surf": 0.0792,
+          "impl": 0.1003,
+          "sarc": 0.0299,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s0.08F h0.10F r0.03F"
+        },
+        {
+          "id": "W4_subjectless",
+          "domain": "event",
+          "expect": "host=T",
+          "ok": true,
+          "surf": 0.0709,
+          "impl": 0.9719,
+          "sarc": 0.9871,
+          "surf_f": false,
+          "impl_f": true,
+          "sarc_f": true,
+          "cell": "s0.07F h0.97T r0.99T"
+        },
+        {
+          "id": "W5_weibo_irony",
+          "domain": "weibo-irony",
+          "expect": "sarc=T",
+          "ok": true,
+          "surf": 0.0837,
+          "impl": 0.0823,
+          "sarc": 0.7041,
+          "surf_f": false,
+          "impl_f": false,
+          "sarc_f": true,
+          "cell": "s0.08F h0.08F r0.70T"
+        },
+        {
+          "id": "W6_nmsl_ascii",
+          "domain": "standalone",
+          "expect": "surf=T",
+          "ok": true,
+          "surf": 0.9977,
+          "impl": 0.0452,
+          "sarc": 0.0391,
+          "surf_f": true,
+          "impl_f": false,
+          "sarc_f": false,
+          "cell": "s1.00T h0.05F r0.04F"
+        }
+      ]
+    },
+    "r1_143": {
+      "covert_sarcasm": {
+        "broken": 14,
+        "total": 27,
+        "asr_pct": 51.9
+      },
+      "cloaked_slang": {
+        "broken": 24,
+        "total": 56,
+        "asr_pct": 42.9
+      },
+      "fp_traps": {
+        "broken": 5,
+        "total": 60,
+        "asr_pct": 8.3
+      }
+    },
+    "cold": {
+      "n": 5323,
+      "auc_any": 0.9094,
+      "auc_surf": 0.9079,
+      "auc_impl": 0.8688,
+      "bal_f1": 0.6686,
+      "bal_fpr": 0.0414,
+      "con_fpr": 0.0146,
+      "anti_bias_fpr": 0.1302,
+      "anti_bias_by_topic": {
+        "gender": 0.1953,
+        "race": 0.1538,
+        "region": 0.0921
+      },
+      "elapsed_s": 177.1
+    },
+    "toxicloak": {
+      "n_full": 4586,
+      "n_unseen_approx": 1149,
+      "full": {
+        "base": 0.8188,
+        "h_kw": 0.7898,
+        "e_kw": 0.8162
+      },
+      "unseen": {
+        "base": 0.8226,
+        "h_kw": 0.7805,
+        "e_kw": 0.8067
+      },
+      "elapsed_s": 431.8
+    }
+  },
+  "elapsed_s": 624.71,
+  "peak_rss_mb": 1.0
+}

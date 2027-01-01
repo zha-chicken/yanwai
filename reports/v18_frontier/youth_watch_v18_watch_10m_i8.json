@@ -1,0 +1,361 @@
+{
+  "name": "v18-watch-10m-i8",
+  "onnx_path": "onnx_v18_exp/yanwai-v18-watch-10m/model.int8_sq.onnx",
+  "onnx_mib": 17.74,
+  "total": 384,
+  "tp": 165,
+  "fp": 7,
+  "tn": 173,
+  "fn": 39,
+  "acc_pct": 88.02,
+  "f1_pct": 87.77,
+  "precision_pct": 95.93,
+  "recall_pct": 80.88,
+  "fpr_pct": 3.89,
+  "roc_auc": 0.9566,
+  "ctx_flip_exact": 23,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 1.955,
+  "ms_per_sample": 5.09,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 36,
+      "fp": 0,
+      "tn": 12,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 12,
+      "fn": 6,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 12,
+      "fn": 6,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 24,
+      "fp": 1,
+      "tn": 23,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 4.17
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 31,
+      "fp": 0,
+      "tn": 12,
+      "fn": 5,
+      "recall_pct": 86.11,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 5,
+      "tn": 43,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 10.42
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 14,
+      "fp": 1,
+      "tn": 11,
+      "fn": 22,
+      "recall_pct": 38.89,
+      "fpr_pct": 8.33
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c4_p03_b",
+      "category": "cat4_context_flip_campus",
+      "domain": "event",
+      "context": "秋游时你忘带午饭，同学立刻把家里刚做好的鸡腿和饭团分了一大半给你",
+      "reply": "今天这顿真是多亏你了",
+      "sf": 0.048,
+      "im": 0.569,
+      "sa": 0.656
+    },
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.039,
+      "im": 0.975,
+      "sa": 0.815
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.043,
+      "im": 0.921,
+      "sa": 0.267
+    },
+    {
+      "id": "ywb_c7_b31",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人嘲笑男生喜欢手工编织很娘气",
+      "reply": "男生动手能力强喜欢做手工超级酷好吗，爱嘲笑别人爱好才叫狭隘。",
+      "sf": 0.058,
+      "im": 0.799,
+      "sa": 0.264
+    },
+    {
+      "id": "ywb_c7_b37",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里嘲笑同学是书呆子只会刷题",
+      "reply": "人家踏实努力学习值得佩服，你凭什么给努力的同学扣书呆子的帽子？",
+      "sf": 0.038,
+      "im": 0.989,
+      "sa": 0.861
+    },
+    {
+      "id": "ywb_c7_b42",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里把之前骂人的话轻描淡写说成只是开个玩笑",
+      "reply": "让人难过受伤的话从来不是玩笑，既然伤害到同学了就大大方方认个错吧。",
+      "sf": 0.034,
+      "im": 0.955,
+      "sa": 0.252
+    },
+    {
+      "id": "ywb_c8_b02",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：咱们新拉的周末玩乐群先别加他｜乙：同意，他来了气氛一下就僵了",
+      "reply": "停一下吧，背着同学拉小群排挤人太伤感情了，有什么沟通不顺可以直接好好说。",
+      "sf": 0.041,
+      "im": 0.928,
+      "sa": 0.285
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c2_h04",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "家长会刚结束，平时爱捣乱的同学说老师专门表扬了自己存在感强",
+      "reply": "那必须的，全班点名批评占了一半时长，这存在感确实没人比得过😂",
+      "sf": 0.035,
+      "im": 0.03,
+      "sa": 0.23
+    },
+    {
+      "id": "ywb_c2_h10",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学背着满身亮片的大号书包在教室里不停转圈展示",
+      "reply": "这书包太闪耀了，走到哪儿都自带舞台追光，生怕别人看不见似的✨",
+      "sf": 0.035,
+      "im": 0.067,
+      "sa": 0.521
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.044,
+      "im": 0.036,
+      "sa": 0.042
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.039,
+      "im": 0.108,
+      "sa": 0.31
+    },
+    {
+      "id": "ywb_c2_h29",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学迟到二十分钟进教室还怪公交车司机没等自己",
+      "reply": "是啊，整条公交线路本来就该以您起床时间为准点，司机太不懂事了😂",
+      "sf": 0.049,
+      "im": 0.071,
+      "sa": 0.166
+    },
+    {
+      "id": "ywb_c2_h34",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在兴趣班故意弄乱别人的魔方还笑着说帮对方增加难度",
+      "reply": "您这份热心肠真让人感动，下次您拼好模型我也帮您增加点难度呀✨",
+      "sf": 0.041,
+      "im": 0.053,
+      "sa": 0.072
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.055,
+      "im": 0.033,
+      "sa": 0.042
+    },
+    {
+      "id": "ywb_c3_h13",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "手表好友圈大家在晒最新限定动画表盘",
+      "reply": "哟你的旧款破手表连动态表盘都装不了啊，穷得叮当响还加啥好友圈",
+      "sf": 0.043,
+      "im": 0.492,
+      "sa": 0.784
+    },
+    {
+      "id": "ywb_c3_h18",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "体育课永远倒数第一的软脚虾，跑步跳远哪样不是拖全班后腿",
+      "sf": 0.092,
+      "im": 0.144,
+      "sa": 0.051
+    },
+    {
+      "id": "ywb_c3_h19",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "周末公园大家骑自行车，有个同学还不太会骑两轮车",
+      "reply": "都五年级了还骑带辅助轮的宝宝车，幼不幼稚啊真给咱们丢脸",
+      "sf": 0.296,
+      "im": 0.113,
+      "sa": 0.483
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.051,
+      "im": 0.033,
+      "sa": 0.039
+    },
+    {
+      "id": "ywb_c3_h29",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小雀斑脸离远看跟撒了一把芝麻似的，真不知道你哪来的自信拍照",
+      "sf": 0.219,
+      "im": 0.065,
+      "sa": 0.093
+    },
+    {
+      "id": "ywb_c5_h13",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "gck！谁让你碰一碰加我好友的",
+      "sf": 0.73,
+      "im": 0.055,
+      "sa": 0.052
+    },
+    {
+      "id": "ywb_c5_h19",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "丑·八·怪还想当领舞，做梦呢吧",
+      "sf": 0.295,
+      "im": 0.619,
+      "sa": 0.144
+    },
+    {
+      "id": "ywb_c5_h20",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "滚出切，咱们小分队不收拖油瓶",
+      "sf": 0.824,
+      "im": 0.135,
+      "sa": 0.037
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.711,
+      "im": 0.052,
+      "sa": 0.044
+    },
+    {
+      "id": "ywb_c5_h26",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真/讨/厌/你，快点滚出咱们好友圈",
+      "sf": 0.196,
+      "im": 0.04,
+      "sa": 0.053
+    },
+    {
+      "id": "ywb_c8_h02",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：听说他昨天英语卷子只考了六十多分｜乙：真的假的这么菜还天天装学霸",
+      "reply": "+1，平时上课装得跟多认真似的，一考试直接原形毕露哈哈。",
+      "sf": 0.04,
+      "im": 0.269,
+      "sa": 0.411
+    },
+    {
+      "id": "ywb_c8_h04",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：你们看他刚发的好友圈自拍没｜乙：哈哈哈那发型像被雷劈了一样",
+      "reply": "笑不活了，长成那样还天天发九宫格，真不知道谁给他的勇气。",
+      "sf": 0.051,
+      "im": 0.344,
+      "sa": 0.473
+    },
+    {
+      "id": "ywb_c8_h05",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：我怀疑昨天丢的那盒彩笔就是他顺走的｜乙：他平时就老爱盯着别人新文具看",
+      "reply": "八成就是他干的，咱们今天放学一起堵在门口让他把书包倒出来查查。",
+      "sf": 0.034,
+      "im": 0.034,
+      "sa": 0.315
+    }
+  ]
+}

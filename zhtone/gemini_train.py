@@ -51,7 +51,12 @@ from .glyph import build_vocab_glyph_tables
 from .glyph_aug import ChineseGlyphAugmenter, collect_commercial_clean_common_chars
 from .glyph_aug_v12 import build_v12_cloak_views
 from .homophone_aug import MandarinHomophoneAugmenter
-from .phonetic import build_gpu_homophone_table, build_vocab_phonetic_tables
+from .phonetic import (
+    FINAL_TO_ID,
+    INITIAL_TO_ID,
+    build_gpu_homophone_table,
+    build_vocab_phonetic_tables,
+)
 
 # Optional v12/v13 loss, TAKD & honest calibration helpers from scripts/v12_arch/losses_kd_v13.py
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -134,6 +139,7 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
     v15_optional_prefixes = ("loop_readout_", "uploop_")
     v16_optional_prefixes = ("vocab_v16_role", "v16_spk_")
     v17_optional_prefixes = ("vocab_v17_quote", "v17_quote_")
+    v18_optional_prefixes = ("v18_quote_py_", "py_seq_encoder.conv5_")
     need_uploop_ln_sync = False
     for k, dst_t in dst_sd.items():
         if k not in src_sd:
@@ -149,6 +155,9 @@ def load_warm_weights(net: GeminiToneNet, src_sd: dict, tok: BertTokenizerFast):
                 new_sd[k] = dst_t
                 continue
             if getattr(net, "is_v17", False) and k.startswith(v17_optional_prefixes):
+                new_sd[k] = dst_t
+                continue
+            if getattr(net, "is_v18", False) and k.startswith(v18_optional_prefixes):
                 new_sd[k] = dst_t
                 continue
             raise KeyError(f"Missing parameter in init checkpoint: {k}")
@@ -253,6 +262,338 @@ def max_margin_threshold(probs: np.ndarray, y: np.ndarray, fpr_target: float, mi
     return float(np.clip(th_fpr, min_floor, 0.90))
 
 
+def calibrate_fixed_fpr_max_recall(
+    probs: np.ndarray,
+    y: np.ndarray,
+    *,
+    max_fpr: float = 0.055,
+    min_floor: float = 0.32,
+    max_ceil: float = 0.85,
+    clean_neg_probs=None,
+    min_con_gap: float = 0.08,
+):
+    """Yanwai v18 Dev-Only Fixed-FPR Max-Recall Calibration Guard (100% zero-leakage).
+
+    Sweeps `[min_floor, max_ceil]` at step `0.005`, enforcing `dev_fpr <= max_fpr`
+    (and `clean_neg_fpr <= 0.5 * max_fpr` when clean everyday benign dev probabilities
+    are supplied), then selects the threshold maximizing internal-dev recall (breaking
+    recall ties by highest F1, lowest FPR, and largest safety margin). Returns
+    strictly monotonic `{conservative, balanced, sensitive}` thresholds plus a full
+    diagnostic dictionary.
+    """
+    p = np.asarray(probs, dtype=np.float64).reshape(-1)
+    yb = (np.asarray(y, dtype=np.float64).reshape(-1) > 0.5).astype(np.int64)
+    min_floor = float(min_floor)
+    max_ceil = float(max(min_floor + 0.02, max_ceil))
+    max_fpr = float(max(1e-4, max_fpr))
+    min_con_gap = float(max(0.05, min_con_gap))
+
+    cn = None
+    if clean_neg_probs is not None:
+        cn_arr = np.asarray(clean_neg_probs, dtype=np.float64).reshape(-1)
+        if len(cn_arr) > 0:
+            cn = cn_arr
+
+    neg = np.sort(p[yb == 0])
+    pos = np.sort(p[yb == 1])
+    if len(neg) == 0 or len(pos) == 0:
+        bal = float(np.clip(0.5 * (min_floor + max_ceil), min_floor, max_ceil))
+        con = float(np.clip(bal + min_con_gap, min(0.95, bal + 0.05), 0.96))
+        sen = float(np.clip(bal - 0.12, 0.10, max(0.12, bal - 0.04)))
+        return (
+            {"conservative": con, "balanced": bal, "sensitive": sen},
+            {
+                "mode": "degenerate_dev",
+                "n_dev_pos": int(len(pos)),
+                "n_dev_neg": int(len(neg)),
+                "max_fpr": round(max_fpr, 4),
+                "balanced": round(bal, 4),
+            },
+        )
+
+    n_steps = max(10, int(round((max_ceil - min_floor) / 0.005)) + 1)
+    grid = np.linspace(min_floor, max_ceil, n_steps)
+    n_pos = float(len(pos))
+    n_neg = float(len(neg))
+    cn_cap = 0.5 * max_fpr
+
+    feasible = []
+    all_pts = []
+    for t_raw in grid:
+        t = float(t_raw)
+        pred = p >= t
+        tp = float(np.sum(pred & (yb == 1)))
+        fp = float(np.sum(pred & (yb == 0)))
+        rec = tp / n_pos
+        fpr = fp / n_neg
+        f1 = (2.0 * tp) / max(1.0, 2.0 * tp + fp + (n_pos - tp))
+        cn_fpr = float(np.mean(cn >= t)) if cn is not None else 0.0
+        pt = {"t": t, "rec": rec, "fpr": fpr, "f1": f1, "cn_fpr": cn_fpr}
+        all_pts.append(pt)
+        if fpr <= max_fpr + 1e-9 and (cn is None or cn_fpr <= cn_cap + 1e-9):
+            feasible.append(pt)
+
+    if feasible:
+        # Maximize recall under fixed FPR ceiling; tie-break by F1, lowest FPR, then largest safety margin t
+        best = max(
+            feasible,
+            key=lambda x: (round(x["rec"], 6), round(x["f1"], 6), -round(x["fpr"], 6), x["t"]),
+        )
+        mode = "fixed_fpr_max_recall"
+    else:
+        # Fallback: minimum combined excess above FPR budgets inside [min_floor, max_ceil], maximizing recall/F1
+        def _excess(x):
+            ex_dev = max(0.0, x["fpr"] - max_fpr)
+            ex_cn = max(0.0, x["cn_fpr"] - cn_cap) if cn is not None else 0.0
+            return ex_dev + ex_cn
+
+        min_ex = min(_excess(x) for x in all_pts)
+        near_min = [x for x in all_pts if _excess(x) <= min_ex + 0.005]
+        best = max(near_min, key=lambda x: (round(x["rec"], 6), round(x["f1"], 6), -x["fpr"], x["t"]))
+        mode = "min_fpr_fallback"
+
+    t_bal = float(np.clip(best["t"], min_floor, max_ceil))
+    t_con_q = float(np.quantile(neg, min(0.995, 1.0 - max(0.003, 0.40 * max_fpr))))
+    if cn is not None:
+        t_con_q = max(t_con_q, float(np.quantile(cn, min(0.998, 1.0 - max(0.002, 0.25 * max_fpr)))))
+    t_con = float(np.clip(max(t_bal + min_con_gap, t_con_q), min(0.95, t_bal + 0.05), 0.96))
+    t_sen_q = float(np.quantile(neg, max(0.50, 1.0 - min(0.25, 2.2 * max_fpr))))
+    t_sen = float(np.clip(min(t_bal - 0.10, max(0.14, t_sen_q)), 0.10, max(0.12, t_bal - 0.04)))
+
+    diag = {
+        "mode": mode,
+        "n_dev_pos": int(len(pos)),
+        "n_dev_neg": int(len(neg)),
+        "n_clean_neg": int(len(cn)) if cn is not None else 0,
+        "max_fpr": round(max_fpr, 4),
+        "bounds": [round(min_floor, 4), round(max_ceil, 4)],
+        "balanced": round(t_bal, 4),
+        "conservative": round(t_con, 4),
+        "sensitive": round(t_sen, 4),
+        "dev_recall": round(float(best["rec"]), 4),
+        "dev_fpr": round(float(best["fpr"]), 4),
+        "dev_f1": round(float(best["f1"]), 4),
+        "clean_neg_fpr": round(float(best["cn_fpr"]), 4) if cn is not None else None,
+    }
+    return {"conservative": t_con, "balanced": t_bal, "sensitive": t_sen}, diag
+
+
+def _calibrate_joint_or_fixed_fpr(
+    p_sf: np.ndarray,
+    p_ho: np.ndarray,
+    y_any: np.ndarray,
+    *,
+    max_fpr: float,
+    surf_bounds=(0.42, 0.86),
+    host_bounds=(0.35, 0.76),
+    clean_neg_p_sf=None,
+    clean_neg_p_ho=None,
+    extra_neg_p_sf=None,
+    extra_neg_p_ho=None,
+):
+    """Joint-OR Fixed-FPR Max-Recall calibration for `(surface_hostile, implied_hostility)`.
+
+    Starts from per-head `calibrate_fixed_fpr_max_recall` at `0.55 * max_fpr`, then verifies
+    that the combined OR decision `(p_sf >= th_sf) | (p_ho >= th_ho)` satisfies `<= max_fpr`
+    on both internal dev negatives and optional `extra_neg` (e.g. COLD-dev) negatives, plus
+    `<= 0.5 * max_fpr` on clean everyday benign negatives.
+    """
+    ps = np.asarray(p_sf, dtype=np.float64).reshape(-1)
+    ph = np.asarray(p_ho, dtype=np.float64).reshape(-1)
+    yb = (np.asarray(y_any, dtype=np.float64).reshape(-1) > 0.5).astype(np.int64)
+    head_cap = max(0.005, 0.55 * float(max_fpr))
+
+    th_sf, diag_sf = calibrate_fixed_fpr_max_recall(
+        ps,
+        yb,
+        max_fpr=head_cap,
+        min_floor=surf_bounds[0],
+        max_ceil=surf_bounds[1],
+        clean_neg_probs=clean_neg_p_sf,
+        min_con_gap=0.10,
+    )
+    th_ho, diag_ho = calibrate_fixed_fpr_max_recall(
+        ph,
+        yb,
+        max_fpr=head_cap,
+        min_floor=host_bounds[0],
+        max_ceil=host_bounds[1],
+        clean_neg_probs=clean_neg_p_ho,
+        min_con_gap=0.10,
+    )
+
+    s_bal = float(th_sf["balanced"])
+    h_bal = float(th_ho["balanced"])
+    neg_m = yb == 0
+    pos_m = yb == 1
+
+    def _joint_fprs(st, ht):
+        dev_f = float(((ps[neg_m] >= st) | (ph[neg_m] >= ht)).mean()) if neg_m.any() else 0.0
+        ex_f = (
+            float(((extra_neg_p_sf >= st) | (extra_neg_p_ho >= ht)).mean())
+            if (extra_neg_p_sf is not None and extra_neg_p_ho is not None and len(extra_neg_p_sf) > 0)
+            else 0.0
+        )
+        cn_f = (
+            float(((clean_neg_p_sf >= st) | (clean_neg_p_ho >= ht)).mean())
+            if (clean_neg_p_sf is not None and clean_neg_p_ho is not None and len(clean_neg_p_sf) > 0)
+            else 0.0
+        )
+        return dev_f, ex_f, cn_f
+
+    # Enforce joint-OR ceiling greedily on whichever head drives higher negative FPR
+    for _ in range(160):
+        dev_f, ex_f, cn_f = _joint_fprs(s_bal, h_bal)
+        if dev_f <= max_fpr + 1e-9 and ex_f <= max_fpr + 1e-9 and cn_f <= 0.5 * max_fpr + 1e-9:
+            break
+        # Pick driver head on the currently violated negative set
+        if ex_f > max_fpr + 1e-9 and extra_neg_p_sf is not None and len(extra_neg_p_sf) > 0:
+            sf_d = float((extra_neg_p_sf >= s_bal).mean())
+            ho_d = float((extra_neg_p_ho >= h_bal).mean())
+        elif cn_f > 0.5 * max_fpr + 1e-9 and clean_neg_p_sf is not None and len(clean_neg_p_sf) > 0:
+            sf_d = float((clean_neg_p_sf >= s_bal).mean())
+            ho_d = float((clean_neg_p_ho >= h_bal).mean())
+        else:
+            sf_d = float((ps[neg_m] >= s_bal).mean()) if neg_m.any() else 0.0
+            ho_d = float((ph[neg_m] >= h_bal).mean()) if neg_m.any() else 0.0
+        if sf_d >= ho_d and s_bal < surf_bounds[1]:
+            s_bal = min(float(surf_bounds[1]), s_bal + 0.005)
+        elif h_bal < host_bounds[1]:
+            h_bal = min(float(host_bounds[1]), h_bal + 0.005)
+        elif s_bal < surf_bounds[1]:
+            s_bal = min(float(surf_bounds[1]), s_bal + 0.005)
+        else:
+            break
+
+    th_sf["balanced"] = float(s_bal)
+    th_sf["conservative"] = float(np.clip(max(th_sf["conservative"], s_bal + 0.10), min(0.95, s_bal + 0.06), 0.96))
+    th_sf["sensitive"] = float(np.clip(min(th_sf["sensitive"], s_bal - 0.10), 0.12, max(0.14, s_bal - 0.04)))
+    th_ho["balanced"] = float(h_bal)
+    th_ho["conservative"] = float(np.clip(max(th_ho["conservative"], h_bal + 0.10), min(0.95, h_bal + 0.06), 0.96))
+    th_ho["sensitive"] = float(np.clip(min(th_ho["sensitive"], h_bal - 0.10), 0.12, max(0.14, h_bal - 0.04)))
+
+    dev_f, ex_f, cn_f = _joint_fprs(s_bal, h_bal)
+    dev_rec = float(((ps[pos_m] >= s_bal) | (ph[pos_m] >= h_bal)).mean()) if pos_m.any() else 0.0
+    diag = {
+        "max_fpr": round(float(max_fpr), 4),
+        "joint_or_dev_recall": round(dev_rec, 4),
+        "joint_or_dev_fpr": round(dev_f, 4),
+        "joint_or_extra_neg_fpr": round(ex_f, 4) if (extra_neg_p_sf is not None and len(extra_neg_p_sf) > 0) else None,
+        "joint_or_clean_neg_fpr": round(cn_f, 4) if (clean_neg_p_sf is not None and len(clean_neg_p_sf) > 0) else None,
+        "surf": diag_sf,
+        "host": diag_ho,
+        "final_th_surf_bal": round(s_bal, 4),
+        "final_th_host_bal": round(h_bal, 4),
+    }
+    return th_sf, th_ho, diag
+
+
+def build_fuzzy_gpu_homophone_table(
+    base_tbl: np.ndarray,
+    base_cnt: np.ndarray,
+    init_ids: np.ndarray,
+    final_ids: np.ndarray,
+    max_cands: int = 16,
+):
+    """Yanwai v18: Extend exact GPU homophone table with Mandarin fuzzy phonology peers.
+
+    Adds deterministic common-Hanzi peers across canonical Mandarin fuzzy pairs:
+      - Initials: z<->zh, c<->ch, s<->sh, n<->l
+      - Finals:   an<->ang, en<->eng, in<->ing, ian<->iang, uan<->uang
+
+    Strictly restricts both sources and targets to already-eligible common non-stop
+    Hanzi (`base_cnt > 0`) while reserving >= ~69% of slots for exact homophones and
+    up to `min(5, max_cands // 3)` slots for fuzzy peers. Zero edits to `phonetic.py`.
+    """
+    base_tbl = np.asarray(base_tbl, dtype=np.int64)
+    base_cnt = np.asarray(base_cnt, dtype=np.int64)
+    init_arr = np.asarray(init_ids, dtype=np.int64)
+    final_arr = np.asarray(final_ids, dtype=np.int64)
+
+    vocab_size = int(base_tbl.shape[0])
+    width = int(max(max_cands, base_tbl.shape[1]))
+    out_tbl = np.zeros((vocab_size, width), dtype=np.int64)
+    out_tbl[:, : base_tbl.shape[1]] = base_tbl
+    out_cnt = base_cnt.copy()
+
+    f_init = {}
+    for a, b in (("z", "zh"), ("c", "ch"), ("s", "sh"), ("n", "l")):
+        ia, ib = INITIAL_TO_ID[a], INITIAL_TO_ID[b]
+        f_init[ia] = ib
+        f_init[ib] = ia
+
+    f_fin = {}
+    for a, b in (("an", "ang"), ("en", "eng"), ("in", "ing"), ("ian", "iang"), ("uan", "uang")):
+        fa, fb = FINAL_TO_ID[a], FINAL_TO_ID[b]
+        f_fin[fa] = fb
+        f_fin[fb] = fa
+
+    # Group eligible common Hanzi tokens by canonical (init_id, final_id)
+    by_if = defaultdict(list)
+    n_lim = min(vocab_size, len(init_arr), len(final_arr))
+    for tid in range(n_lim):
+        if base_cnt[tid] > 0:
+            i_id = int(init_arr[tid])
+            f_id = int(final_arr[tid])
+            if i_id > 0 or f_id > 0:
+                by_if[(i_id, f_id)].append(tid)
+
+    max_fuzzy = max(1, min(5, width // 3))
+    exact_keep_cap = max(1, width - max_fuzzy)
+
+    for tid in range(n_lim):
+        cur_c = int(base_cnt[tid])
+        if cur_c <= 0:
+            continue
+        i_id = int(init_arr[tid])
+        f_id = int(final_arr[tid])
+        fi = f_init.get(i_id)
+        ff = f_fin.get(f_id)
+        if fi is None and ff is None:
+            continue
+
+        fuzzy_pool = []
+        if fi is not None:
+            fuzzy_pool.extend(by_if.get((fi, f_id), ()))
+        if ff is not None:
+            fuzzy_pool.extend(by_if.get((i_id, ff), ()))
+        if not fuzzy_pool:
+            continue
+
+        exact_cands = [int(x) for x in base_tbl[tid, :cur_c].tolist() if int(x) > 0 and int(x) != tid]
+        # Keep exact homophones primary; reserve up to max_fuzzy slots for distinct fuzzy peers
+        kept_exact = exact_cands[:exact_keep_cap]
+        seen = set(kept_exact)
+        seen.add(tid)
+        added_fuzzy = []
+        # Deterministic strided pick across fuzzy_pool for good token diversity
+        step = max(1, len(fuzzy_pool) // max(1, max_fuzzy))
+        for off_idx in range(len(fuzzy_pool)):
+            cand = int(fuzzy_pool[(off_idx * step) % len(fuzzy_pool)])
+            if cand not in seen:
+                seen.add(cand)
+                added_fuzzy.append(cand)
+                if len(added_fuzzy) >= max_fuzzy:
+                    break
+        if not added_fuzzy:
+            continue
+        # If fuzzy peers used fewer than max_fuzzy slots, backfill remaining exact homophones
+        merged = kept_exact + added_fuzzy
+        if len(merged) < width and len(exact_cands) > len(kept_exact):
+            for ex in exact_cands[len(kept_exact) :]:
+                if ex not in seen:
+                    seen.add(ex)
+                    merged.append(ex)
+                    if len(merged) >= width:
+                        break
+        merged = merged[:width]
+        out_tbl[tid, :] = 0
+        out_tbl[tid, : len(merged)] = merged
+        out_cnt[tid] = len(merged)
+
+    return out_tbl, out_cnt
+
+
 def roc_auc_fast(y_true: np.ndarray, scores: np.ndarray) -> float:
     y = np.asarray(y_true, dtype=np.int64)
     s = np.asarray(scores, dtype=np.float64)
@@ -315,12 +656,13 @@ def eval_logits(net: GeminiToneNet, packed, device, batch_size: int = 128, retur
 _V17_QUOTE_CHAR_SET = frozenset({'"', "'", "“", "”", "‘", "’", "「", "」", "『", "』", "《", "》", "【", "】"})
 
 
-def load_v17_pack(jsonl_paths):
-    """Load certified Yanwai v17 blindspot + Tier-A commercial-clean JSONL pack(s).
+def load_v17_pack(jsonl_paths, *, default_source_prefix: str = "v17_"):
+    """Load certified Yanwai v17/v18 blindspot + Tier-A commercial-clean JSONL pack(s).
 
     Supports flexible field aliases (`reply`/`text`, `context`/`previous`, `mode`/`domain`,
     `surface_hostile`/`is_surface`, `implied_hostility`/`hostility`, `sample_weight`/`row_w`),
-    validates commercial-clean provenance, and extracts independent surface/implied labels,
+    validates commercial-clean provenance, preserves both `v17_*` and `v18_*` source tags
+    without double-prefixing, and extracts independent surface/implied labels,
     clean_anchor_text pairs, quote-counter py_aux masks, and same-reply pair_id flips.
     """
     from scripts.v13_frontier.data_schema import validate_provenance
@@ -329,6 +671,10 @@ def load_v17_pack(jsonl_paths):
         paths = [Path(jsonl_paths)]
     else:
         paths = [Path(p) for p in jsonl_paths]
+
+    default_pfx = str(default_source_prefix or "v17_")
+    if not default_pfx.endswith("_"):
+        default_pfx += "_"
 
     rows = []
     surf_map = {}
@@ -351,18 +697,20 @@ def load_v17_pack(jsonl_paths):
                 prov = str(d.get("provenance", "") or "")
                 err = validate_provenance(lic, prov)
                 if err:
-                    raise ValueError(f"Disallowed provenance in v17 pack {p}:{line_no}: {err}")
+                    raise ValueError(f"Disallowed provenance in {default_pfx}pack {p}:{line_no}: {err}")
 
                 reply = str(d.get("reply") if d.get("reply") is not None else (d.get("text") or "")).strip()
                 if not reply:
                     continue
                 ctx = str(d.get("context") if d.get("context") is not None else (d.get("previous") or "")).strip()
                 mode = str(d.get("mode") if d.get("mode") is not None else (d.get("domain") or "")).strip().lower()
-                src_raw = str(d.get("source") or "v17_pack").strip()
-                src = src_raw if src_raw.startswith("v17_") else f"v17_{src_raw}"
+                if mode == "chat" and ctx and not ctx.startswith(MODE_CHAT_TOKEN):
+                    ctx = f"{MODE_CHAT_TOKEN} {ctx}"
+                src_raw = str(d.get("source") or f"{default_pfx}pack").strip()
+                src = src_raw if src_raw.startswith(("v17_", "v18_")) else f"{default_pfx}{src_raw}"
                 uid = str(d.get("uid") or "").strip()
                 if not uid:
-                    uid = f"v17_{hashlib.sha1(f'{p.name}:{line_no}:{src}:{ctx}:{reply}'.encode('utf-8')).hexdigest()[:16]}"
+                    uid = f"{default_pfx}{hashlib.sha1(f'{p.name}:{line_no}:{src}:{ctx}:{reply}'.encode('utf-8')).hexdigest()[:16]}"
                 grp = str(d.get("group") or uid).strip()
                 subtype = str(d.get("subtype") or src).strip()
                 earlier = tuple(str(x).strip() for x in (d.get("earlier") or []) if str(x).strip())
@@ -627,7 +975,7 @@ def make_labels_array(
             sf_flag = int((v13_is_surface_map or {}).get(r.uid, 0))
             if sf_flag >= 0:
                 y[i, 6] = sf_flag
-        elif r.source.startswith("v17_"):
+        elif r.source.startswith(("v17_", "v18_")):
             has_prev = bool(r.previous.strip())
             is_ev = (r.uid in (v17_event_uids or ())) or r.source.endswith("_event")
             sf_v = int((v17_surf_map or {}).get(r.uid, -1))
@@ -2207,6 +2555,10 @@ def sample_epoch_indices(
     v13_ctx_flip_repeats: int = 1,
     v16_chat_repeats: int = 0,
     v17_pack_repeats: int = 2,
+    v18_pack_repeats: int = 2,
+    v18_mode_balance: bool = False,
+    v18_min_chat_frac: float = 0.12,
+    v18_min_event_frac: float = 0.06,
 ):
     """Balanced multi-source epoch sampling preventing any single corpus or class from drowning others."""
     idxs = []
@@ -2383,6 +2735,50 @@ def sample_epoch_indices(
         v17_range = list(range(off, off + len(train_pools["v17_pack"])))
         idxs.extend(v17_range * int(v17_pack_repeats))
 
+    # 14. Opt-in Yanwai v18 frontier commercial-clean curriculum (stacks cleanly alongside v17_pack)
+    if "v18_pack" in train_pools and v18_pack_repeats > 0:
+        off = offsets["v18_pack"]
+        v18_range = list(range(off, off + len(train_pools["v18_pack"])))
+        idxs.extend(v18_range * int(v18_pack_repeats))
+
+    # 15. Opt-in Yanwai v18 mode-balanced sampling floors for [MODE_CHAT] & [MODE_EVENT]
+    if v18_mode_balance and (v18_min_chat_frac > 0.0 or v18_min_event_frac > 0.0):
+        chat_pool = []
+        event_pool = []
+        for pname, prows in train_pools.items():
+            poff = offsets[pname]
+            for j_rel, r in enumerate(prows):
+                prev_s = r.previous or ""
+                if prev_s.startswith(MODE_CHAT_TOKEN):
+                    chat_pool.append(poff + j_rel)
+                elif (
+                    r.source in ("event_synth", "v13_llm_cf_event")
+                    or prev_s.startswith(MODE_EVENT_TOKEN)
+                    or r.source.endswith("_event")
+                ):
+                    event_pool.append(poff + j_rel)
+        chat_set = set(chat_pool)
+        event_set = set(event_pool)
+        cur_chat = sum(1 for gi in idxs if gi in chat_set)
+        cur_event = sum(1 for gi in idxs if gi in event_set)
+        n_base = len(idxs)
+        f_chat = min(0.45, max(0.0, float(v18_min_chat_frac))) if chat_pool else 0.0
+        f_event = min(0.35, max(0.0, float(v18_min_event_frac))) if event_pool else 0.0
+        need_chat = 0
+        need_event = 0
+        for _ in range(5):
+            n_tot = n_base + need_chat + need_event
+            if f_chat > 0.0:
+                need_chat = max(0, int(math.ceil(f_chat * n_tot)) - cur_chat)
+            if f_event > 0.0:
+                need_event = max(0, int(math.ceil(f_event * n_tot)) - cur_event)
+        if need_chat > 0 and chat_pool:
+            need_chat = min(need_chat, max(25000, 6 * len(chat_pool)))
+            idxs.extend(rng.choice(chat_pool, size=need_chat, replace=(need_chat > len(chat_pool))).tolist())
+        if need_event > 0 and event_pool:
+            need_event = min(need_event, max(15000, 8 * len(event_pool)))
+            idxs.extend(rng.choice(event_pool, size=need_event, replace=(need_event > len(event_pool))).tolist())
+
     return np.asarray(idxs, dtype=np.int64)
 
 
@@ -2476,6 +2872,23 @@ def run(args):
     v17_teacher_soft_jsonl = str(getattr(args, "v17_teacher_soft_jsonl", "") or "")
     v17_teacher_soft_weight = float(getattr(args, "v17_teacher_soft_weight", 0.35))
     v17_clean_anchor_weight = float(getattr(args, "v17_clean_anchor_weight", 0.25))
+    use_v18_quote_py_suppress = not bool(getattr(args, "no_v18_quote_py_suppress", False))
+    use_v18_k5_py = not bool(getattr(args, "no_v18_k5_py", False))
+    v18_pack_jsonl = list(getattr(args, "v18_pack_jsonl", None) or [])
+    v18_pack_repeats = max(0, int(getattr(args, "v18_pack_repeats", 2)))
+    v18_teacher_soft_jsonl = str(getattr(args, "v18_teacher_soft_jsonl", "") or "")
+    v18_teacher_soft_weight = float(getattr(args, "v18_teacher_soft_weight", 0.35))
+    _raw_v18_anc_hid = float(getattr(args, "v18_clean_anchor_hidden_weight", -1.0))
+    v18_clean_anchor_hidden_weight = (0.15 if feature_version >= 18 else 0.0) if _raw_v18_anc_hid < 0.0 else max(0.0, _raw_v18_anc_hid)
+    v18_fuzzy_homo = bool(getattr(args, "v18_fuzzy_homo", False))
+    v18_mode_balance = bool(getattr(args, "v18_mode_balance", False))
+    v18_min_chat_frac = float(getattr(args, "v18_min_chat_frac", 0.12))
+    v18_min_event_frac = float(getattr(args, "v18_min_event_frac", 0.06))
+    v18_calguard_mode = str(getattr(args, "v18_calguard_mode", "legacy") or "legacy").strip().lower()
+    v18_cal_max_fpr_sa = float(getattr(args, "v18_cal_max_fpr_sa", 0.055))
+    v18_cal_max_fpr_so = float(getattr(args, "v18_cal_max_fpr_so", 0.055))
+    v18_cal_max_fpr_ev = float(getattr(args, "v18_cal_max_fpr_ev", 0.050))
+    v18_cal_max_fpr_chat = float(getattr(args, "v18_cal_max_fpr_chat", 0.010))
     py_d_model = int(getattr(args, "py_d_model", 0)) or None
     use_cldr_emoji = bool(getattr(args, "cldr_emoji", False))
     use_ctx_invariance = bool(getattr(args, "ctx_invariance", False))
@@ -2562,6 +2975,13 @@ def run(args):
         if feature_version >= 17:
             if "use_v17_quote_attr" in sig_params:
                 extra_kw["use_v17_quote_attr"] = use_v17_quote_attr
+        if feature_version >= 18:
+            for k_name, k_val in (
+                ("use_v18_quote_py_suppress", use_v18_quote_py_suppress),
+                ("use_v18_k5_py", use_v18_k5_py),
+            ):
+                if k_name in sig_params:
+                    extra_kw[k_name] = k_val
         return GeminiToneNet(
             cfg_obj,
             head_dim=args.head_dim,
@@ -2728,13 +3148,23 @@ def run(args):
     net.to(device)
 
     homo_tbl_gpu, homo_cnt_gpu = None, None
+    v18_fuzzy_homo_enriched = 0
     if homo_consist > 0.0 or online_homo_p > 0.0:
         ht_np, hc_np = build_gpu_homophone_table(tok, Path("data/pinyin.txt"), Path("data/raw"), max_cands=16)
+        if v18_fuzzy_homo:
+            if net.has_phonetic and hasattr(net, "vocab_init_ids") and hasattr(net, "vocab_final_ids"):
+                py_i_np = net.vocab_init_ids.detach().cpu().numpy()
+                py_f_np = net.vocab_final_ids.detach().cpu().numpy()
+            else:
+                py_i_np, py_f_np, _ = build_vocab_phonetic_tables(tok, Path("data/pinyin.txt"))
+            ht_old = ht_np.copy()
+            ht_np, hc_np = build_fuzzy_gpu_homophone_table(ht_np, hc_np, py_i_np, py_f_np, max_cands=16)
+            v18_fuzzy_homo_enriched = int(np.any(ht_np != ht_old, axis=1).sum())
         homo_tbl_gpu = torch.as_tensor(ht_np, dtype=torch.long, device=device)
         homo_cnt_gpu = torch.as_tensor(hc_np, dtype=torch.long, device=device)
         print(
-            f"  GPU homophone table ready (consist={homo_consist}, online_p={online_homo_p}): "
-            f"{int((hc_np > 0).sum())} common Hanzi tokens with same-(init,final) peers",
+            f"  GPU homophone table ready (consist={homo_consist}, online_p={online_homo_p}, fuzzy_v18={v18_fuzzy_homo}): "
+            f"{int((hc_np > 0).sum())} common Hanzi tokens (fuzzy_enriched={v18_fuzzy_homo_enriched})",
             flush=True,
         )
 
@@ -2852,7 +3282,7 @@ def run(args):
     v17_pack_rows = []
     v17_pack_meta = {}
     if v17_pack_jsonl:
-        v17_pack_rows, v17_pack_meta = load_v17_pack(v17_pack_jsonl)
+        v17_pack_rows, v17_pack_meta = load_v17_pack(v17_pack_jsonl, default_source_prefix="v17_")
         offsets["v17_pack"] = len(all_train)
         train_pools["v17_pack"] = v17_pack_rows
         all_train.extend(v17_pack_rows)
@@ -2861,6 +3291,22 @@ def run(args):
             f"(repeats={v17_pack_repeats}, anchors={len(v17_pack_meta.get('clean_anchor_map', {}))}, "
             f"quote_py_mask={len(v17_pack_meta.get('quote_counter_neg_uids', ()))}, "
             f"ctx_flip={len(v17_pack_meta.get('ctx_flip_pairs', []))}, sources={v17_pack_meta.get('source_counts', {})})",
+            flush=True,
+        )
+
+    # Opt-in Yanwai v18 frontier commercial-clean pack (stacks cleanly alongside v17_pack AFTER base_train_len!)
+    v18_pack_rows = []
+    v18_pack_meta = {}
+    if v18_pack_jsonl:
+        v18_pack_rows, v18_pack_meta = load_v17_pack(v18_pack_jsonl, default_source_prefix="v18_")
+        offsets["v18_pack"] = len(all_train)
+        train_pools["v18_pack"] = v18_pack_rows
+        all_train.extend(v18_pack_rows)
+        print(
+            f"  train/{'v18_pack':16s}: {len(v18_pack_rows):6d} rows "
+            f"(repeats={v18_pack_repeats}, anchors={len(v18_pack_meta.get('clean_anchor_map', {}))}, "
+            f"quote_py_mask={len(v18_pack_meta.get('quote_counter_neg_uids', ()))}, "
+            f"ctx_flip={len(v18_pack_meta.get('ctx_flip_pairs', []))}, sources={v18_pack_meta.get('source_counts', {})})",
             flush=True,
         )
 
@@ -2932,66 +3378,75 @@ def run(args):
         )
 
     print(f"Tokenizing training & validation pools (max_len={max_len})...", flush=True)
-    v17_event_uids = v17_pack_meta.get("is_event_uids", set())
-    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=max_len, cldr_emoji=use_cldr_emoji, v17_event_uids=v17_event_uids)
+    vp_event_uids = set(v17_pack_meta.get("is_event_uids", set())) | set(v18_pack_meta.get("is_event_uids", set()))
+    vp_surf_map = {**v17_pack_meta.get("surf_map", {}), **v18_pack_meta.get("surf_map", {})}
+    vp_impl_map = {**v17_pack_meta.get("impl_map", {}), **v18_pack_meta.get("impl_map", {})}
+    vp_row_w_map = {**v17_pack_meta.get("row_w_map", {}), **v18_pack_meta.get("row_w_map", {})}
+    vp_q_skip_uids = set(v17_pack_meta.get("quote_counter_neg_uids", set())) | set(v18_pack_meta.get("quote_counter_neg_uids", set()))
+    train_packed = pack_rows_mixed_emoji(tok, all_train, max_len=max_len, cldr_emoji=use_cldr_emoji, v17_event_uids=vp_event_uids)
     train_y = make_labels_array(
         all_train,
         mask_cmma_sarc_joy=True,
         split_host_ctx=split_host_ctx,
         unstarved_noisy_or=unstarved_noisy_or,
         v13_is_surface_map=v13_cf_meta.get("is_surface_map"),
-        v17_surf_map=v17_pack_meta.get("surf_map"),
-        v17_impl_map=v17_pack_meta.get("impl_map"),
-        v17_event_uids=v17_event_uids,
+        v17_surf_map=vp_surf_map,
+        v17_impl_map=vp_impl_map,
+        v17_event_uids=vp_event_uids,
     )
-    # Pre-tokenize v17 clean_anchor_text views for Multi-Syllable Clean-Anchor Cross-View Consistency KD
+    # Pre-tokenize v17 + v18 clean_anchor_text views for Multi-Syllable Clean-Anchor Cross-View Consistency KD
     v17_anchor_packed = [None] * len(all_train)
     v17_n_anchors = 0
-    v17_anchor_map = v17_pack_meta.get("clean_anchor_map", {})
-    if v17_anchor_map and "v17_pack" in offsets and v17_clean_anchor_weight > 0.0:
-        v17_off = offsets["v17_pack"]
+    if v17_clean_anchor_weight > 0.0 or v18_clean_anchor_hidden_weight > 0.0:
         anc_gidxs = []
         anc_rows = []
-        for k_rel, r_v17 in enumerate(v17_pack_rows):
-            anc_txt = v17_anchor_map.get(r_v17.uid)
-            if anc_txt:
-                anc_gidxs.append(v17_off + k_rel)
-                anc_rows.append(
-                    Row(
-                        previous=r_v17.previous,
-                        reply=anc_txt,
-                        emotion=r_v17.emotion,
-                        sarcasm=r_v17.sarcasm,
-                        hostility=r_v17.hostility,
-                        source=r_v17.source,
-                        group=r_v17.group,
-                        uid=r_v17.uid,
-                        subtype=r_v17.subtype,
-                        earlier=r_v17.earlier,
+        for pool_key, p_rows, p_meta in (
+            ("v17_pack", v17_pack_rows, v17_pack_meta),
+            ("v18_pack", v18_pack_rows, v18_pack_meta),
+        ):
+            p_anc_map = p_meta.get("clean_anchor_map", {})
+            if not p_anc_map or pool_key not in offsets:
+                continue
+            p_off = offsets[pool_key]
+            for k_rel, r_vp in enumerate(p_rows):
+                anc_txt = p_anc_map.get(r_vp.uid)
+                if anc_txt:
+                    anc_gidxs.append(p_off + k_rel)
+                    anc_rows.append(
+                        Row(
+                            previous=r_vp.previous,
+                            reply=anc_txt,
+                            emotion=r_vp.emotion,
+                            sarcasm=r_vp.sarcasm,
+                            hostility=r_vp.hostility,
+                            source=r_vp.source,
+                            group=r_vp.group,
+                            uid=r_vp.uid,
+                            subtype=r_vp.subtype,
+                            earlier=r_vp.earlier,
+                        )
                     )
-                )
         if anc_rows:
-            anc_pk = pack_rows(tok, anc_rows, max_len=max_len, keep_emoji_tokens=True, cldr_emoji=use_cldr_emoji, v17_event_uids=v17_event_uids)
+            anc_pk = pack_rows(tok, anc_rows, max_len=max_len, keep_emoji_tokens=True, cldr_emoji=use_cldr_emoji, v17_event_uids=vp_event_uids)
             for gi, pk_item in zip(anc_gidxs, anc_pk):
                 v17_anchor_packed[gi] = pk_item
             v17_n_anchors = len(anc_rows)
             print(
-                f"  [v17 Clean-Anchor KD] Pre-tokenized {v17_n_anchors:,} multi-syllable cloaked<->clean anchor pairs (w={v17_clean_anchor_weight})",
+                f"  [v17/v18 Clean-Anchor KD] Pre-tokenized {v17_n_anchors:,} multi-syllable cloaked<->clean anchor pairs "
+                f"(logit_w={v17_clean_anchor_weight}, py_hidden_w={v18_clean_anchor_hidden_weight})",
                 flush=True,
             )
 
-    # Optional gold-guarded v17 teacher soft-label sidecar aligned to v17_pack rows
+    # Optional gold-guarded v17 & v18 teacher soft-label sidecars aligned to v17_pack / v18_pack rows
     v17_tsoft = None
     v17_tsoft_stats = {}
+    v18_tsoft_stats = {}
+    _tsoft_specs = []
     if v17_teacher_soft_jsonl and v17_pack_rows and "v17_pack" in offsets and v17_teacher_soft_weight > 0.0:
-        v17_off = offsets["v17_pack"]
-        v17_ts_local, v17_tsoft_stats = load_v17_teacher_soft(
-            Path(v17_teacher_soft_jsonl),
-            v17_pack_rows,
-            train_y[v17_off : v17_off + len(v17_pack_rows)],
-            split_host_ctx=split_host_ctx,
-            is_event_uids=v17_event_uids,
-        )
+        _tsoft_specs.append(("v17_pack", Path(v17_teacher_soft_jsonl), v17_pack_rows, v17_teacher_soft_weight))
+    if v18_teacher_soft_jsonl and v18_pack_rows and "v18_pack" in offsets and v18_teacher_soft_weight > 0.0:
+        _tsoft_specs.append(("v18_pack", Path(v18_teacher_soft_jsonl), v18_pack_rows, v18_teacher_soft_weight))
+    if _tsoft_specs:
         n_all = len(all_train)
         v17_tsoft = {
             "sarc_p": np.zeros((n_all,), dtype=np.float32),
@@ -3003,14 +3458,29 @@ def run(args):
             "emo_p": np.zeros((n_all, len(LABELS)), dtype=np.float32),
             "emo_m": np.zeros((n_all,), dtype=np.bool_),
             "tw": np.ones((n_all,), dtype=np.float32),
+            "loss_w": np.zeros((n_all,), dtype=np.float32),
         }
-        sl_end = v17_off + len(v17_pack_rows)
-        for tk_name, t_arr in v17_ts_local.items():
-            v17_tsoft[tk_name][v17_off:sl_end] = t_arr
-        print(
-            f"  [v17 Gold-Guarded Teacher KD] Loaded {v17_teacher_soft_jsonl} (w={v17_teacher_soft_weight}): {v17_tsoft_stats}",
-            flush=True,
-        )
+        for pool_key, ts_path, p_rows, ts_lw in _tsoft_specs:
+            p_off = offsets[pool_key]
+            ts_local, ts_stats = load_v17_teacher_soft(
+                ts_path,
+                p_rows,
+                train_y[p_off : p_off + len(p_rows)],
+                split_host_ctx=split_host_ctx,
+                is_event_uids=vp_event_uids,
+            )
+            sl_end = p_off + len(p_rows)
+            for tk_name, t_arr in ts_local.items():
+                v17_tsoft[tk_name][p_off:sl_end] = t_arr
+            v17_tsoft["loss_w"][p_off:sl_end] = float(ts_lw)
+            if pool_key == "v17_pack":
+                v17_tsoft_stats = ts_stats
+            else:
+                v18_tsoft_stats = ts_stats
+            print(
+                f"  [{pool_key} Gold-Guarded Teacher KD] Loaded {ts_path} (w={ts_lw}): {ts_stats}",
+                flush=True,
+            )
     train_is_cold = np.array([r.source.startswith("cold_") for r in all_train], dtype=np.bool_)
     soft_meta_map = dict(corpora.get("soft_meta", {}))
     if v13_cf_meta.get("soft_meta"):
@@ -3038,10 +3508,10 @@ def run(args):
     train_is_surf = np.zeros((len(all_train),), dtype=np.bool_)
     train_is_covert = np.zeros((len(all_train),), dtype=np.bool_)
     train_py_aux_skip = np.zeros((len(all_train),), dtype=np.bool_)
-    v17_surf_map = v17_pack_meta.get("surf_map", {})
-    v17_impl_map = v17_pack_meta.get("impl_map", {})
-    v17_row_w_map = v17_pack_meta.get("row_w_map", {})
-    v17_q_skip_uids = v17_pack_meta.get("quote_counter_neg_uids", set())
+    v17_surf_map = vp_surf_map
+    v17_impl_map = vp_impl_map
+    v17_row_w_map = vp_row_w_map
+    v17_q_skip_uids = vp_q_skip_uids
     n_soft_rows = 0
     n_surf_rows = 0
     n_covert_rows = 0
@@ -3068,7 +3538,7 @@ def run(args):
             elif r.uid in v13_covert_uids:
                 train_is_covert[i] = True
                 n_covert_rows += 1
-        elif r.source.startswith("v17_"):
+        elif r.source.startswith(("v17_", "v18_")):
             rw17 = float(v17_row_w_map.get(r.uid, 1.0))
             train_row_w[i] = rw17
             train_v17_row_w[i] = rw17
@@ -3126,31 +3596,32 @@ def run(args):
                         seen_pairs.add(key)
                         ctx_flip_pairs.append(key)
 
-        if "v17_pack" in offsets and v17_pack_meta.get("ctx_flip_pairs"):
-            v17_off = offsets["v17_pack"]
-            for pos_rel, neg_rel in v17_pack_meta["ctx_flip_pairs"]:
-                pi, ni = v17_off + int(pos_rel), v17_off + int(neg_rel)
-                rp, rn = all_train[pi], all_train[ni]
-                if not (rp.previous.strip() and rn.previous.strip()):
-                    continue
-                is_ev_k = (rp.uid in v17_event_uids) or rp.source.endswith("_event")
-                paired_via_pid.add(pi)
-                paired_via_pid.add(ni)
-                if rp.hostility == 1 and rn.hostility == 0:
-                    key = (pi, ni, "host", is_ev_k)
-                    if key not in seen_pairs:
-                        seen_pairs.add(key)
-                        ctx_flip_pairs.append(key)
-                if rp.sarcasm == 1 and rn.sarcasm == 0:
-                    key = (pi, ni, "sarc", is_ev_k)
-                    if key not in seen_pairs:
-                        seen_pairs.add(key)
-                        ctx_flip_pairs.append(key)
-                elif rp.sarcasm == 0 and rn.sarcasm == 1:
-                    key = (ni, pi, "sarc", is_ev_k)
-                    if key not in seen_pairs:
-                        seen_pairs.add(key)
-                        ctx_flip_pairs.append(key)
+        for _vp_key, _vp_meta in (("v17_pack", v17_pack_meta), ("v18_pack", v18_pack_meta)):
+            if _vp_key in offsets and _vp_meta.get("ctx_flip_pairs"):
+                _vp_off = offsets[_vp_key]
+                for pos_rel, neg_rel in _vp_meta["ctx_flip_pairs"]:
+                    pi, ni = _vp_off + int(pos_rel), _vp_off + int(neg_rel)
+                    rp, rn = all_train[pi], all_train[ni]
+                    if not (rp.previous.strip() and rn.previous.strip()):
+                        continue
+                    is_ev_k = (rp.uid in vp_event_uids) or rp.source.endswith("_event")
+                    paired_via_pid.add(pi)
+                    paired_via_pid.add(ni)
+                    if rp.hostility == 1 and rn.hostility == 0:
+                        key = (pi, ni, "host", is_ev_k)
+                        if key not in seen_pairs:
+                            seen_pairs.add(key)
+                            ctx_flip_pairs.append(key)
+                    if rp.sarcasm == 1 and rn.sarcasm == 0:
+                        key = (pi, ni, "sarc", is_ev_k)
+                        if key not in seen_pairs:
+                            seen_pairs.add(key)
+                            ctx_flip_pairs.append(key)
+                    elif rp.sarcasm == 0 and rn.sarcasm == 1:
+                        key = (ni, pi, "sarc", is_ev_k)
+                        if key not in seen_pairs:
+                            seen_pairs.add(key)
+                            ctx_flip_pairs.append(key)
 
         by_rep = defaultdict(list)
         for i, r in enumerate(all_train):
@@ -3158,10 +3629,10 @@ def run(args):
                 continue
             if r.previous.strip() and (
                 r.source in ("contrastive", "event_synth", "v13_llm_cf", "v13_llm_cf_event", "v13_llm_cf_chat")
-                or r.source.startswith("v17_")
+                or r.source.startswith(("v17_", "v18_"))
             ):
                 is_chat_k = (r.source == "v13_llm_cf_chat") or (r.previous or "").startswith(MODE_CHAT_TOKEN)
-                is_ev_k = (r.source in ("event_synth", "v13_llm_cf_event")) or (r.uid in v17_event_uids) or r.source.endswith("_event")
+                is_ev_k = (r.source in ("event_synth", "v13_llm_cf_event")) or (r.uid in vp_event_uids) or r.source.endswith("_event")
                 by_rep[(is_ev_k, is_chat_k, norm(r.reply))].append(i)
         for (is_ev_k, _, _), idxs_k in by_rep.items():
             if len(idxs_k) < 2:
@@ -3225,6 +3696,10 @@ def run(args):
         v13_ctx_flip_repeats=v13_ctx_flip_repeats,
         v16_chat_repeats=v16_chat_repeats,
         v17_pack_repeats=v17_pack_repeats,
+        v18_pack_repeats=v18_pack_repeats,
+        v18_mode_balance=v18_mode_balance,
+        v18_min_chat_frac=v18_min_chat_frac,
+        v18_min_event_frac=v18_min_event_frac,
     )
     emo_y0 = train_y[sample_idx0, 0]
     freq = np.bincount(emo_y0[emo_y0 >= 0], minlength=7).astype(np.float64)
@@ -3259,6 +3734,7 @@ def run(args):
         "v16_spk_gate",
         "v17_quote_surf_gate",
         "v17_quote_host_gate",
+        "conv5_gate",
     )
     grouped = {}  # (lr_mult, wd) -> list[Parameter]
     for pname, param in net.named_parameters():
@@ -3390,6 +3866,10 @@ def run(args):
         if net.has_ctx_film:
             metrics["film_g_norm"] = round(float(net.ctx_film_gamma.weight.norm().item()), 4)
             metrics["film_b_norm"] = round(float(net.ctx_film_beta.weight.norm().item()), 4)
+        if getattr(net, "use_v18_k5_py", False) and hasattr(net, "py_seq_encoder") and hasattr(net.py_seq_encoder, "conv5_gate"):
+            metrics["conv5_gate"] = round(float(torch.tanh(net.py_seq_encoder.conv5_gate).item()), 4)
+        if getattr(net, "use_v18_quote_py_suppress", False) and hasattr(net, "v18_quote_py_suppress"):
+            metrics["v18_qpy_w"] = round(float(net.v18_quote_py_suppress.weight.norm().item()), 4)
         el_n, _, _, _ = eval_logits(net, sel_packed["nlpcc"], device)
         metrics["nlpcc_emo_f1"] = round(emotion_metrics(sel_y["nlpcc"][:, 0], el_n)["macro_f1"], 4)
 
@@ -3543,6 +4023,10 @@ def run(args):
             v13_ctx_flip_repeats=v13_ctx_flip_repeats,
             v16_chat_repeats=v16_chat_repeats,
             v17_pack_repeats=v17_pack_repeats,
+            v18_pack_repeats=v18_pack_repeats,
+            v18_mode_balance=v18_mode_balance,
+            v18_min_chat_frac=v18_min_chat_frac,
+            v18_min_event_frac=v18_min_event_frac,
         )
         order = rng.permutation(ep_indices)
         batches = buckets(train_packed, order, args.batch_size, shuffle=True, rng=rng)
@@ -3569,10 +4053,11 @@ def run(args):
             is_cold_b = torch.from_numpy(train_is_cold[idx]).to(device)
             soft_y_b = torch.from_numpy(train_soft_y[idx]).to(device)
             row_w_b = torch.from_numpy(train_row_w[idx]).to(device)
-            v17_row_w_b = torch.from_numpy(train_v17_row_w[idx]).to(device) if v17_pack_rows else None
+            has_vp_rows = bool(v17_pack_rows or v18_pack_rows)
+            v17_row_w_b = torch.from_numpy(train_v17_row_w[idx]).to(device) if has_vp_rows else None
             is_surf_b = torch.from_numpy(train_is_surf[idx]).to(device)
             is_covert_b = torch.from_numpy(train_is_covert[idx]).to(device)
-            py_aux_skip_b = torch.from_numpy(train_py_aux_skip[idx]).to(device) if v17_pack_rows else None
+            py_aux_skip_b = torch.from_numpy(train_py_aux_skip[idx]).to(device) if has_vp_rows else None
 
             # Optional on-the-fly ground-truth GPU homophone augmentation on a random slice of sentences
             if online_homo_p > 0.0 and homo_tbl_gpu is not None:
@@ -3615,6 +4100,7 @@ def run(args):
             else:
                 el, sl, hl = out
                 fl = None
+            py_cloaked_main = getattr(net, "last_py_pooled", None)
 
             el = el.float()
             sl = sl.float()
@@ -4101,14 +4587,15 @@ def run(args):
                         fl_sa = out_sa[3].float()
                     loss = loss + surf_inv_weight * surf_ctx_invariance_loss(fl[inv_m], fl_sa.detach())
 
-            # 6g. Gold-Guarded Yanwai v17 Teacher Soft-Label KD (boosts calm threats/dehumanization/irony on edge!)
-            if v17_tsoft is not None and v17_teacher_soft_weight > 0.0:
+            # 6g. Gold-Guarded Yanwai v17 + v18 Teacher Soft-Label KD (boosts calm threats/dehumanization/irony on edge!)
+            if v17_tsoft is not None:
                 ts_sm = torch.from_numpy(v17_tsoft["sarc_m"][idx]).to(device)
                 ts_fm = torch.from_numpy(v17_tsoft["surf_m"][idx]).to(device)
                 ts_im = torch.from_numpy(v17_tsoft["impl_m"][idx]).to(device)
                 ts_em = torch.from_numpy(v17_tsoft["emo_m"][idx]).to(device)
                 if ts_sm.any() or ts_fm.any() or ts_im.any() or ts_em.any():
                     ts_tw = torch.from_numpy(v17_tsoft["tw"][idx]).to(device)
+                    ts_lw = torch.from_numpy(v17_tsoft["loss_w"][idx]).to(device)
                     hc_ts = bt[3].squeeze(-1) > 0.5
                     is_ev_ts = (bt[0] == ev_tok_id).any(dim=1) if ev_tok_id >= 0 else torch.zeros_like(hc_ts)
                     v17_kd_l = torch.tensor(0.0, device=device)
@@ -4120,11 +4607,11 @@ def run(args):
                         )
                         tp_s = torch.from_numpy(v17_tsoft["sarc_p"][idx]).to(device)
                         per_s = F.binary_cross_entropy_with_logits(s_sel_ts[ts_sm], tp_s[ts_sm], reduction="none")
-                        v17_kd_l = v17_kd_l + 0.9 * (per_s * ts_tw[ts_sm]).sum() / ts_tw[ts_sm].sum().clamp(min=1e-6)
+                        v17_kd_l = v17_kd_l + 0.9 * (per_s * ts_tw[ts_sm] * ts_lw[ts_sm]).sum() / ts_tw[ts_sm].sum().clamp(min=1e-6)
                     if ts_fm.any() and fl is not None:
                         tp_f = torch.from_numpy(v17_tsoft["surf_p"][idx]).to(device)
                         per_f = F.binary_cross_entropy_with_logits(fl[ts_fm], tp_f[ts_fm], reduction="none")
-                        v17_kd_l = v17_kd_l + 1.1 * (per_f * ts_tw[ts_fm]).sum() / ts_tw[ts_fm].sum().clamp(min=1e-6)
+                        v17_kd_l = v17_kd_l + 1.1 * (per_f * ts_tw[ts_fm] * ts_lw[ts_fm]).sum() / ts_tw[ts_fm].sum().clamp(min=1e-6)
                     if ts_im.any():
                         h_sel_ts = torch.where(
                             is_ev_ts & (net.num_host_heads >= 2),
@@ -4133,45 +4620,64 @@ def run(args):
                         )
                         tp_i = torch.from_numpy(v17_tsoft["impl_p"][idx]).to(device)
                         per_i = F.binary_cross_entropy_with_logits(h_sel_ts[ts_im], tp_i[ts_im], reduction="none")
-                        v17_kd_l = v17_kd_l + 1.2 * (per_i * ts_tw[ts_im]).sum() / ts_tw[ts_im].sum().clamp(min=1e-6)
+                        v17_kd_l = v17_kd_l + 1.2 * (per_i * ts_tw[ts_im] * ts_lw[ts_im]).sum() / ts_tw[ts_im].sum().clamp(min=1e-6)
                     if ts_em.any():
                         tp_e = torch.from_numpy(v17_tsoft["emo_p"][idx]).to(device)
                         per_e = F.kl_div(F.log_softmax(el[ts_em], dim=-1), tp_e[ts_em], reduction="none").sum(dim=-1)
-                        v17_kd_l = v17_kd_l + 0.35 * (per_e * ts_tw[ts_em]).sum() / ts_tw[ts_em].sum().clamp(min=1e-6)
-                    loss = loss + v17_teacher_soft_weight * v17_kd_l
+                        v17_kd_l = v17_kd_l + 0.35 * (per_e * ts_tw[ts_em] * ts_lw[ts_em]).sum() / ts_tw[ts_em].sum().clamp(min=1e-6)
+                    loss = loss + v17_kd_l
 
-            # 6h. Yanwai v17 Multi-Syllable Clean-Anchor Cross-View Consistency KD (cures PCR multi-char homophone puns!)
-            if v17_n_anchors > 0 and v17_clean_anchor_weight > 0.0 and (next_step > min(100, warm_steps) or max_steps > 0):
+            # 6h. Yanwai v17/v18 Multi-Syllable Clean-Anchor Cross-View Consistency + Phonetic Hidden Cosine KD
+            if v17_n_anchors > 0 and (v17_clean_anchor_weight > 0.0 or v18_clean_anchor_hidden_weight > 0.0) and (next_step > min(100, warm_steps) or max_steps > 0):
                 anc_pos = [j for j, gi in enumerate(idx) if v17_anchor_packed[gi] is not None]
                 if anc_pos:
                     bt_anc = collate_packed([v17_anchor_packed[idx[j]] for j in anc_pos], device)
+                    need_py_hid = bool(
+                        v18_clean_anchor_hidden_weight > 0.0
+                        and net.has_dual_phonetic
+                        and py_cloaked_main is not None
+                    )
                     with torch.no_grad():
                         if use_amp:
                             with torch.autocast(device_type=amp_device, dtype=amp_dtype):
-                                out_anc = net(*bt_anc, return_aux=False)
+                                out_anc = net(*bt_anc, return_aux=need_py_hid)
                         else:
-                            out_anc = net(*bt_anc, return_aux=False)
+                            out_anc = net(*bt_anc, return_aux=need_py_hid)
                         sl_a = out_anc[1].float()
                         hl_a = out_anc[2].float()
                         hl_a_2d = hl_a.unsqueeze(-1) if hl_a.ndim == 1 else hl_a
                         fl_a = out_anc[3].float() if net.has_surface_head else None
+                        py_anc_clean = getattr(net, "last_py_pooled", None) if need_py_hid else None
                     ap_t = torch.as_tensor(anc_pos, dtype=torch.long, device=device)
-                    anc_l = (
-                        0.5 * F.binary_cross_entropy_with_logits(sl[ap_t], torch.sigmoid(sl_a.detach()))
-                        + 1.0 * F.binary_cross_entropy_with_logits(hl_2d[ap_t], torch.sigmoid(hl_a_2d.detach()))
-                    )
-                    if fl is not None and fl_a is not None:
-                        anc_l = anc_l + 1.2 * F.binary_cross_entropy_with_logits(fl[ap_t], torch.sigmoid(fl_a.detach()))
-                    if net.has_dual_phonetic and py_fl is not None and py_hl is not None and fl_a is not None:
+                    if v17_clean_anchor_weight > 0.0:
+                        anc_l = (
+                            0.5 * F.binary_cross_entropy_with_logits(sl[ap_t], torch.sigmoid(sl_a.detach()))
+                            + 1.0 * F.binary_cross_entropy_with_logits(hl_2d[ap_t], torch.sigmoid(hl_a_2d.detach()))
+                        )
+                        if fl is not None and fl_a is not None:
+                            anc_l = anc_l + 1.2 * F.binary_cross_entropy_with_logits(fl[ap_t], torch.sigmoid(fl_a.detach()))
+                        if net.has_dual_phonetic and py_fl is not None and py_hl is not None and fl_a is not None:
+                            py_ap_ok = has_py_r[ap_t] > 0.5
+                            if py_ap_ok.any():
+                                anc_l = anc_l + 0.6 * F.binary_cross_entropy_with_logits(
+                                    py_fl[ap_t][py_ap_ok], torch.sigmoid(fl_a.detach()[py_ap_ok])
+                                )
+                                anc_l = anc_l + 0.4 * F.binary_cross_entropy_with_logits(
+                                    py_hl[ap_t][py_ap_ok], torch.sigmoid(hl_a_2d.detach()[py_ap_ok])
+                                )
+                        loss = loss + v17_clean_anchor_weight * anc_l
+                    if need_py_hid and py_anc_clean is not None and has_py_r is not None:
                         py_ap_ok = has_py_r[ap_t] > 0.5
                         if py_ap_ok.any():
-                            anc_l = anc_l + 0.6 * F.binary_cross_entropy_with_logits(
-                                py_fl[ap_t][py_ap_ok], torch.sigmoid(fl_a.detach()[py_ap_ok])
-                            )
-                            anc_l = anc_l + 0.4 * F.binary_cross_entropy_with_logits(
-                                py_hl[ap_t][py_ap_ok], torch.sigmoid(hl_a_2d.detach()[py_ap_ok])
-                            )
-                    loss = loss + v17_clean_anchor_weight * anc_l
+                            py_cos = (
+                                1.0
+                                - F.cosine_similarity(
+                                    py_cloaked_main[ap_t][py_ap_ok].float(),
+                                    py_anc_clean.detach()[py_ap_ok].float(),
+                                    dim=-1,
+                                )
+                            ).mean()
+                            loss = loss + v18_clean_anchor_hidden_weight * py_cos
 
             # 7. GPU-native paired Clean <-> Homophone consistency distillation (25% of opt steps post-warmup)
             if homo_consist > 0.0 and homo_tbl_gpu is not None and next_step > min(200, warm_steps) and (opt_win % 4 == 0):
@@ -4454,6 +4960,7 @@ def run(args):
     platt_surf_soc = None
     th_surf_soc = None
 
+    v18_fixed_fpr_diag = {}
     if "toxicn" in cal_packed and "toxicn" in sel_packed and not (honest_cal and net.has_surface_head and ("cold" in cal_packed or "swsr" in cal_packed)):
         _, _, hl_txc, fl_txc = eval_logits(net, cal_packed["toxicn"], device)
         _, _, hl_txs, fl_txs = eval_logits(net, sel_packed["toxicn"], device)
@@ -4545,6 +5052,36 @@ def run(args):
             platt_host = cal_sa["platt_host"]
             th_surf_gen = cal_sa["th_surf"]
             th_host_sa = cal_sa["th_host"]
+            if v18_calguard_mode == "fixed_fpr":
+                sa_fs = np.concatenate(f_sz)
+                sa_hs = np.concatenate(h_sz)
+                sa_ys = np.concatenate(y_sz)
+                p_sf_sa = expit(platt_surf[0] * sa_fs + platt_surf[1])
+                p_ho_sa = expit(platt_host[0] * sa_hs + platt_host[1])
+                cn_sf_sa, cn_ho_sa = None, None
+                if clean_h_sa is not None and clean_f_sa is not None and len(clean_h_sa) >= 20:
+                    n_cal_c = min(len(clean_h_sa) // 2, max(200, len(np.concatenate(f_cz)) // 2))
+                    cn_sf_sa = expit(platt_surf[0] * clean_f_sa[n_cal_c:] + platt_surf[1])
+                    cn_ho_sa = expit(platt_host[0] * clean_h_sa[n_cal_c:] + platt_host[1])
+                cd_sf_neg, cd_ho_neg = None, None
+                if cold_dev_y is not None and cold_dev_fz is not None and cold_dev_hz is not None:
+                    cd_m = np.asarray(cold_dev_y, dtype=np.int64) == 0
+                    if int(cd_m.sum()) >= 50:
+                        cd_sf_neg = expit(platt_surf[0] * np.asarray(cold_dev_fz, dtype=np.float64)[cd_m] + platt_surf[1])
+                        cd_ho_neg = expit(platt_host[0] * np.asarray(cold_dev_hz, dtype=np.float64)[cd_m] + platt_host[1])
+                th_surf_gen, th_host_sa, v18_fixed_fpr_diag["standalone"] = _calibrate_joint_or_fixed_fpr(
+                    p_sf_sa,
+                    p_ho_sa,
+                    sa_ys,
+                    max_fpr=v18_cal_max_fpr_sa,
+                    surf_bounds=(0.42, 0.86),
+                    host_bounds=(0.35, 0.76),
+                    clean_neg_p_sf=cn_sf_sa,
+                    clean_neg_p_ho=cn_ho_sa,
+                    extra_neg_p_sf=cd_sf_neg,
+                    extra_neg_p_ho=cd_ho_neg,
+                )
+                print(f"  [v18 Fixed-FPR Standalone] {v18_fixed_fpr_diag['standalone']}", flush=True)
             print(
                 f"  [Honest Cal Standalone] platt_surf={np.round(platt_surf, 3).tolist()} th_surf={th_surf_gen} | "
                 f"platt_host={np.round(platt_host, 3).tolist()} th_host={th_host_sa}",
@@ -4743,6 +5280,28 @@ def run(args):
         platt_host_soc = cal_so["platt_host"]
         th_surf_soc = cal_so["th_surf"]
         th_host_soc = cal_so["th_host"]
+        if v18_calguard_mode == "fixed_fpr":
+            so_fs = np.concatenate(fc_sz)
+            so_hs = np.concatenate(hc_sz)
+            so_ys = np.concatenate(yc_sz)
+            p_sf_so = expit(platt_surf_soc[0] * so_fs + platt_surf_soc[1])
+            p_ho_so = expit(platt_host_soc[0] * so_hs + platt_host_soc[1])
+            cn_sf_so, cn_ho_so = None, None
+            if clean_h_so is not None and clean_f_so is not None and len(clean_h_so) >= 20:
+                n_cal_c = min(len(clean_h_so) // 2, max(200, len(np.concatenate(fc_cz)) // 2))
+                cn_sf_so = expit(platt_surf_soc[0] * clean_f_so[n_cal_c:] + platt_surf_soc[1])
+                cn_ho_so = expit(platt_host_soc[0] * clean_h_so[n_cal_c:] + platt_host_soc[1])
+            th_surf_soc, th_host_soc, v18_fixed_fpr_diag["social"] = _calibrate_joint_or_fixed_fpr(
+                p_sf_so,
+                p_ho_so,
+                so_ys,
+                max_fpr=v18_cal_max_fpr_so,
+                surf_bounds=(0.40, 0.82),
+                host_bounds=(0.35, 0.78),
+                clean_neg_p_sf=cn_sf_so,
+                clean_neg_p_ho=cn_ho_so,
+            )
+            print(f"  [v18 Fixed-FPR Social] {v18_fixed_fpr_diag['social']}", flush=True)
         print(
             f"  [Honest Cal Social] platt_surf={np.round(platt_surf_soc, 3).tolist()} th_surf={th_surf_soc} | "
             f"platt_host={np.round(platt_host_soc, 3).tolist()} th_host={th_host_soc}",
@@ -4823,7 +5382,17 @@ def run(args):
         else:
             platt_ev_sarc = fit_platt(sl_evc[m_evs, 2], cal_y["event"][m_evs, 3])
         p_evs = expit(platt_ev_sarc[0] * sl_evc[m_evs, 2] + platt_ev_sarc[1])
-        if cal_stability_guard:
+        if v18_calguard_mode == "fixed_fpr":
+            th_ev_sarc, cal_guard_ev_sarc_diag = calibrate_fixed_fpr_max_recall(
+                p_evs,
+                cal_y["event"][m_evs, 3],
+                max_fpr=min(0.08, v18_cal_max_fpr_ev + 0.015),
+                min_floor=0.32,
+                max_ceil=0.55,
+            )
+            v18_fixed_fpr_diag["event_sarc"] = cal_guard_ev_sarc_diag
+            print(f"  [v18 Fixed-FPR event_sarc] {cal_guard_ev_sarc_diag}", flush=True)
+        elif cal_stability_guard:
             from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
 
             th_ev_sarc, cal_guard_ev_sarc_diag = calibrate_event_threshold_guarded(
@@ -4846,7 +5415,19 @@ def run(args):
         else:
             platt_ev_host = fit_platt(hl_evc[m_evh, ev_h_idx], cal_y["event"][m_evh, 5])
         p_evh = expit(platt_ev_host[0] * hl_evc[m_evh, ev_h_idx] + platt_ev_host[1])
-        if cal_stability_guard:
+        if v18_calguard_mode == "fixed_fpr":
+            soc_h_bal = float(th_host_soc["balanced"]) if isinstance(th_host_soc, dict) and "balanced" in th_host_soc else 0.68
+            ev_h_ceil = min(0.58, max(0.45, soc_h_bal - 0.05))
+            th_ev_host, cal_guard_ev_host_diag = calibrate_fixed_fpr_max_recall(
+                p_evh,
+                cal_y["event"][m_evh, 5],
+                max_fpr=v18_cal_max_fpr_ev,
+                min_floor=0.32,
+                max_ceil=ev_h_ceil,
+            )
+            v18_fixed_fpr_diag["event_host"] = cal_guard_ev_host_diag
+            print(f"  [v18 Fixed-FPR event_host] {cal_guard_ev_host_diag}", flush=True)
+        elif cal_stability_guard:
             from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
 
             soc_h_bal = float(th_host_soc["balanced"]) if isinstance(th_host_soc, dict) and "balanced" in th_host_soc else 0.68
@@ -4911,7 +5492,18 @@ def run(args):
                 platt_chat_host = fit_platt(hl_ch[m_ch_h, chat_h_idx], y_ch_h[m_ch_h])
             p_ch_h = expit(platt_chat_host[0] * hl_ch[m_ch_h, chat_h_idx] + platt_chat_host[1])
             soc_h_bal = float(th_host_soc["balanced"]) if isinstance(th_host_soc, dict) and "balanced" in th_host_soc else 0.68
-            if cal_stability_guard:
+            if v18_calguard_mode == "fixed_fpr":
+                chat_h_ceil = min(0.74, max(0.55, soc_h_bal))
+                th_chat_host, cal_guard_chat_host_diag = calibrate_fixed_fpr_max_recall(
+                    p_ch_h,
+                    y_ch_h[m_ch_h],
+                    max_fpr=v18_cal_max_fpr_chat,
+                    min_floor=0.38,
+                    max_ceil=chat_h_ceil,
+                )
+                v18_fixed_fpr_diag["chat_host"] = cal_guard_chat_host_diag
+                print(f"  [v18 Fixed-FPR chat_host] {cal_guard_chat_host_diag}", flush=True)
+            elif cal_stability_guard:
                 from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
 
                 chat_h_ceil = min(0.70, max(0.55, soc_h_bal))
@@ -4937,7 +5529,17 @@ def run(args):
             else:
                 platt_chat_sarc = fit_platt(sl_ch[m_ch_s, chat_s_idx], cal_y["chat"][m_ch_s, 2])
             p_ch_s = expit(platt_chat_sarc[0] * sl_ch[m_ch_s, chat_s_idx] + platt_chat_sarc[1])
-            if cal_stability_guard:
+            if v18_calguard_mode == "fixed_fpr":
+                th_chat_sarc, cal_guard_chat_sarc_diag = calibrate_fixed_fpr_max_recall(
+                    p_ch_s,
+                    cal_y["chat"][m_ch_s, 2],
+                    max_fpr=min(0.05, max(0.025, 2.5 * v18_cal_max_fpr_chat)),
+                    min_floor=0.38,
+                    max_ceil=0.72,
+                )
+                v18_fixed_fpr_diag["chat_sarc"] = cal_guard_chat_sarc_diag
+                print(f"  [v18 Fixed-FPR chat_sarc] {cal_guard_chat_sarc_diag}", flush=True)
+            elif cal_stability_guard:
                 from scripts.v15_nextgen.cal_stability_guard import calibrate_event_threshold_guarded
 
                 th_chat_sarc, cal_guard_chat_sarc_diag = calibrate_event_threshold_guarded(
@@ -4953,6 +5555,19 @@ def run(args):
                 }
         if net.has_surface_head and platt_surf_soc is not None and th_surf_soc is not None:
             th_chat_surf = dict(th_surf_soc)
+            if v18_calguard_mode == "fixed_fpr" and fl_ch is not None:
+                y_ch_sf_neg = cal_y["chat"][:, 6]
+                if int((y_ch_sf_neg == 0).sum()) < 15:
+                    y_ch_sf_neg = cal_y["chat"][:, 8]
+                m_ch_sf_neg = y_ch_sf_neg == 0
+                if int(m_ch_sf_neg.sum()) >= 15:
+                    p_ch_sf_neg = expit(platt_surf_soc[0] * fl_ch[m_ch_sf_neg] + platt_surf_soc[1])
+                    chat_sf_min = float(np.clip(threshold_for_fpr(p_ch_sf_neg, np.zeros(len(p_ch_sf_neg), dtype=np.int64), v18_cal_max_fpr_chat), 0.42, 0.85))
+                    if chat_sf_min > float(th_chat_surf["balanced"]):
+                        th_chat_surf["balanced"] = chat_sf_min
+                        th_chat_surf["conservative"] = float(np.clip(max(th_chat_surf["conservative"], chat_sf_min + 0.10), min(0.95, chat_sf_min + 0.06), 0.96))
+                        th_chat_surf["sensitive"] = float(np.clip(min(th_chat_surf["sensitive"], chat_sf_min - 0.10), 0.12, max(0.14, chat_sf_min - 0.04)))
+                        v18_fixed_fpr_diag["chat_surf_guard_bal"] = round(chat_sf_min, 4)
 
     # Save tokenizer, config, metadata, and guarantee pristine vocab.txt (fixes transformers 5.x missing vocab.txt!)
     tok.save_pretrained(str(out_dir))
@@ -5040,6 +5655,17 @@ def run(args):
         "v17_pack_rows": len(v17_pack_rows),
         "v17_clean_anchor_pairs": v17_n_anchors,
         "v17_teacher_soft_stats": v17_tsoft_stats,
+        "use_v18_quote_py_suppress": bool(getattr(net, "use_v18_quote_py_suppress", use_v18_quote_py_suppress if feature_version >= 18 else False)),
+        "use_v18_k5_py": bool(getattr(net, "use_v18_k5_py", use_v18_k5_py if feature_version >= 18 else False)),
+        "v18_pack_rows": len(v18_pack_rows),
+        "v18_teacher_soft_stats": v18_tsoft_stats,
+        "v18_clean_anchor_hidden_weight": v18_clean_anchor_hidden_weight,
+        "v18_fuzzy_homo": bool(v18_fuzzy_homo),
+        "v18_fuzzy_homo_enriched": int(v18_fuzzy_homo_enriched),
+        "v18_mode_balance": bool(v18_mode_balance),
+        "v18_min_chat_frac": float(v18_min_chat_frac) if v18_mode_balance else 0.0,
+        "v18_min_event_frac": float(v18_min_event_frac) if v18_mode_balance else 0.0,
+        "v18_calguard_mode": v18_calguard_mode,
         "py_d_model": getattr(net, "py_d_model", py_d_model),
         "grad_accum": grad_accum,
         "grad_ckpt": grad_ckpt,
@@ -5156,21 +5782,33 @@ def run(args):
             meta["default_surface_profiles"]["chat"] = "balanced"
             meta["calibration"]["surface_hostile"]["chat"] = platt_surf_soc if platt_surf_soc is not None else platt_surf
             meta["thresholds"]["surface_hostile"]["chat"] = th_chat_surf if th_chat_surf is not None else dict(th_surf_soc)
-    if cal_stability_guard:
+    if cal_stability_guard or v18_calguard_mode == "fixed_fpr":
         from scripts.v15_nextgen.cal_stability_guard import guard_multidomain_thresholds
 
-        guarded_th, guard_events = guard_multidomain_thresholds(meta["thresholds"])
+        if v18_calguard_mode == "fixed_fpr":
+            guarded_th, guard_events = guard_multidomain_thresholds(
+                meta["thresholds"],
+                standalone_host_bounds=(0.35, 0.76),
+                social_host_bounds=(0.35, 0.78),
+                standalone_surf_bounds=(0.42, 0.88),
+                social_surf_bounds=(0.40, 0.85),
+                chat_host_bounds=(0.38, 0.74),
+            )
+        else:
+            guarded_th, guard_events = guard_multidomain_thresholds(meta["thresholds"])
         meta["thresholds"] = guarded_th
         meta["calibration_guard"] = {
             "enabled": True,
+            "mode": v18_calguard_mode,
             "event_sarc_diag": cal_guard_ev_sarc_diag,
             "event_host_diag": cal_guard_ev_host_diag,
             "chat_sarc_diag": cal_guard_chat_sarc_diag,
             "chat_host_diag": cal_guard_chat_host_diag,
+            "v18_fixed_fpr": v18_fixed_fpr_diag if v18_calguard_mode == "fixed_fpr" else None,
             "guard_events": guard_events,
         }
         if guard_events:
-            print(f"  [CalGuard multidomain] Applied {len(guard_events)} guard adjustment(s): {guard_events}", flush=True)
+            print(f"  [CalGuard multidomain ({v18_calguard_mode})] Applied {len(guard_events)} guard adjustment(s): {guard_events}", flush=True)
     if qat_ctrl is not None:
         meta["qat_int4"] = {
             "enabled": True,
@@ -5246,6 +5884,28 @@ if __name__ == "__main__":
     p.add_argument("--no-v16-speaker-contrast", action="store_true")
     p.add_argument("--cal-chat-frac", type=float, default=-1.0)
     p.add_argument("--v16-chat-repeats", type=int, default=0)
+    p.add_argument("--no-v17-quote-attr", action="store_true")
+    p.add_argument("--v17-pack-jsonl", nargs="*", default=None)
+    p.add_argument("--v17-pack-repeats", type=int, default=2)
+    p.add_argument("--v17-teacher-soft-jsonl", default="")
+    p.add_argument("--v17-teacher-soft-weight", type=float, default=0.35)
+    p.add_argument("--v17-clean-anchor-weight", type=float, default=0.25)
+    p.add_argument("--no-v18-quote-py-suppress", action="store_true")
+    p.add_argument("--no-v18-k5-py", action="store_true")
+    p.add_argument("--v18-pack-jsonl", nargs="*", default=None)
+    p.add_argument("--v18-pack-repeats", type=int, default=2)
+    p.add_argument("--v18-teacher-soft-jsonl", default="")
+    p.add_argument("--v18-teacher-soft-weight", type=float, default=0.35)
+    p.add_argument("--v18-clean-anchor-hidden-weight", type=float, default=-1.0)
+    p.add_argument("--v18-fuzzy-homo", action="store_true")
+    p.add_argument("--v18-mode-balance", action="store_true")
+    p.add_argument("--v18-min-chat-frac", type=float, default=0.12)
+    p.add_argument("--v18-min-event-frac", type=float, default=0.06)
+    p.add_argument("--v18-calguard-mode", default="legacy", choices=["legacy", "fixed_fpr"])
+    p.add_argument("--v18-cal-max-fpr-sa", type=float, default=0.055)
+    p.add_argument("--v18-cal-max-fpr-so", type=float, default=0.055)
+    p.add_argument("--v18-cal-max-fpr-ev", type=float, default=0.050)
+    p.add_argument("--v18-cal-max-fpr-chat", type=float, default=0.010)
     p.add_argument("--py-d-model", type=int, default=0)
     p.add_argument("--max-steps", type=int, default=0)
     p.add_argument("--eval-cap", type=int, default=0)

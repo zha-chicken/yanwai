@@ -1,0 +1,93 @@
+{
+  "model": "checkpoints_v18_exp/yanwai-v18-watch-10m",
+  "fp32_mb": 76.23,
+  "int8_mb": 20.71,
+  "smoothquant": {
+    "enabled": true,
+    "smoothed_layers": 18,
+    "overhead_kb": 33.0,
+    "auto_fp32_layers": []
+  },
+  "benchmarks": {
+    "fp32_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 8.11,
+        "p95_ms": 8.51,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 16.99,
+        "p95_ms": 17.41,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 19.84,
+        "p95_ms": 20.37,
+        "max_logit_diff": 0.0
+      }
+    },
+    "fp32_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 5.01,
+        "p95_ms": 5.18,
+        "max_logit_diff": 0.0
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 9.21,
+        "p95_ms": 10.6,
+        "max_logit_diff": 0.0
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 10.01,
+        "p95_ms": 10.35,
+        "max_logit_diff": 0.0
+      }
+    },
+    "int8_1t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 4.77,
+        "p95_ms": 5.04,
+        "max_logit_diff": 0.0668
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 15.42,
+        "p95_ms": 16.65,
+        "max_logit_diff": 0.0446
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 18.33,
+        "p95_ms": 19.1,
+        "max_logit_diff": 0.0204
+      }
+    },
+    "int8_4t": {
+      "short_4ch": {
+        "tokens": 6,
+        "p50_ms": 4.01,
+        "p95_ms": 4.1,
+        "max_logit_diff": 0.0668
+      },
+      "medium_18ch": {
+        "tokens": 41,
+        "p50_ms": 8.72,
+        "p95_ms": 9.29,
+        "max_logit_diff": 0.0446
+      },
+      "event_40ch": {
+        "tokens": 50,
+        "p50_ms": 9.95,
+        "p95_ms": 10.17,
+        "max_logit_diff": 0.0204
+      }
+    }
+  }
+}

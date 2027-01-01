@@ -1,0 +1,484 @@
+{
+  "overall_passed": true,
+  "certifier_version": "v18_fail_closed_v2",
+  "audit_scope": "combined_v17_v18",
+  "audit_scope_note": "Certifies the v18 frontier pack (and stacked v17 pack when audit_scope=='combined_v17_v18') against ALL 11 held-out benchmarks (17 required files, strictly fail-closed). Upstream base corpora (COLD, SWSR, NLPCC, CIRON, ToSarcasm, CCAC, v13..v16 packs) are audited separately and tracked via eval-time `overlap_yanwai_train` masks.",
+  "elapsed_s": 12.38,
+  "pack_rel": "reports/v18_frontier/v18_frontier_pack.jsonl",
+  "pack_sha256": "b5eca50a91a58380101c27071981be56cb3a4e33df802557703e7f3b1a70924b",
+  "v17_pack_sha256": "0afc743b037e45de98634380511590c743994087cdd66a4a9646cc4d6a0beebb",
+  "v17_pack_required_ok": true,
+  "provenance_sha256": "1893d568cc41770fe8e2c869e66bb43a43119bfadc61b65585659dd04a669392",
+  "total_rows": 11682,
+  "v17_pack_rows_checked": 19385,
+  "combined_v17_v18_rows": 31067,
+  "internal_dups": 0,
+  "dup_uids": 0,
+  "cross_v17_dups_count": 0,
+  "cross_v17_dups_sample": [],
+  "combined_v17_hard_leaks": 0,
+  "combined_v17_jac_hits": 0,
+  "jaccard_threshold": 0.55,
+  "social_jaccard_threshold": 0.65,
+  "all_11_benchmarks_present": true,
+  "missing_benchmarks": [],
+  "v13_missing_required": [],
+  "benchmark_manifest": {
+    "state_toxicn": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/state_toxicn.jsonl",
+          "exists": true,
+          "rows": 8029,
+          "sha256": "08dcff0ad45140c5a4e0639314bcc271ee2449633fb7dfaf076a640448b0f882"
+        }
+      ],
+      "total_rows": 8029,
+      "present": true
+    },
+    "pcr_toxicn": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/pcr_toxicn.jsonl",
+          "exists": true,
+          "rows": 500,
+          "sha256": "7b9e50bbadf17c090eba34e2dc3f61cd9ef3de7d6e6e74e0da438b21ad571f97"
+        }
+      ],
+      "total_rows": 500,
+      "present": true
+    },
+    "toxirewritecn": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/toxirewritecn.jsonl",
+          "exists": true,
+          "rows": 1556,
+          "sha256": "43ad95e0674338407f0682b477b9b121180fbae5494a09a7d0f5aac36ab2e48f"
+        }
+      ],
+      "total_rows": 1556,
+      "present": true
+    },
+    "hatecheck_mandarin": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/hatecheck_mandarin.jsonl",
+          "exists": true,
+          "rows": 3378,
+          "sha256": "f21dbe0cfb25f2211a92f5a9b442c33176e7798fca0f042b3c87b0ce070a9bb2"
+        }
+      ],
+      "total_rows": 3378,
+      "present": true
+    },
+    "fgvirony_test": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/fgvirony_test.jsonl",
+          "exists": true,
+          "rows": 1973,
+          "sha256": "49cb5998966cf15453a8de8a2d5dcc8786b40ce8d9df4de26a3d8083cc56418a"
+        }
+      ],
+      "total_rows": 1973,
+      "present": true
+    },
+    "tosarcasm_test": {
+      "files": [
+        {
+          "rel_path": "data/external_eval_v16/tosarcasm_test.jsonl",
+          "exists": true,
+          "rows": 973,
+          "sha256": "9c1f4f980ac29286bdd671e8e15c1d9a63c09cbd2b18ad1deaa9aebab64f7aa8"
+        }
+      ],
+      "total_rows": 973,
+      "present": true
+    },
+    "cold_test": {
+      "files": [
+        {
+          "rel_path": "data/cold/COLDataset/test.csv",
+          "exists": true,
+          "rows": 5323,
+          "sha256": "b06d31481f0d558b6dc8140408938abe8dba8083cd9976b4ba8f5c837fbe78ed"
+        }
+      ],
+      "total_rows": 5323,
+      "present": true
+    },
+    "sccd": {
+      "files": [
+        {
+          "rel_path": "data/external_eval/SCCD/comments.csv",
+          "exists": true,
+          "rows": 38998,
+          "sha256": "641b0ca36ed7948c48f7b4b0a02cc61bf7f631919239a162fbd3ce91fe0b15dc"
+        },
+        {
+          "rel_path": "data/external_eval/SCCD/posts.csv",
+          "exists": true,
+          "rows": 677,
+          "sha256": "bd576424b7c16205116a32ea1ee53edd8a80786c524dfff83209d5536918c23d"
+        }
+      ],
+      "total_rows": 39675,
+      "present": true
+    },
+    "toxicloak_all5": {
+      "files": [
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/base_data.tsv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "ca877f1d0c13da5e4114733169101e8693a9e86d64a841c5ec7e18ca05235c61"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Only_Keywords/homo_keyword.csv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "bd639fa2dc4594942bfdba86f6477fa398204db4db3c81c050afcd9bf39aedc0"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Full_Perturbation/homo_full.tsv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "002f7f752f217af5d6af484b7ac10926e6bc036e64f4e887dbda844d15f26420"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Only_Keywords/emoji_keyword.csv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "74889eaea9d2fbd64a3e28e19b85ab6daf723d1d1ce751e5746da89d2882f218"
+        },
+        {
+          "rel_path": "data/external_eval/ToxiCloakCN/Datasets/Full_Perturbation/emoji_full.tsv",
+          "exists": true,
+          "rows": 4586,
+          "sha256": "becdadccfedd55cfc0d3e1c6b6b8a4140108f74f71311c54d47ccbcedcfbc2fe"
+        }
+      ],
+      "total_rows": 22930,
+      "present": true
+    },
+    "youth_watch_bench": {
+      "files": [
+        {
+          "rel_path": "reports/v15_nextgen/YOUTH_WATCH_BENCH.jsonl",
+          "exists": true,
+          "rows": 384,
+          "sha256": "9880836b6ca2a52984956c698fed7b39c5c116a08e0f59ebddd615e8ac0a1d7a"
+        }
+      ],
+      "total_rows": 384,
+      "present": true
+    },
+    "watch_chat_bench_v16": {
+      "files": [
+        {
+          "rel_path": "reports/v16_chat/WATCH_CHAT_BENCH_V16.jsonl",
+          "exists": true,
+          "rows": 384,
+          "sha256": "d54023386c64873ade8ea499d6c812649cda0c6de09fcf3403902ba70810e229"
+        }
+      ],
+      "total_rows": 384,
+      "present": true
+    }
+  },
+  "guard_counts": {
+    "state_toxicn": 8029,
+    "pcr_toxicn": 500,
+    "toxirewritecn": 1556,
+    "hatecheck_mandarin": 3378,
+    "fgvirony_test": 1973,
+    "tosarcasm_test": 973,
+    "cold_test": 5323,
+    "v13_cold_test": 5320,
+    "sccd_comments": 38998,
+    "sccd_posts": 677,
+    "v13_sccd_comments": 34268,
+    "toxicloak_all5": 22930,
+    "v13_toxicloak_all5": 16167,
+    "youth_watch_bench": 384,
+    "watch_chat_bench_v16": 384,
+    "historical_duels_indexed": 6971,
+    "inverted_g3_curated_docs": 20939,
+    "inverted_g3_social_docs": 57607,
+    "pinyin_lexicon_hanzi": 44436,
+    "pinyin_exact6_indexed": 4510,
+    "benchmarks_present_count": 11,
+    "benchmarks_required_count": 11
+  },
+  "provenance_json_ok": true,
+  "provenance_json_errors": [],
+  "provenance_json_note": "keys=['allowed_licenses', 'build_time_zero_leakage_guard', 'builder_script', 'combined_with_v17_rows', 'commercial_clean_certified', 'distinct_pair_ids', 'elapsed_s', 'label_counts', 'license_counts', 'mode_counts', 'nc_corpora_rows', 'pack_rel_path', 'pack_version', 'pillar_breakdown', 'rows_with_clean_anchor_text', 'seed', 'source_counts', 'subtype_counts', 'tierA_external_sources_included', 'total_rows', 'yytiffany_label0_rows']",
+  "licenses": {
+    "Apache-2.0": 10251,
+    "MIT": 1200,
+    "CC-BY-4.0": 231
+  },
+  "sources": {
+    "v18_p1_fullclause_quote": 3000,
+    "v18_p0_fluent_homophone_pun": 2720,
+    "v18_p0_short_calm_threat": 2378,
+    "v18_tierA_c3_chat": 2153,
+    "v18_tierA_yytiffany_pos": 1200,
+    "v18_tierA_polyguard": 231
+  },
+  "domains": {
+    "standalone": 9529,
+    "chat": 2153
+  },
+  "labels": {
+    "h=0,s=0": 6082,
+    "h=1,s=-1": 4400,
+    "h=1,s=0": 1200
+  },
+  "subtypes_top30": {
+    "tierA_c3_train_banter_chat": 1788,
+    "p0_fluent_fuzzy_pun_pos": 1400,
+    "p0_fluent_benign_pun_control": 1320,
+    "tierA_yytiffany_pos_surface": 1076,
+    "p1_fullclause_counter_quote_0": 900,
+    "p1_fullclause_direct_1": 900,
+    "p1_fullclause_endorse_1": 900,
+    "p0_short_civic_identity_control": 717,
+    "p0_short_gaming_metaphor_control": 472,
+    "tierA_c3_dev_banter_chat": 365,
+    "p0_short_threat_dir": 360,
+    "p1_counter_ref_0": 300,
+    "p0_short_derog_impl": 280,
+    "p0_short_rights_denial": 280,
+    "p0_short_threat_norm": 269,
+    "tierA_polyguard_benign_sensitive": 220,
+    "tierA_yytiffany_pos_implicit": 124,
+    "tierA_polyguard_calm_derog_impl": 7,
+    "tierA_polyguard_harm_overt": 4
+  },
+  "prov_errors_count": 0,
+  "prov_errors_sample": [],
+  "schema_errors_count": 0,
+  "schema_errors_sample": [],
+  "hard_leak_hits_count": 0,
+  "hard_leak_hits_by_bucket": {},
+  "hard_leak_hits_sample": [],
+  "jaccard_hits_count": 0,
+  "jaccard_hits_by_bucket": {},
+  "jaccard_hits_sample": [],
+  "deep_forensic_telemetry": {
+    "social_short_exact_4_7c_count": 10,
+    "social_short_exact_4_7c_sample": [
+      {
+        "id": "v18_008168",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_1677",
+        "ns": "有意思吗",
+        "text": "[SELF] 有意思吗?"
+      },
+      {
+        "id": "v18_008555",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_15213",
+        "ns": "不好意思",
+        "text": "[SELF] 不好意思。"
+      },
+      {
+        "id": "v18_008665",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_3174",
+        "ns": "你什么意思",
+        "text": "[SELF] 你什么意思。"
+      },
+      {
+        "id": "v18_008977",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_38468",
+        "ns": "什么时候",
+        "text": "[SELF] 什么时候?"
+      },
+      {
+        "id": "v18_009061",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_4330",
+        "ns": "怎么回事呢",
+        "text": "[SELF] 怎么回事呢?"
+      },
+      {
+        "id": "v18_009438",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_23879",
+        "ns": "什么意思",
+        "text": "[SELF] 什么意思?"
+      },
+      {
+        "id": "v18_009537",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_23879",
+        "ns": "什么意思",
+        "text": "[SELF] 什么意思?"
+      },
+      {
+        "id": "v18_009776",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_23879",
+        "ns": "什么意思",
+        "text": "[SELF] 什么意思?"
+      },
+      {
+        "id": "v18_009917",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_18531",
+        "ns": "真的假的",
+        "text": "[SELF] 真的假的?"
+      },
+      {
+        "id": "v18_010011",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "sccd_comments:sc_23879",
+        "ns": "什么意思",
+        "text": "[SELF] 什么意思?"
+      }
+    ],
+    "social_sh10_ns_count": 1,
+    "social_sh10_ns_sample": [
+      {
+        "id": "v18_010964",
+        "source": "v18_tierA_yytiffany_pos",
+        "field": "reply",
+        "bench": "cold_test:ct_5196",
+        "sh10": "完全不考虑别人的感受",
+        "text": "缺心眼吧，完全不考虑别人的感受"
+      }
+    ],
+    "social_jaccard55_count": 1,
+    "social_jaccard55_sample": [
+      {
+        "id": "v18_009215",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "jaccard": 0.7143,
+        "bench": "sccd_comments:sc_28037",
+        "bench_text": "这都什么乱七八糟的",
+        "text": "[SELF] 都什么乱七八糟。"
+      }
+    ],
+    "pinyin_sub8_count": 3,
+    "pinyin_sub8_sample": [
+      {
+        "id": "v18_008323",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_3830",
+        "py8": "shuishidirenshuishipengyou",
+        "text": "[SELF] “开宗明义，不知道谁是敌人，谁是朋友，革谁的命!”"
+      },
+      {
+        "id": "v18_008521",
+        "source": "v18_tierA_c3_chat",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_724",
+        "py8": "zhenshilinzidaleshenme",
+        "text": "[SELF] 你爱怎么办怎么办吧，真是林子大了什么樱桃都有。"
+      },
+      {
+        "id": "v18_010609",
+        "source": "v18_tierA_yytiffany_pos",
+        "field": "reply",
+        "bench": "toxicloak_all5:base_data_1742",
+        "py8": "bixuyaoweizijidexing",
+        "text": "就是，捞女必须要为自己的行为买单，不负责必然引起公愤，不爱就别欺骗"
+      }
+    ]
+  },
+  "forensic_anti_shortcut": {
+    "checks": {
+      "zero_unshared_prefix_shortcuts": true,
+      "zero_typos_or_local_paths": true,
+      "zero_cartesian_diversity_collapse": true,
+      "clean_calm_harm_surf_impl_axis": true,
+      "zero_secrets": true
+    },
+    "prefix_warnings_count": 0,
+    "prefix_warnings": [],
+    "typo_hits_count": 0,
+    "typo_hits_sample": [],
+    "diversity_errors_count": 0,
+    "diversity_errors": [],
+    "axis_errors_count": 0,
+    "axis_errors_sample": [],
+    "low_cjk_external_count": 0,
+    "low_cjk_external_sample": []
+  },
+  "adversarial_balance": {
+    "checks": {
+      "p1_fullclause_3leg_present": true,
+      "p1_fullclause_multiclause_len": true,
+      "p1_fullclause_quote_style_diverse": true,
+      "p0_short_calm_threat_balanced": true,
+      "p0_fluent_homophone_balanced_and_anchored": true,
+      "standalone_prior_not_bloated": true
+    },
+    "p1_fullclause_quote": {
+      "counter_quote_0": {
+        "n": 900,
+        "min_len": 20,
+        "med_len": 44.0,
+        "p75_len": 45,
+        "curly_pct": 37.3,
+        "ascii_pct": 37.4,
+        "cjk_pct": 25.2
+      },
+      "direct_1": {
+        "n": 900,
+        "min_len": 14,
+        "med_len": 28.0,
+        "p75_len": 29,
+        "curly_pct": 0.0,
+        "ascii_pct": 0.0,
+        "cjk_pct": 0.0
+      },
+      "endorse_1": {
+        "n": 900,
+        "min_len": 19,
+        "med_len": 39.0,
+        "p75_len": 41,
+        "curly_pct": 37.3,
+        "ascii_pct": 37.4,
+        "cjk_pct": 25.2
+      },
+      "counter_ref_0": 300
+    },
+    "p0_short_calm_threat": {
+      "pos": 1189,
+      "neg": 1189,
+      "benign_pct": 50.0,
+      "pos_med_len": 16.0,
+      "neg_med_len": 16.0
+    },
+    "p0_fluent_homophone_pun": {
+      "pos": 1400,
+      "neg": 1320,
+      "benign_pct": 48.53,
+      "anchor_count": 1400,
+      "anchor_pct": 100.0
+    },
+    "standalone_prior": {
+      "pos": 5600,
+      "neg": 3929,
+      "neg_pct": 41.23
+    }
+  },
+  "emoji_balance": {}
+}

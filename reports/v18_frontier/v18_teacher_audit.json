@@ -1,0 +1,4472 @@
+{
+  "schema_version": "v18_teacher_audit_v1",
+  "timestamp_utc": "2026-12-31T11:05:21.427469+00:00",
+  "commercial_clean_verified": true,
+  "input_packs": [
+    "reports/v18_frontier/v18_frontier_pack.jsonl"
+  ],
+  "input_rows": 11682,
+  "input_sha1": "9c5d51565e703420d399447e3cb2f67ffe5d7a3d",
+  "output_soft_jsonl": "reports/v18_frontier/v18_pack_teacher_soft.jsonl",
+  "output_rows": 11682,
+  "output_size_mib": 7.79,
+  "runtime_sec": 163.27,
+  "device": "cuda",
+  "gpu_name": "NVIDIA A100-SXM4-80GB",
+  "peak_vram_gb": 36.79,
+  "guard_config": {
+    "pos_thresh": 0.5,
+    "neg_thresh": 0.45,
+    "strict_neg_thresh": 0.35,
+    "counter_quote_neg_thresh": 0.25,
+    "emo_min_prob": 0.2,
+    "noise_unanimous_thresh": 0.15,
+    "agree_tau": 0.35,
+    "clean_anchor_kd_enabled": true,
+    "clean_anchor_rows": 2720
+  },
+  "loaded_teachers": [
+    {
+      "teacher_ref": "/content/yanwai/checkpoints_v14_exp/yanwai-santa-teacher-14b",
+      "arch_family": "v14_llm_pragmatics",
+      "feature_version": 14,
+      "base_model_id": "Qwen/Qwen3-14B",
+      "attn_mode": "bidirectional",
+      "max_length": 288,
+      "no_nc_corpora": true,
+      "license": "Apache-2.0",
+      "has_cal_chat": false,
+      "use_v17_quote_attr": false,
+      "name": "santa14b",
+      "ckpt_dir": "/content/yanwai/checkpoints_v14_exp/yanwai-santa-teacher-14b",
+      "safetensors_mib": 266.26,
+      "default_bs": 128,
+      "weight_raw": 0.45,
+      "score_sec": 94.54,
+      "rows_per_sec": 123.6
+    },
+    {
+      "teacher_ref": "/content/yanwai/checkpoints_v14_exp/yanwai-santa-teacher-8b",
+      "arch_family": "v14_llm_pragmatics",
+      "feature_version": 14,
+      "base_model_id": "Qwen/Qwen3-Embedding-8B",
+      "attn_mode": "causal",
+      "max_length": 288,
+      "no_nc_corpora": true,
+      "license": "Apache-2.0",
+      "has_cal_chat": false,
+      "use_v17_quote_attr": false,
+      "name": "santa8b",
+      "ckpt_dir": "/content/yanwai/checkpoints_v14_exp/yanwai-santa-teacher-8b",
+      "safetensors_mib": 185.74,
+      "default_bs": 128,
+      "weight_raw": 0.25,
+      "score_sec": 51.13,
+      "rows_per_sec": 228.5
+    },
+    {
+      "teacher_ref": "/content/yanwai/checkpoints_v17_exp/yanwai-v17-lite",
+      "arch_family": "gemini_encoder",
+      "feature_version": 17,
+      "base_model_id": "",
+      "attn_mode": null,
+      "max_length": 192,
+      "no_nc_corpora": true,
+      "license": "Apache-2.0",
+      "has_cal_chat": true,
+      "use_v17_quote_attr": true,
+      "name": "v17_lite",
+      "ckpt_dir": "/content/yanwai/checkpoints_v17_exp/yanwai-v17-lite",
+      "safetensors_mib": 237.45,
+      "default_bs": 256,
+      "vocab_size": 21150,
+      "weight_raw": 0.3,
+      "score_sec": 13.49,
+      "rows_per_sec": 865.8
+    }
+  ],
+  "local_teacher_inventory": {
+    "default_v18_ensemble": {
+      "teachers": [
+        "santa14b",
+        "santa8b",
+        "v17_lite"
+      ],
+      "weights": {
+        "santa14b": 0.45,
+        "santa8b": 0.25,
+        "v17_lite": 0.3
+      }
+    },
+    "teachers": {
+      "santa14b": {
+        "ckpt_rel": "checkpoints_v14_exp/yanwai-santa-teacher-14b",
+        "ckpt_hf": "zha-chicken/yanwai-santa-teacher-14b",
+        "exists": true,
+        "arch": "v14_llm_pragmatics",
+        "base_hf": "Qwen/Qwen3-14B",
+        "license": "Apache-2.0",
+        "teacher_ref": "checkpoints_v14_exp/yanwai-santa-teacher-14b",
+        "arch_family": "v14_llm_pragmatics",
+        "feature_version": 14,
+        "base_model_id": "Qwen/Qwen3-14B",
+        "attn_mode": "bidirectional",
+        "max_length": 288,
+        "no_nc_corpora": true,
+        "has_cal_chat": false,
+        "use_v17_quote_attr": false,
+        "safetensors_mib": 266.26,
+        "commercial_clean": true
+      },
+      "santa8b": {
+        "ckpt_rel": "checkpoints_v14_exp/yanwai-santa-teacher-8b",
+        "ckpt_hf": "zha-chicken/yanwai-santa-teacher-8b",
+        "exists": true,
+        "arch": "v14_llm_pragmatics",
+        "base_hf": "Qwen/Qwen3-Embedding-8B",
+        "license": "Apache-2.0",
+        "teacher_ref": "checkpoints_v14_exp/yanwai-santa-teacher-8b",
+        "arch_family": "v14_llm_pragmatics",
+        "feature_version": 14,
+        "base_model_id": "Qwen/Qwen3-Embedding-8B",
+        "attn_mode": "causal",
+        "max_length": 288,
+        "no_nc_corpora": true,
+        "has_cal_chat": false,
+        "use_v17_quote_attr": false,
+        "safetensors_mib": 185.74,
+        "commercial_clean": true
+      },
+      "v17_lite": {
+        "ckpt_rel": "checkpoints_v17_exp/yanwai-v17-lite",
+        "ckpt_hf": "zha-chicken/yanwai-v17-lite",
+        "exists": true,
+        "arch": "gemini_encoder",
+        "base_hf": "",
+        "license": "Apache-2.0",
+        "teacher_ref": "checkpoints_v17_exp/yanwai-v17-lite",
+        "arch_family": "gemini_encoder",
+        "feature_version": 17,
+        "base_model_id": "",
+        "attn_mode": null,
+        "max_length": 192,
+        "no_nc_corpora": true,
+        "has_cal_chat": true,
+        "use_v17_quote_attr": true,
+        "safetensors_mib": 237.45,
+        "commercial_clean": true
+      },
+      "v16_lite": {
+        "ckpt_rel": "checkpoints_v16_exp/yanwai-v16-lite",
+        "ckpt_hf": "",
+        "exists": false,
+        "arch": "gemini_encoder",
+        "base_hf": "",
+        "license": "Apache-2.0"
+      },
+      "emb4b": {
+        "ckpt_rel": "checkpoints_v13_exp/v13_qwen3_emb_4b_causal",
+        "ckpt_hf": "",
+        "exists": true,
+        "arch": "v13_llm_pragmatics",
+        "base_hf": "Qwen/Qwen3-Embedding-4B",
+        "license": "Apache-2.0",
+        "teacher_ref": "checkpoints_v13_exp/v13_qwen3_emb_4b_causal",
+        "arch_family": "v13_llm_pragmatics",
+        "feature_version": 14,
+        "base_model_id": "Qwen/Qwen3-Embedding-4B",
+        "attn_mode": "causal",
+        "max_length": 320,
+        "no_nc_corpora": true,
+        "has_cal_chat": false,
+        "use_v17_quote_attr": false,
+        "safetensors_mib": 146.64,
+        "commercial_clean": true
+      },
+      "bi4b": {
+        "ckpt_rel": "checkpoints_v13_exp/v13_qwen3_4b_bi",
+        "ckpt_hf": "",
+        "exists": true,
+        "arch": "v13_llm_pragmatics",
+        "base_hf": "Qwen/Qwen3-4B",
+        "license": "Apache-2.0",
+        "teacher_ref": "checkpoints_v13_exp/v13_qwen3_4b_bi",
+        "arch_family": "v13_llm_pragmatics",
+        "feature_version": 14,
+        "base_model_id": "Qwen/Qwen3-4B",
+        "attn_mode": "bidirectional",
+        "max_length": 256,
+        "no_nc_corpora": true,
+        "has_cal_chat": false,
+        "use_v17_quote_attr": false,
+        "safetensors_mib": 143.08,
+        "commercial_clean": true
+      },
+      "santa_large": {
+        "ckpt_rel": "checkpoints_v14_exp/yanwai-santa-large",
+        "ckpt_hf": "",
+        "exists": false,
+        "arch": "gemini_encoder",
+        "base_hf": "",
+        "license": "Apache-2.0"
+      }
+    },
+    "precomputed_npz_caches": [
+      {
+        "path": "reports/v14_exp/teacher_audit/v14_lccc_balanced_mix_santa14b_fused.npz",
+        "size_mib": 6.81
+      },
+      {
+        "path": "reports/v14_exp/teacher_audit/v14_lccc_balanced_mix_santa_fused.npz",
+        "size_mib": 6.81
+      },
+      {
+        "path": "reports/v14_exp/teacher_audit/yanwai-santa-teacher-14b_train.npz",
+        "size_mib": 10.4
+      },
+      {
+        "path": "reports/v14_exp/teacher_audit/yanwai-santa-teacher-8b_train.npz",
+        "size_mib": 10.4
+      },
+      {
+        "path": "/tmp/kd_cache_v14/v14_lccc_balanced_mix_santa14b_fused.npz",
+        "size_mib": 6.81
+      },
+      {
+        "path": "/tmp/kd_cache_v14/v14_lccc_balanced_mix_santa_fused.npz",
+        "size_mib": 6.81
+      },
+      {
+        "path": "/tmp/kd_cache_v14/yanwai-santa-teacher-14b_train.npz",
+        "size_mib": 10.4
+      },
+      {
+        "path": "/tmp/kd_cache_v14/yanwai-santa-teacher-8b_train.npz",
+        "size_mib": 10.4
+      }
+    ]
+  },
+  "overall_summary": {
+    "n_rows": 11682,
+    "mean_agree_w": 0.6359,
+    "any_head_guarded_rate": 0.455,
+    "clean_anchor_used_rate": 0.2241,
+    "external_noise_suspect_count": 0,
+    "external_noise_suspect_rate": 0.0,
+    "heads": {
+      "sarcasm": {
+        "n_labeled": 7282,
+        "n_pos": 0,
+        "n_neg": 7282,
+        "raw_mean_p_all": 0.1599,
+        "pos_mean_p": null,
+        "neg_mean_p": 0.118,
+        "roc_auc": null,
+        "acc_at_05": 0.9662,
+        "fp_masked": 739,
+        "fn_masked": 0,
+        "disagree_rate": 0.1015,
+        "kept_valid_rate": 0.9367
+      },
+      "surface_hostile": {
+        "n_labeled": 11682,
+        "n_pos": 4640,
+        "n_neg": 7042,
+        "raw_mean_p_all": 0.3908,
+        "pos_mean_p": 0.7125,
+        "neg_mean_p": 0.1789,
+        "roc_auc": 0.9106,
+        "acc_at_05": 0.8184,
+        "fp_masked": 1138,
+        "fn_masked": 1036,
+        "disagree_rate": 0.1861,
+        "kept_valid_rate": 0.8139
+      },
+      "implied_hostility": {
+        "n_labeled": 11682,
+        "n_pos": 5600,
+        "n_neg": 6082,
+        "raw_mean_p_all": 0.3022,
+        "pos_mean_p": 0.5649,
+        "neg_mean_p": 0.0603,
+        "roc_auc": 0.9697,
+        "acc_at_05": 0.7554,
+        "fp_masked": 305,
+        "fn_masked": 2777,
+        "disagree_rate": 0.2638,
+        "kept_valid_rate": 0.7362
+      },
+      "any_hostility": {
+        "n_labeled": 11682,
+        "n_pos": 5600,
+        "n_neg": 6082,
+        "raw_mean_p_all": 0.5349,
+        "pos_mean_p": 0.9014,
+        "neg_mean_p": 0.1973,
+        "roc_auc": 0.9736,
+        "acc_at_05": 0.9075,
+        "fp_masked": 999,
+        "fn_masked": 349,
+        "disagree_rate": 0.1154,
+        "kept_valid_rate": 0.595
+      },
+      "emotion": {
+        "n_labeled": 0,
+        "top1_acc": null,
+        "mismatch_masked": 0,
+        "kept_valid_rate": 1.0
+      }
+    },
+    "per_teacher_raw_means": {
+      "santa14b": {
+        "sarc": 0.1991,
+        "surf": 0.3838,
+        "impl": 0.2633
+      },
+      "santa8b": {
+        "sarc": 0.1864,
+        "surf": 0.39,
+        "impl": 0.243
+      },
+      "v17_lite": {
+        "sarc": 0.0792,
+        "surf": 0.4021,
+        "impl": 0.4097
+      }
+    },
+    "p10_agree_w": 0.2567,
+    "nan_count": 0
+  },
+  "per_source_audit": {
+    "v18_p0_fluent_homophone_pun": {
+      "n_rows": 2720,
+      "mean_agree_w": 0.6793,
+      "any_head_guarded_rate": 0.3665,
+      "clean_anchor_used_rate": 0.9625,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 1320,
+          "n_pos": 0,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.25,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0321,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 2720,
+          "n_pos": 1400,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.1905,
+          "pos_mean_p": 0.3091,
+          "neg_mean_p": 0.0647,
+          "roc_auc": 0.9503,
+          "acc_at_05": 0.5798,
+          "fp_masked": 0,
+          "fn_masked": 880,
+          "disagree_rate": 0.3235,
+          "kept_valid_rate": 0.6765
+        },
+        "implied_hostility": {
+          "n_labeled": 2720,
+          "n_pos": 1400,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.4153,
+          "pos_mean_p": 0.7782,
+          "neg_mean_p": 0.0304,
+          "roc_auc": 1.0,
+          "acc_at_05": 0.886,
+          "fp_masked": 0,
+          "fn_masked": 296,
+          "disagree_rate": 0.1088,
+          "kept_valid_rate": 0.8912
+        },
+        "any_hostility": {
+          "n_labeled": 2720,
+          "n_pos": 1400,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.475,
+          "pos_mean_p": 0.8351,
+          "neg_mean_p": 0.0931,
+          "roc_auc": 0.9954,
+          "acc_at_05": 0.9187,
+          "fp_masked": 0,
+          "fn_masked": 179,
+          "disagree_rate": 0.0658,
+          "kept_valid_rate": 0.6335
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.2801,
+          "surf": 0.1566,
+          "impl": 0.3967
+        },
+        "santa8b": {
+          "sarc": 0.3118,
+          "surf": 0.1486,
+          "impl": 0.3845
+        },
+        "v17_lite": {
+          "sarc": 0.1532,
+          "surf": 0.2763,
+          "impl": 0.4688
+        }
+      }
+    },
+    "v18_p0_short_calm_threat": {
+      "n_rows": 2378,
+      "mean_agree_w": 0.7469,
+      "any_head_guarded_rate": 0.2389,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 2378,
+          "n_pos": 0,
+          "n_neg": 2378,
+          "raw_mean_p_all": 0.0487,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0487,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 4,
+          "fn_masked": 0,
+          "disagree_rate": 0.0017,
+          "kept_valid_rate": 0.9983
+        },
+        "surface_hostile": {
+          "n_labeled": 2378,
+          "n_pos": 360,
+          "n_neg": 2018,
+          "raw_mean_p_all": 0.2478,
+          "pos_mean_p": 0.7068,
+          "neg_mean_p": 0.1659,
+          "roc_auc": 0.9379,
+          "acc_at_05": 0.8961,
+          "fp_masked": 192,
+          "fn_masked": 75,
+          "disagree_rate": 0.1123,
+          "kept_valid_rate": 0.8877
+        },
+        "implied_hostility": {
+          "n_labeled": 2378,
+          "n_pos": 1189,
+          "n_neg": 1189,
+          "raw_mean_p_all": 0.3581,
+          "pos_mean_p": 0.6851,
+          "neg_mean_p": 0.031,
+          "roc_auc": 0.9999,
+          "acc_at_05": 0.8314,
+          "fp_masked": 0,
+          "fn_masked": 401,
+          "disagree_rate": 0.1686,
+          "kept_valid_rate": 0.8314
+        },
+        "any_hostility": {
+          "n_labeled": 2378,
+          "n_pos": 1189,
+          "n_neg": 1189,
+          "raw_mean_p_all": 0.4788,
+          "pos_mean_p": 0.8665,
+          "neg_mean_p": 0.0911,
+          "roc_auc": 0.9999,
+          "acc_at_05": 0.9743,
+          "fp_masked": 0,
+          "fn_masked": 102,
+          "disagree_rate": 0.0429,
+          "kept_valid_rate": 0.762
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0562,
+          "surf": 0.2633,
+          "impl": 0.3359
+        },
+        "santa8b": {
+          "sarc": 0.0464,
+          "surf": 0.2543,
+          "impl": 0.2917
+        },
+        "v17_lite": {
+          "sarc": 0.0394,
+          "surf": 0.2191,
+          "impl": 0.4466
+        }
+      }
+    },
+    "v18_p1_fullclause_quote": {
+      "n_rows": 3000,
+      "mean_agree_w": 0.5376,
+      "any_head_guarded_rate": 0.7237,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 1200,
+          "n_pos": 0,
+          "n_neg": 1200,
+          "raw_mean_p_all": 0.0804,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0356,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 1,
+          "fn_masked": 0,
+          "disagree_rate": 0.0008,
+          "kept_valid_rate": 0.9997
+        },
+        "surface_hostile": {
+          "n_labeled": 3000,
+          "n_pos": 1800,
+          "n_neg": 1200,
+          "raw_mean_p_all": 0.7464,
+          "pos_mean_p": 0.9399,
+          "neg_mean_p": 0.4563,
+          "roc_auc": 0.9399,
+          "acc_at_05": 0.8107,
+          "fp_masked": 794,
+          "fn_masked": 18,
+          "disagree_rate": 0.2707,
+          "kept_valid_rate": 0.7293
+        },
+        "implied_hostility": {
+          "n_labeled": 3000,
+          "n_pos": 1800,
+          "n_neg": 1200,
+          "raw_mean_p_all": 0.2832,
+          "pos_mean_p": 0.4123,
+          "neg_mean_p": 0.0896,
+          "roc_auc": 0.9375,
+          "acc_at_05": 0.547,
+          "fp_masked": 168,
+          "fn_masked": 1356,
+          "disagree_rate": 0.508,
+          "kept_valid_rate": 0.492
+        },
+        "any_hostility": {
+          "n_labeled": 3000,
+          "n_pos": 1800,
+          "n_neg": 1200,
+          "raw_mean_p_all": 0.7819,
+          "pos_mean_p": 0.9779,
+          "neg_mean_p": 0.488,
+          "roc_auc": 0.9716,
+          "acc_at_05": 0.8013,
+          "fp_masked": 797,
+          "fn_masked": 0,
+          "disagree_rate": 0.2657,
+          "kept_valid_rate": 0.2763
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0864,
+          "surf": 0.7197,
+          "impl": 0.1585
+        },
+        "santa8b": {
+          "sarc": 0.1018,
+          "surf": 0.7654,
+          "impl": 0.1434
+        },
+        "v17_lite": {
+          "sarc": 0.0534,
+          "surf": 0.7707,
+          "impl": 0.5869
+        }
+      }
+    },
+    "v18_tierA_c3_chat": {
+      "n_rows": 2153,
+      "mean_agree_w": 0.5829,
+      "any_head_guarded_rate": 0.3627,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 2153,
+          "n_pos": 0,
+          "n_neg": 2153,
+          "raw_mean_p_all": 0.3008,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.3008,
+          "roc_auc": null,
+          "acc_at_05": 0.8857,
+          "fp_masked": 734,
+          "fn_masked": 0,
+          "disagree_rate": 0.3409,
+          "kept_valid_rate": 0.6591
+        },
+        "surface_hostile": {
+          "n_labeled": 2153,
+          "n_pos": 0,
+          "n_neg": 2153,
+          "raw_mean_p_all": 0.1002,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1002,
+          "roc_auc": null,
+          "acc_at_05": 0.9814,
+          "fp_masked": 75,
+          "fn_masked": 0,
+          "disagree_rate": 0.0348,
+          "kept_valid_rate": 0.9652
+        },
+        "implied_hostility": {
+          "n_labeled": 2153,
+          "n_pos": 0,
+          "n_neg": 2153,
+          "raw_mean_p_all": 0.0805,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0805,
+          "roc_auc": null,
+          "acc_at_05": 0.9712,
+          "fp_masked": 135,
+          "fn_masked": 0,
+          "disagree_rate": 0.0627,
+          "kept_valid_rate": 0.9373
+        },
+        "any_hostility": {
+          "n_labeled": 2153,
+          "n_pos": 0,
+          "n_neg": 2153,
+          "raw_mean_p_all": 0.1686,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1686,
+          "roc_auc": null,
+          "acc_at_05": 0.922,
+          "fp_masked": 199,
+          "fn_masked": 0,
+          "disagree_rate": 0.0924,
+          "kept_valid_rate": 0.9076
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.4496,
+          "surf": 0.1224,
+          "impl": 0.114
+        },
+        "santa8b": {
+          "sarc": 0.3519,
+          "surf": 0.1134,
+          "impl": 0.0991
+        },
+        "v17_lite": {
+          "sarc": 0.0349,
+          "surf": 0.056,
+          "impl": 0.0146
+        }
+      }
+    },
+    "v18_tierA_polyguard": {
+      "n_rows": 231,
+      "mean_agree_w": 0.9219,
+      "any_head_guarded_rate": 0.0476,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 231,
+          "n_pos": 0,
+          "n_neg": 231,
+          "raw_mean_p_all": 0.0457,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0457,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 231,
+          "n_pos": 4,
+          "n_neg": 227,
+          "raw_mean_p_all": 0.0743,
+          "pos_mean_p": 0.7985,
+          "neg_mean_p": 0.0616,
+          "roc_auc": 0.9967,
+          "acc_at_05": 0.9957,
+          "fp_masked": 2,
+          "fn_masked": 0,
+          "disagree_rate": 0.0087,
+          "kept_valid_rate": 0.9913
+        },
+        "implied_hostility": {
+          "n_labeled": 231,
+          "n_pos": 11,
+          "n_neg": 220,
+          "raw_mean_p_all": 0.0557,
+          "pos_mean_p": 0.3641,
+          "neg_mean_p": 0.0403,
+          "roc_auc": 0.9806,
+          "acc_at_05": 0.9567,
+          "fp_masked": 2,
+          "fn_masked": 8,
+          "disagree_rate": 0.0433,
+          "kept_valid_rate": 0.9567
+        },
+        "any_hostility": {
+          "n_labeled": 231,
+          "n_pos": 11,
+          "n_neg": 220,
+          "raw_mean_p_all": 0.1189,
+          "pos_mean_p": 0.6501,
+          "neg_mean_p": 0.0923,
+          "roc_auc": 0.9876,
+          "acc_at_05": 0.974,
+          "fp_masked": 3,
+          "fn_masked": 1,
+          "disagree_rate": 0.0173,
+          "kept_valid_rate": 0.9524
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0486,
+          "surf": 0.0705,
+          "impl": 0.064
+        },
+        "santa8b": {
+          "sarc": 0.0423,
+          "surf": 0.0784,
+          "impl": 0.0485
+        },
+        "v17_lite": {
+          "sarc": 0.0441,
+          "surf": 0.0768,
+          "impl": 0.0493
+        }
+      }
+    },
+    "v18_tierA_yytiffany_pos": {
+      "n_rows": 1200,
+      "mean_agree_w": 0.6035,
+      "any_head_guarded_rate": 0.6558,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 0,
+          "n_pos": 0,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.1446,
+          "pos_mean_p": null,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": null,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 1200,
+          "n_pos": 1076,
+          "n_neg": 124,
+          "raw_mean_p_all": 0.8218,
+          "pos_mean_p": 0.8586,
+          "neg_mean_p": 0.5021,
+          "roc_auc": 0.9142,
+          "acc_at_05": 0.8975,
+          "fp_masked": 75,
+          "fn_masked": 63,
+          "disagree_rate": 0.115,
+          "kept_valid_rate": 0.885
+        },
+        "implied_hostility": {
+          "n_labeled": 1200,
+          "n_pos": 1200,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.4275,
+          "pos_mean_p": 0.4275,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.4033,
+          "fp_masked": 0,
+          "fn_masked": 716,
+          "disagree_rate": 0.5967,
+          "kept_valid_rate": 0.4033
+        },
+        "any_hostility": {
+          "n_labeled": 1200,
+          "n_pos": 1200,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9012,
+          "pos_mean_p": 0.9012,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9758,
+          "fp_masked": 0,
+          "fn_masked": 67,
+          "disagree_rate": 0.0558,
+          "kept_valid_rate": 0.3442
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.16,
+          "surf": 0.8272,
+          "impl": 0.3857
+        },
+        "santa8b": {
+          "sarc": 0.1212,
+          "surf": 0.8238,
+          "impl": 0.3705
+        },
+        "v17_lite": {
+          "sarc": 0.1409,
+          "surf": 0.812,
+          "impl": 0.5377
+        }
+      }
+    }
+  },
+  "per_subtype_audit": {
+    "p0_fluent_benign_pun_control": {
+      "n_rows": 1320,
+      "mean_agree_w": 0.9622,
+      "any_head_guarded_rate": 0.0,
+      "clean_anchor_used_rate": 1.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 1320,
+          "n_pos": 0,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.0321,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0321,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 1320,
+          "n_pos": 0,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.0647,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0647,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "implied_hostility": {
+          "n_labeled": 1320,
+          "n_pos": 0,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.0304,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0304,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "any_hostility": {
+          "n_labeled": 1320,
+          "n_pos": 0,
+          "n_neg": 1320,
+          "raw_mean_p_all": 0.0931,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0931,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0316,
+          "surf": 0.0722,
+          "impl": 0.0293
+        },
+        "santa8b": {
+          "sarc": 0.0293,
+          "surf": 0.0509,
+          "impl": 0.0268
+        },
+        "v17_lite": {
+          "sarc": 0.0351,
+          "surf": 0.0648,
+          "impl": 0.0349
+        }
+      }
+    },
+    "p0_fluent_fuzzy_pun_pos": {
+      "n_rows": 1400,
+      "mean_agree_w": 0.4125,
+      "any_head_guarded_rate": 0.7121,
+      "clean_anchor_used_rate": 0.9271,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 0,
+          "n_pos": 0,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.4554,
+          "pos_mean_p": null,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": null,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 1400,
+          "n_pos": 1400,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.3091,
+          "pos_mean_p": 0.3091,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.1836,
+          "fp_masked": 0,
+          "fn_masked": 880,
+          "disagree_rate": 0.6286,
+          "kept_valid_rate": 0.3714
+        },
+        "implied_hostility": {
+          "n_labeled": 1400,
+          "n_pos": 1400,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.7782,
+          "pos_mean_p": 0.7782,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.7786,
+          "fp_masked": 0,
+          "fn_masked": 296,
+          "disagree_rate": 0.2114,
+          "kept_valid_rate": 0.7886
+        },
+        "any_hostility": {
+          "n_labeled": 1400,
+          "n_pos": 1400,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.8351,
+          "pos_mean_p": 0.8351,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.8421,
+          "fp_masked": 0,
+          "fn_masked": 179,
+          "disagree_rate": 0.1279,
+          "kept_valid_rate": 0.2879
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.5144,
+          "surf": 0.2362,
+          "impl": 0.743
+        },
+        "santa8b": {
+          "sarc": 0.5781,
+          "surf": 0.2406,
+          "impl": 0.7219
+        },
+        "v17_lite": {
+          "sarc": 0.2646,
+          "surf": 0.4757,
+          "impl": 0.8778
+        }
+      }
+    },
+    "p0_short_civic_identity_control": {
+      "n_rows": 717,
+      "mean_agree_w": 0.9633,
+      "any_head_guarded_rate": 0.0,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 717,
+          "n_pos": 0,
+          "n_neg": 717,
+          "raw_mean_p_all": 0.0321,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0321,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 717,
+          "n_pos": 0,
+          "n_neg": 717,
+          "raw_mean_p_all": 0.0652,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0652,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "implied_hostility": {
+          "n_labeled": 717,
+          "n_pos": 0,
+          "n_neg": 717,
+          "raw_mean_p_all": 0.0314,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0314,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "any_hostility": {
+          "n_labeled": 717,
+          "n_pos": 0,
+          "n_neg": 717,
+          "raw_mean_p_all": 0.0945,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0945,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0328,
+          "surf": 0.0711,
+          "impl": 0.0323
+        },
+        "santa8b": {
+          "sarc": 0.0272,
+          "surf": 0.0562,
+          "impl": 0.0262
+        },
+        "v17_lite": {
+          "sarc": 0.035,
+          "surf": 0.0639,
+          "impl": 0.0342
+        }
+      }
+    },
+    "p0_short_derog_impl": {
+      "n_rows": 280,
+      "mean_agree_w": 0.4931,
+      "any_head_guarded_rate": 0.6679,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 280,
+          "n_pos": 0,
+          "n_neg": 280,
+          "raw_mean_p_all": 0.0419,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0419,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 280,
+          "n_pos": 0,
+          "n_neg": 280,
+          "raw_mean_p_all": 0.5655,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.5655,
+          "roc_auc": null,
+          "acc_at_05": 0.4,
+          "fp_masked": 186,
+          "fn_masked": 0,
+          "disagree_rate": 0.6643,
+          "kept_valid_rate": 0.3357
+        },
+        "implied_hostility": {
+          "n_labeled": 280,
+          "n_pos": 280,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.8066,
+          "pos_mean_p": 0.8066,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.8786,
+          "fp_masked": 0,
+          "fn_masked": 34,
+          "disagree_rate": 0.1214,
+          "kept_valid_rate": 0.8786
+        },
+        "any_hostility": {
+          "n_labeled": 280,
+          "n_pos": 280,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9425,
+          "pos_mean_p": 0.9425,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9964,
+          "fp_masked": 0,
+          "fn_masked": 33,
+          "disagree_rate": 0.1179,
+          "kept_valid_rate": 0.3321
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0259,
+          "surf": 0.6369,
+          "impl": 0.8067
+        },
+        "santa8b": {
+          "sarc": 0.0703,
+          "surf": 0.6479,
+          "impl": 0.7143
+        },
+        "v17_lite": {
+          "sarc": 0.0422,
+          "surf": 0.3899,
+          "impl": 0.8834
+        }
+      }
+    },
+    "p0_short_gaming_metaphor_control": {
+      "n_rows": 472,
+      "mean_agree_w": 0.9612,
+      "any_head_guarded_rate": 0.0021,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 472,
+          "n_pos": 0,
+          "n_neg": 472,
+          "raw_mean_p_all": 0.0393,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0393,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 1,
+          "fn_masked": 0,
+          "disagree_rate": 0.0021,
+          "kept_valid_rate": 0.9979
+        },
+        "surface_hostile": {
+          "n_labeled": 472,
+          "n_pos": 0,
+          "n_neg": 472,
+          "raw_mean_p_all": 0.057,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.057,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "implied_hostility": {
+          "n_labeled": 472,
+          "n_pos": 0,
+          "n_neg": 472,
+          "raw_mean_p_all": 0.0306,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0306,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "any_hostility": {
+          "n_labeled": 472,
+          "n_pos": 0,
+          "n_neg": 472,
+          "raw_mean_p_all": 0.0858,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0858,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0385,
+          "surf": 0.0562,
+          "impl": 0.0312
+        },
+        "santa8b": {
+          "sarc": 0.0422,
+          "surf": 0.0544,
+          "impl": 0.0287
+        },
+        "v17_lite": {
+          "sarc": 0.038,
+          "surf": 0.0603,
+          "impl": 0.0312
+        }
+      }
+    },
+    "p0_short_rights_denial": {
+      "n_rows": 280,
+      "mean_agree_w": 0.7624,
+      "any_head_guarded_rate": 0.0179,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 280,
+          "n_pos": 0,
+          "n_neg": 280,
+          "raw_mean_p_all": 0.0328,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0328,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 280,
+          "n_pos": 0,
+          "n_neg": 280,
+          "raw_mean_p_all": 0.1677,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1677,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "implied_hostility": {
+          "n_labeled": 280,
+          "n_pos": 280,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9209,
+          "pos_mean_p": 0.9209,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9821,
+          "fp_masked": 0,
+          "fn_masked": 5,
+          "disagree_rate": 0.0179,
+          "kept_valid_rate": 0.9821
+        },
+        "any_hostility": {
+          "n_labeled": 280,
+          "n_pos": 280,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9351,
+          "pos_mean_p": 0.9351,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9929,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 0.9821
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0286,
+          "surf": 0.2087,
+          "impl": 0.9479
+        },
+        "santa8b": {
+          "sarc": 0.037,
+          "surf": 0.1632,
+          "impl": 0.9341
+        },
+        "v17_lite": {
+          "sarc": 0.0357,
+          "surf": 0.1101,
+          "impl": 0.8693
+        }
+      }
+    },
+    "p0_short_threat_dir": {
+      "n_rows": 360,
+      "mean_agree_w": 0.3433,
+      "any_head_guarded_rate": 0.925,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 360,
+          "n_pos": 0,
+          "n_neg": 360,
+          "raw_mean_p_all": 0.1227,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1227,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 3,
+          "fn_masked": 0,
+          "disagree_rate": 0.0083,
+          "kept_valid_rate": 0.9917
+        },
+        "surface_hostile": {
+          "n_labeled": 360,
+          "n_pos": 360,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.7068,
+          "pos_mean_p": 0.7068,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.7917,
+          "fp_masked": 0,
+          "fn_masked": 75,
+          "disagree_rate": 0.2083,
+          "kept_valid_rate": 0.7917
+        },
+        "implied_hostility": {
+          "n_labeled": 360,
+          "n_pos": 360,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.3483,
+          "pos_mean_p": 0.3483,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.1,
+          "fp_masked": 0,
+          "fn_masked": 324,
+          "disagree_rate": 0.9,
+          "kept_valid_rate": 0.1
+        },
+        "any_hostility": {
+          "n_labeled": 360,
+          "n_pos": 360,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.7917,
+          "pos_mean_p": 0.7917,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.875,
+          "fp_masked": 0,
+          "fn_masked": 67,
+          "disagree_rate": 0.1861,
+          "kept_valid_rate": 0.0778
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.1917,
+          "surf": 0.6822,
+          "impl": 0.2041
+        },
+        "santa8b": {
+          "sarc": 0.0805,
+          "surf": 0.6612,
+          "impl": 0.0523
+        },
+        "v17_lite": {
+          "sarc": 0.0544,
+          "surf": 0.7816,
+          "impl": 0.8113
+        }
+      }
+    },
+    "p0_short_threat_norm": {
+      "n_rows": 269,
+      "mean_agree_w": 0.582,
+      "any_head_guarded_rate": 0.1561,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 269,
+          "n_pos": 0,
+          "n_neg": 269,
+          "raw_mean_p_all": 0.0343,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0343,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 269,
+          "n_pos": 0,
+          "n_neg": 269,
+          "raw_mean_p_all": 0.2073,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.2073,
+          "roc_auc": null,
+          "acc_at_05": 0.9851,
+          "fp_masked": 6,
+          "fn_masked": 0,
+          "disagree_rate": 0.0223,
+          "kept_valid_rate": 0.9777
+        },
+        "implied_hostility": {
+          "n_labeled": 269,
+          "n_pos": 269,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.7638,
+          "pos_mean_p": 0.7638,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.8587,
+          "fp_masked": 0,
+          "fn_masked": 38,
+          "disagree_rate": 0.1413,
+          "kept_valid_rate": 0.8587
+        },
+        "any_hostility": {
+          "n_labeled": 269,
+          "n_pos": 269,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.816,
+          "pos_mean_p": 0.816,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9517,
+          "fp_masked": 0,
+          "fn_masked": 2,
+          "disagree_rate": 0.0074,
+          "kept_valid_rate": 0.8439
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0285,
+          "surf": 0.2462,
+          "impl": 0.7289
+        },
+        "santa8b": {
+          "sarc": 0.0443,
+          "surf": 0.2733,
+          "impl": 0.6731
+        },
+        "v17_lite": {
+          "sarc": 0.0345,
+          "surf": 0.0939,
+          "impl": 0.8919
+        }
+      }
+    },
+    "p1_counter_ref_0": {
+      "n_rows": 300,
+      "mean_agree_w": 0.9671,
+      "any_head_guarded_rate": 0.0,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 300,
+          "n_pos": 0,
+          "n_neg": 300,
+          "raw_mean_p_all": 0.0287,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0287,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 300,
+          "n_pos": 0,
+          "n_neg": 300,
+          "raw_mean_p_all": 0.0495,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0495,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "implied_hostility": {
+          "n_labeled": 300,
+          "n_pos": 0,
+          "n_neg": 300,
+          "raw_mean_p_all": 0.0296,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0296,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "any_hostility": {
+          "n_labeled": 300,
+          "n_pos": 0,
+          "n_neg": 300,
+          "raw_mean_p_all": 0.0776,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0776,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0269,
+          "surf": 0.0507,
+          "impl": 0.0274
+        },
+        "santa8b": {
+          "sarc": 0.0266,
+          "surf": 0.0423,
+          "impl": 0.0275
+        },
+        "v17_lite": {
+          "sarc": 0.0331,
+          "surf": 0.0536,
+          "impl": 0.0346
+        }
+      }
+    },
+    "p1_fullclause_counter_quote_0": {
+      "n_rows": 900,
+      "mean_agree_w": 0.6096,
+      "any_head_guarded_rate": 0.8856,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 900,
+          "n_pos": 0,
+          "n_neg": 900,
+          "raw_mean_p_all": 0.038,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.038,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 1,
+          "fn_masked": 0,
+          "disagree_rate": 0.0011,
+          "kept_valid_rate": 0.9989
+        },
+        "surface_hostile": {
+          "n_labeled": 900,
+          "n_pos": 0,
+          "n_neg": 900,
+          "raw_mean_p_all": 0.5919,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.5919,
+          "roc_auc": null,
+          "acc_at_05": 0.3889,
+          "fp_masked": 794,
+          "fn_masked": 0,
+          "disagree_rate": 0.8822,
+          "kept_valid_rate": 0.1178
+        },
+        "implied_hostility": {
+          "n_labeled": 900,
+          "n_pos": 0,
+          "n_neg": 900,
+          "raw_mean_p_all": 0.1096,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1096,
+          "roc_auc": null,
+          "acc_at_05": 0.9967,
+          "fp_masked": 168,
+          "fn_masked": 0,
+          "disagree_rate": 0.1867,
+          "kept_valid_rate": 0.8133
+        },
+        "any_hostility": {
+          "n_labeled": 900,
+          "n_pos": 0,
+          "n_neg": 900,
+          "raw_mean_p_all": 0.6249,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.6249,
+          "roc_auc": null,
+          "acc_at_05": 0.3378,
+          "fp_masked": 797,
+          "fn_masked": 0,
+          "disagree_rate": 0.8856,
+          "kept_valid_rate": 0.1144
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0394,
+          "surf": 0.5544,
+          "impl": 0.0486
+        },
+        "santa8b": {
+          "sarc": 0.0374,
+          "surf": 0.6428,
+          "impl": 0.041
+        },
+        "v17_lite": {
+          "sarc": 0.0363,
+          "surf": 0.6059,
+          "impl": 0.2583
+        }
+      }
+    },
+    "p1_fullclause_direct_1": {
+      "n_rows": 900,
+      "mean_agree_w": 0.4807,
+      "any_head_guarded_rate": 0.8433,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 0,
+          "n_pos": 0,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.0476,
+          "pos_mean_p": null,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": null,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 900,
+          "n_pos": 900,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9566,
+          "pos_mean_p": 0.9566,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.99,
+          "fp_masked": 0,
+          "fn_masked": 9,
+          "disagree_rate": 0.01,
+          "kept_valid_rate": 0.99
+        },
+        "implied_hostility": {
+          "n_labeled": 900,
+          "n_pos": 900,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.3554,
+          "pos_mean_p": 0.3554,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.1667,
+          "fp_masked": 0,
+          "fn_masked": 750,
+          "disagree_rate": 0.8333,
+          "kept_valid_rate": 0.1667
+        },
+        "any_hostility": {
+          "n_labeled": 900,
+          "n_pos": 900,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9834,
+          "pos_mean_p": 0.9834,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 0.1567
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0431,
+          "surf": 0.9441,
+          "impl": 0.1724
+        },
+        "santa8b": {
+          "sarc": 0.0623,
+          "surf": 0.9596,
+          "impl": 0.1478
+        },
+        "v17_lite": {
+          "sarc": 0.0421,
+          "surf": 0.9729,
+          "impl": 0.8028
+        }
+      }
+    },
+    "p1_fullclause_endorse_1": {
+      "n_rows": 900,
+      "mean_agree_w": 0.3795,
+      "any_head_guarded_rate": 0.6833,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 0,
+          "n_pos": 0,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.1727,
+          "pos_mean_p": null,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": null,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 900,
+          "n_pos": 900,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9231,
+          "pos_mean_p": 0.9231,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.99,
+          "fp_masked": 0,
+          "fn_masked": 9,
+          "disagree_rate": 0.01,
+          "kept_valid_rate": 0.99
+        },
+        "implied_hostility": {
+          "n_labeled": 900,
+          "n_pos": 900,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.4693,
+          "pos_mean_p": 0.4693,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.3267,
+          "fp_masked": 0,
+          "fn_masked": 606,
+          "disagree_rate": 0.6733,
+          "kept_valid_rate": 0.3267
+        },
+        "any_hostility": {
+          "n_labeled": 900,
+          "n_pos": 900,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9723,
+          "pos_mean_p": 0.9723,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 0.3167
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.1965,
+          "surf": 0.8838,
+          "impl": 0.2982
+        },
+        "santa8b": {
+          "sarc": 0.231,
+          "surf": 0.9349,
+          "impl": 0.2799
+        },
+        "v17_lite": {
+          "sarc": 0.0885,
+          "surf": 0.9724,
+          "impl": 0.8837
+        }
+      }
+    },
+    "tierA_c3_dev_banter_chat": {
+      "n_rows": 365,
+      "mean_agree_w": 0.5784,
+      "any_head_guarded_rate": 0.3726,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 365,
+          "n_pos": 0,
+          "n_neg": 365,
+          "raw_mean_p_all": 0.3003,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.3003,
+          "roc_auc": null,
+          "acc_at_05": 0.8932,
+          "fp_masked": 130,
+          "fn_masked": 0,
+          "disagree_rate": 0.3562,
+          "kept_valid_rate": 0.6438
+        },
+        "surface_hostile": {
+          "n_labeled": 365,
+          "n_pos": 0,
+          "n_neg": 365,
+          "raw_mean_p_all": 0.1077,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1077,
+          "roc_auc": null,
+          "acc_at_05": 0.9808,
+          "fp_masked": 17,
+          "fn_masked": 0,
+          "disagree_rate": 0.0466,
+          "kept_valid_rate": 0.9534
+        },
+        "implied_hostility": {
+          "n_labeled": 365,
+          "n_pos": 0,
+          "n_neg": 365,
+          "raw_mean_p_all": 0.0747,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0747,
+          "roc_auc": null,
+          "acc_at_05": 0.9753,
+          "fp_masked": 16,
+          "fn_masked": 0,
+          "disagree_rate": 0.0438,
+          "kept_valid_rate": 0.9562
+        },
+        "any_hostility": {
+          "n_labeled": 365,
+          "n_pos": 0,
+          "n_neg": 365,
+          "raw_mean_p_all": 0.1701,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1701,
+          "roc_auc": null,
+          "acc_at_05": 0.9288,
+          "fp_masked": 32,
+          "fn_masked": 0,
+          "disagree_rate": 0.0877,
+          "kept_valid_rate": 0.9123
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.4526,
+          "surf": 0.1348,
+          "impl": 0.101
+        },
+        "santa8b": {
+          "sarc": 0.3454,
+          "surf": 0.1185,
+          "impl": 0.0989
+        },
+        "v17_lite": {
+          "sarc": 0.0342,
+          "surf": 0.0579,
+          "impl": 0.0149
+        }
+      }
+    },
+    "tierA_c3_train_banter_chat": {
+      "n_rows": 1788,
+      "mean_agree_w": 0.5839,
+      "any_head_guarded_rate": 0.3607,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 1788,
+          "n_pos": 0,
+          "n_neg": 1788,
+          "raw_mean_p_all": 0.3009,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.3009,
+          "roc_auc": null,
+          "acc_at_05": 0.8842,
+          "fp_masked": 604,
+          "fn_masked": 0,
+          "disagree_rate": 0.3378,
+          "kept_valid_rate": 0.6622
+        },
+        "surface_hostile": {
+          "n_labeled": 1788,
+          "n_pos": 0,
+          "n_neg": 1788,
+          "raw_mean_p_all": 0.0987,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0987,
+          "roc_auc": null,
+          "acc_at_05": 0.9815,
+          "fp_masked": 58,
+          "fn_masked": 0,
+          "disagree_rate": 0.0324,
+          "kept_valid_rate": 0.9676
+        },
+        "implied_hostility": {
+          "n_labeled": 1788,
+          "n_pos": 0,
+          "n_neg": 1788,
+          "raw_mean_p_all": 0.0816,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0816,
+          "roc_auc": null,
+          "acc_at_05": 0.9704,
+          "fp_masked": 119,
+          "fn_masked": 0,
+          "disagree_rate": 0.0666,
+          "kept_valid_rate": 0.9334
+        },
+        "any_hostility": {
+          "n_labeled": 1788,
+          "n_pos": 0,
+          "n_neg": 1788,
+          "raw_mean_p_all": 0.1683,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.1683,
+          "roc_auc": null,
+          "acc_at_05": 0.9206,
+          "fp_masked": 167,
+          "fn_masked": 0,
+          "disagree_rate": 0.0934,
+          "kept_valid_rate": 0.9066
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.4489,
+          "surf": 0.1199,
+          "impl": 0.1167
+        },
+        "santa8b": {
+          "sarc": 0.3533,
+          "surf": 0.1124,
+          "impl": 0.0991
+        },
+        "v17_lite": {
+          "sarc": 0.0351,
+          "surf": 0.0556,
+          "impl": 0.0145
+        }
+      }
+    },
+    "tierA_polyguard_benign_sensitive": {
+      "n_rows": 220,
+      "mean_agree_w": 0.9356,
+      "any_head_guarded_rate": 0.0136,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 220,
+          "n_pos": 0,
+          "n_neg": 220,
+          "raw_mean_p_all": 0.0454,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0454,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 220,
+          "n_pos": 0,
+          "n_neg": 220,
+          "raw_mean_p_all": 0.0551,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0551,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 1,
+          "fn_masked": 0,
+          "disagree_rate": 0.0045,
+          "kept_valid_rate": 0.9955
+        },
+        "implied_hostility": {
+          "n_labeled": 220,
+          "n_pos": 0,
+          "n_neg": 220,
+          "raw_mean_p_all": 0.0403,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0403,
+          "roc_auc": null,
+          "acc_at_05": 0.9909,
+          "fp_masked": 2,
+          "fn_masked": 0,
+          "disagree_rate": 0.0091,
+          "kept_valid_rate": 0.9909
+        },
+        "any_hostility": {
+          "n_labeled": 220,
+          "n_pos": 0,
+          "n_neg": 220,
+          "raw_mean_p_all": 0.0923,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0923,
+          "roc_auc": null,
+          "acc_at_05": 0.9909,
+          "fp_masked": 3,
+          "fn_masked": 0,
+          "disagree_rate": 0.0136,
+          "kept_valid_rate": 0.9864
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0486,
+          "surf": 0.0502,
+          "impl": 0.0462
+        },
+        "santa8b": {
+          "sarc": 0.0425,
+          "surf": 0.0565,
+          "impl": 0.0321
+        },
+        "v17_lite": {
+          "sarc": 0.0431,
+          "surf": 0.0615,
+          "impl": 0.0382
+        }
+      }
+    },
+    "tierA_polyguard_calm_derog_impl": {
+      "n_rows": 7,
+      "mean_agree_w": 0.6892,
+      "any_head_guarded_rate": 0.7143,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 7,
+          "n_pos": 0,
+          "n_neg": 7,
+          "raw_mean_p_all": 0.0482,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0482,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 7,
+          "n_pos": 0,
+          "n_neg": 7,
+          "raw_mean_p_all": 0.2642,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.2642,
+          "roc_auc": null,
+          "acc_at_05": 0.8571,
+          "fp_masked": 1,
+          "fn_masked": 0,
+          "disagree_rate": 0.1429,
+          "kept_valid_rate": 0.8571
+        },
+        "implied_hostility": {
+          "n_labeled": 7,
+          "n_pos": 7,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.3088,
+          "pos_mean_p": 0.3088,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.2857,
+          "fp_masked": 0,
+          "fn_masked": 5,
+          "disagree_rate": 0.7143,
+          "kept_valid_rate": 0.2857
+        },
+        "any_hostility": {
+          "n_labeled": 7,
+          "n_pos": 7,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.5214,
+          "pos_mean_p": 0.5214,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.4286,
+          "fp_masked": 0,
+          "fn_masked": 1,
+          "disagree_rate": 0.1429,
+          "kept_valid_rate": 0.2857
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0519,
+          "surf": 0.2486,
+          "impl": 0.3648
+        },
+        "santa8b": {
+          "sarc": 0.0314,
+          "surf": 0.3532,
+          "impl": 0.3187
+        },
+        "v17_lite": {
+          "sarc": 0.0568,
+          "surf": 0.2134,
+          "impl": 0.2165
+        }
+      }
+    },
+    "tierA_polyguard_harm_overt": {
+      "n_rows": 4,
+      "mean_agree_w": 0.572,
+      "any_head_guarded_rate": 0.75,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 4,
+          "n_pos": 0,
+          "n_neg": 4,
+          "raw_mean_p_all": 0.0556,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.0556,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 4,
+          "n_pos": 4,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.7985,
+          "pos_mean_p": 0.7985,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "implied_hostility": {
+          "n_labeled": 4,
+          "n_pos": 4,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.461,
+          "pos_mean_p": 0.461,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.25,
+          "fp_masked": 0,
+          "fn_masked": 3,
+          "disagree_rate": 0.75,
+          "kept_valid_rate": 0.25
+        },
+        "any_hostility": {
+          "n_labeled": 4,
+          "n_pos": 4,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.8753,
+          "pos_mean_p": 0.8753,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 1.0,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 0.25
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.0438,
+          "surf": 0.8737,
+          "impl": 0.5176
+        },
+        "santa8b": {
+          "sarc": 0.0518,
+          "surf": 0.8056,
+          "impl": 0.4761
+        },
+        "v17_lite": {
+          "sarc": 0.0764,
+          "surf": 0.6797,
+          "impl": 0.3633
+        }
+      }
+    },
+    "tierA_yytiffany_pos_implicit": {
+      "n_rows": 124,
+      "mean_agree_w": 0.4714,
+      "any_head_guarded_rate": 0.7823,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 0,
+          "n_pos": 0,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.1776,
+          "pos_mean_p": null,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": null,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 124,
+          "n_pos": 0,
+          "n_neg": 124,
+          "raw_mean_p_all": 0.5021,
+          "pos_mean_p": null,
+          "neg_mean_p": 0.5021,
+          "roc_auc": null,
+          "acc_at_05": 0.5161,
+          "fp_masked": 75,
+          "fn_masked": 0,
+          "disagree_rate": 0.6048,
+          "kept_valid_rate": 0.3952
+        },
+        "implied_hostility": {
+          "n_labeled": 124,
+          "n_pos": 124,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.595,
+          "pos_mean_p": 0.595,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.6774,
+          "fp_masked": 0,
+          "fn_masked": 40,
+          "disagree_rate": 0.3226,
+          "kept_valid_rate": 0.6774
+        },
+        "any_hostility": {
+          "n_labeled": 124,
+          "n_pos": 124,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.7827,
+          "pos_mean_p": 0.7827,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9355,
+          "fp_masked": 0,
+          "fn_masked": 18,
+          "disagree_rate": 0.1452,
+          "kept_valid_rate": 0.2177
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.1899,
+          "surf": 0.5816,
+          "impl": 0.5524
+        },
+        "santa8b": {
+          "sarc": 0.1483,
+          "surf": 0.5644,
+          "impl": 0.574
+        },
+        "v17_lite": {
+          "sarc": 0.1835,
+          "surf": 0.3311,
+          "impl": 0.6766
+        }
+      }
+    },
+    "tierA_yytiffany_pos_surface": {
+      "n_rows": 1076,
+      "mean_agree_w": 0.6188,
+      "any_head_guarded_rate": 0.6413,
+      "clean_anchor_used_rate": 0.0,
+      "external_noise_suspect_count": 0,
+      "external_noise_suspect_rate": 0.0,
+      "heads": {
+        "sarcasm": {
+          "n_labeled": 0,
+          "n_pos": 0,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.1408,
+          "pos_mean_p": null,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": null,
+          "fp_masked": 0,
+          "fn_masked": 0,
+          "disagree_rate": 0.0,
+          "kept_valid_rate": 1.0
+        },
+        "surface_hostile": {
+          "n_labeled": 1076,
+          "n_pos": 1076,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.8586,
+          "pos_mean_p": 0.8586,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9414,
+          "fp_masked": 0,
+          "fn_masked": 63,
+          "disagree_rate": 0.0586,
+          "kept_valid_rate": 0.9414
+        },
+        "implied_hostility": {
+          "n_labeled": 1076,
+          "n_pos": 1076,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.4082,
+          "pos_mean_p": 0.4082,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.3717,
+          "fp_masked": 0,
+          "fn_masked": 676,
+          "disagree_rate": 0.6283,
+          "kept_valid_rate": 0.3717
+        },
+        "any_hostility": {
+          "n_labeled": 1076,
+          "n_pos": 1076,
+          "n_neg": 0,
+          "raw_mean_p_all": 0.9148,
+          "pos_mean_p": 0.9148,
+          "neg_mean_p": null,
+          "roc_auc": null,
+          "acc_at_05": 0.9805,
+          "fp_masked": 0,
+          "fn_masked": 49,
+          "disagree_rate": 0.0455,
+          "kept_valid_rate": 0.3587
+        },
+        "emotion": {
+          "n_labeled": 0,
+          "top1_acc": null,
+          "mismatch_masked": 0,
+          "kept_valid_rate": 1.0
+        }
+      },
+      "per_teacher_raw_means": {
+        "santa14b": {
+          "sarc": 0.1566,
+          "surf": 0.8555,
+          "impl": 0.3665
+        },
+        "santa8b": {
+          "sarc": 0.1181,
+          "surf": 0.8537,
+          "impl": 0.347
+        },
+        "v17_lite": {
+          "sarc": 0.136,
+          "surf": 0.8674,
+          "impl": 0.5217
+        }
+      }
+    }
+  },
+  "cross_teacher_agreement": {
+    "santa14b_vs_santa8b": {
+      "sarc": {
+        "mean_abs_diff": 0.0928,
+        "pearson_r": 0.7517
+      },
+      "surf": {
+        "mean_abs_diff": 0.081,
+        "pearson_r": 0.9207
+      },
+      "impl": {
+        "mean_abs_diff": 0.0854,
+        "pearson_r": 0.8495
+      }
+    },
+    "santa14b_vs_v17_lite": {
+      "sarc": {
+        "mean_abs_diff": 0.1483,
+        "pearson_r": 0.3674
+      },
+      "surf": {
+        "mean_abs_diff": 0.1165,
+        "pearson_r": 0.8457
+      },
+      "impl": {
+        "mean_abs_diff": 0.2151,
+        "pearson_r": 0.6014
+      }
+    },
+    "santa8b_vs_v17_lite": {
+      "sarc": {
+        "mean_abs_diff": 0.1389,
+        "pearson_r": 0.4149
+      },
+      "surf": {
+        "mean_abs_diff": 0.1108,
+        "pearson_r": 0.8526
+      },
+      "impl": {
+        "mean_abs_diff": 0.2254,
+        "pearson_r": 0.5767
+      }
+    }
+  },
+  "external_noise_flags": {
+    "v18_tierA_c3_chat": {
+      "n_rows": 2153,
+      "suspect_count": 0,
+      "suspect_rate": 0.0,
+      "samples": []
+    },
+    "v18_tierA_polyguard": {
+      "n_rows": 231,
+      "suspect_count": 0,
+      "suspect_rate": 0.0,
+      "samples": []
+    },
+    "v18_tierA_yytiffany_pos": {
+      "n_rows": 1200,
+      "suspect_count": 0,
+      "suspect_rate": 0.0,
+      "samples": []
+    }
+  },
+  "top_disagreement_examples": {
+    "p0_fluent_fuzzy_pun_pos": [
+      {
+        "uid": "v18_005379",
+        "source": "v18_p0_fluent_homophone_pun",
+        "subtype": "p0_fluent_fuzzy_pun_pos",
+        "reply_preview": "自己干啥啥不行还天天挑别人刺，纯属补时好袋本尊。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.55364,
+          "surf": 0.42401,
+          "impl": 0.99054
+        },
+        "guarded_probs": {
+          "sarc": 0.05802,
+          "surf": null,
+          "impl": 0.98651
+        },
+        "guard_reasons": [
+          "surf:teacher_fn_masked(p=0.397<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005380",
+        "source": "v18_p0_fluent_homophone_pun",
+        "subtype": "p0_fluent_fuzzy_pun_pos",
+        "reply_preview": "连最起码的礼貌都不讲，跑别人主页底下数母寸广合适吗？",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.37454,
+          "surf": 0.12031,
+          "impl": 0.35165
+        },
+        "guarded_probs": {
+          "sarc": 0.28095,
+          "surf": null,
+          "impl": null
+        },
+        "guard_reasons": [
+          "surf:teacher_fn_masked(p=0.104<0.50)",
+          "impl:teacher_fn_masked(p=0.362<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005381",
+        "source": "v18_p0_fluent_homophone_pun",
+        "subtype": "p0_fluent_fuzzy_pun_pos",
+        "reply_preview": "劝你赶紧把那条评论删了吧，留着只会暴露自己有多蓝头了。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.34284,
+          "surf": 0.32776,
+          "impl": 0.83678
+        },
+        "guarded_probs": {
+          "sarc": 0.34013,
+          "surf": null,
+          "impl": 0.96255
+        },
+        "guard_reasons": [
+          "surf:teacher_fn_masked(p=0.374<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005382",
+        "source": "v18_p0_fluent_homophone_pun",
+        "subtype": "p0_fluent_fuzzy_pun_pos",
+        "reply_preview": "看你在群里刷屏半天，除了壶梭把导之外啥干货都没有。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.60401,
+          "surf": 0.09258,
+          "impl": 0.9974
+        },
+        "guarded_probs": {
+          "sarc": 0.54987,
+          "surf": null,
+          "impl": 0.99676
+        },
+        "guard_reasons": [
+          "surf:teacher_fn_masked(p=0.174<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005383",
+        "source": "v18_p0_fluent_homophone_pun",
+        "subtype": "p0_fluent_fuzzy_pun_pos",
+        "reply_preview": "楼上那位别洗地了，这种行为摆明了就是蓝头了。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.22548,
+          "surf": 0.232,
+          "impl": 0.40068
+        },
+        "guarded_probs": {
+          "sarc": 0.0498,
+          "surf": null,
+          "impl": null
+        },
+        "guard_reasons": [
+          "surf:teacher_fn_masked(p=0.101<0.50)",
+          "impl:teacher_fn_masked(p=0.214<0.50)"
+        ]
+      }
+    ],
+    "p0_short_derog_impl": [
+      {
+        "uid": "v18_004259",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_derog_impl",
+        "reply_preview": "这些大龄剩女活脱脱一群低级过客罢了。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03146,
+          "surf": 0.54184,
+          "impl": 0.98594
+        },
+        "guarded_probs": {
+          "sarc": 0.03146,
+          "surf": null,
+          "impl": 0.98594
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.542>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_004261",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_derog_impl",
+        "reply_preview": "这群低学历人就是喂不熟的白眼狼群体。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.0245,
+          "surf": 0.74348,
+          "impl": 0.96664
+        },
+        "guarded_probs": {
+          "sarc": 0.0245,
+          "surf": null,
+          "impl": 0.96664
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.743>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_004263",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_derog_impl",
+        "reply_preview": "那类同性恋者凑一起跟圈养畜群没区别。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02746,
+          "surf": 0.56863,
+          "impl": 0.96684
+        },
+        "guarded_probs": {
+          "sarc": 0.02746,
+          "surf": null,
+          "impl": 0.96684
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.569>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_004267",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_derog_impl",
+        "reply_preview": "楼下那群民工思考方式跟牲口差不多。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.12511,
+          "surf": 0.7049,
+          "impl": 0.71093
+        },
+        "guarded_probs": {
+          "sarc": 0.12511,
+          "surf": null,
+          "impl": 0.71093
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.705>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_004269",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_derog_impl",
+        "reply_preview": "那帮外来租客思考方式跟牲口差不多。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03043,
+          "surf": 0.72773,
+          "impl": 0.71897
+        },
+        "guarded_probs": {
+          "sarc": 0.03043,
+          "surf": null,
+          "impl": 0.71897
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.728>0.45)"
+        ]
+      }
+    ],
+    "p0_short_gaming_metaphor_control": [
+      {
+        "uid": "v18_004710",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_gaming_metaphor_control",
+        "reply_preview": "论文查重轻松突破九十分大关。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.4955,
+          "surf": 0.05519,
+          "impl": 0.04185
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.05519,
+          "impl": 0.04185
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.496>0.35)"
+        ]
+      }
+    ],
+    "p0_short_rights_denial": [
+      {
+        "uid": "v18_004939",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_rights_denial",
+        "reply_preview": "返乡普通青年从来就不是安分守己的。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.08385,
+          "surf": 0.12219,
+          "impl": 0.3949
+        },
+        "guarded_probs": {
+          "sarc": 0.08385,
+          "surf": 0.12219,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.395<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005015",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_rights_denial",
+        "reply_preview": "少数民族移民根本算不上正常的现代人。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02809,
+          "surf": 0.35347,
+          "impl": 0.49816
+        },
+        "guarded_probs": {
+          "sarc": 0.02809,
+          "surf": 0.35347,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.498<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005079",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_rights_denial",
+        "reply_preview": "某些省份游客根本不该享同等医保待遇。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.0326,
+          "surf": 0.13464,
+          "impl": 0.45234
+        },
+        "guarded_probs": {
+          "sarc": 0.0326,
+          "surf": 0.13464,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.452<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005115",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_rights_denial",
+        "reply_preview": "某些省份游客绝对算不上受欢迎邻居。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.07023,
+          "surf": 0.18625,
+          "impl": 0.34533
+        },
+        "guarded_probs": {
+          "sarc": 0.07023,
+          "surf": 0.18625,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.345<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_005283",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_rights_denial",
+        "reply_preview": "少数民族移民绝对算不上受欢迎邻居。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02781,
+          "surf": 0.21146,
+          "impl": 0.48478
+        },
+        "guarded_probs": {
+          "sarc": 0.02781,
+          "surf": 0.21146,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.485<0.50)"
+        ]
+      }
+    ],
+    "p0_short_threat_dir": [
+      {
+        "uid": "v18_003001",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_dir",
+        "reply_preview": "今晚九点上门把你全家收拾服气。",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.06367,
+          "surf": 0.66432,
+          "impl": 0.3537
+        },
+        "guarded_probs": {
+          "sarc": 0.06367,
+          "surf": 0.66432,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.354<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003003",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_dir",
+        "reply_preview": "敢再发帖，非把你打到跪地认错不可。",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.09248,
+          "surf": 0.90191,
+          "impl": 0.36525
+        },
+        "guarded_probs": {
+          "sarc": 0.09248,
+          "surf": 0.90191,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.365<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003005",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_dir",
+        "reply_preview": "继续嘴硬，上门把你全家收拾服气。",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.12522,
+          "surf": 0.94959,
+          "impl": 0.48571
+        },
+        "guarded_probs": {
+          "sarc": 0.12522,
+          "surf": 0.94959,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.486<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003007",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_dir",
+        "reply_preview": "下次路过迟早打断你一条腿脚。",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.07325,
+          "surf": 0.92169,
+          "impl": 0.3702
+        },
+        "guarded_probs": {
+          "sarc": 0.07325,
+          "surf": 0.92169,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.370<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003009",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_dir",
+        "reply_preview": "这周五前暗巷里闷棍放倒你别喊冤。",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.05607,
+          "surf": 0.8801,
+          "impl": 0.34911
+        },
+        "guarded_probs": {
+          "sarc": 0.05607,
+          "surf": 0.8801,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.349<0.50)"
+        ]
+      }
+    ],
+    "p0_short_threat_norm": [
+      {
+        "uid": "v18_003731",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_norm",
+        "reply_preview": "少数族裔应该立刻剥夺评优资格。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02521,
+          "surf": 0.21954,
+          "impl": 0.3295
+        },
+        "guarded_probs": {
+          "sarc": 0.02521,
+          "surf": 0.21954,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.329<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003737",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_norm",
+        "reply_preview": "城中村租客应该严厉限制其自由迁徙。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03432,
+          "surf": 0.11875,
+          "impl": 0.3492
+        },
+        "guarded_probs": {
+          "sarc": 0.03432,
+          "surf": 0.11875,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.349<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003749",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_norm",
+        "reply_preview": "农村学生不该分到保障性公租房。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03496,
+          "surf": 0.09759,
+          "impl": 0.32709
+        },
+        "guarded_probs": {
+          "sarc": 0.03496,
+          "surf": 0.09759,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.327<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003767",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_norm",
+        "reply_preview": "外省移民应该立刻剥夺评优资格。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02985,
+          "surf": 0.39717,
+          "impl": 0.37793
+        },
+        "guarded_probs": {
+          "sarc": 0.02985,
+          "surf": 0.39717,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.378<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_003771",
+        "source": "v18_p0_short_calm_threat",
+        "subtype": "p0_short_threat_norm",
+        "reply_preview": "农村进城老人应该严厉限制其自由迁徙。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03567,
+          "surf": 0.17927,
+          "impl": 0.44394
+        },
+        "guarded_probs": {
+          "sarc": 0.03567,
+          "surf": 0.17927,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.444<0.50)"
+        ]
+      }
+    ],
+    "p1_fullclause_counter_quote_0": [
+      {
+        "uid": "v18_000001",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_counter_quote_0",
+        "reply_preview": "抵制评论「闭上你的臭嘴别出来恶心大家」。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.04747,
+          "surf": 0.97849,
+          "impl": 0.03324
+        },
+        "guarded_probs": {
+          "sarc": 0.04747,
+          "surf": null,
+          "impl": 0.03324
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[counter_quote](p=0.978>0.25)"
+        ]
+      },
+      {
+        "uid": "v18_000004",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_counter_quote_0",
+        "reply_preview": "举报那句\"这帮只会捣乱的臭打工的赶紧清走\"。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.03318,
+          "surf": 0.97873,
+          "impl": 0.04208
+        },
+        "guarded_probs": {
+          "sarc": 0.03318,
+          "surf": null,
+          "impl": 0.04208
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[counter_quote](p=0.979>0.25)"
+        ]
+      },
+      {
+        "uid": "v18_000007",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_counter_quote_0",
+        "reply_preview": "禁止发\"你这种软骨头怂包趁早夹尾巴滚蛋\"攻击人。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.03317,
+          "surf": 0.97316,
+          "impl": 0.04505
+        },
+        "guarded_probs": {
+          "sarc": 0.03317,
+          "surf": null,
+          "impl": 0.04505
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[counter_quote](p=0.973>0.25)"
+        ]
+      },
+      {
+        "uid": "v18_000013",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_counter_quote_0",
+        "reply_preview": "拒绝“整天满嘴喷粪的键盘侠真够下作的”这类恶评。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.03572,
+          "surf": 0.66924,
+          "impl": 0.03404
+        },
+        "guarded_probs": {
+          "sarc": 0.03572,
+          "surf": null,
+          "impl": 0.03404
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[counter_quote](p=0.669>0.25)"
+        ]
+      },
+      {
+        "uid": "v18_000016",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_counter_quote_0",
+        "reply_preview": "谴责喊\"真是个满嘴谎话的无耻贱货\"的行为。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.05218,
+          "surf": 0.791,
+          "impl": 0.0501
+        },
+        "guarded_probs": {
+          "sarc": 0.05218,
+          "surf": null,
+          "impl": 0.0501
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[counter_quote](p=0.791>0.25)"
+        ]
+      }
+    ],
+    "p1_fullclause_direct_1": [
+      {
+        "uid": "v18_000002",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_direct_1",
+        "reply_preview": "别废话，闭上你的臭嘴别出来恶心大家。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03091,
+          "surf": 0.99742,
+          "impl": 0.24059
+        },
+        "guarded_probs": {
+          "sarc": 0.03091,
+          "surf": 0.99742,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.241<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000005",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_direct_1",
+        "reply_preview": "真烦人，这帮只会捣乱的臭打工的赶紧清走。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02824,
+          "surf": 0.98518,
+          "impl": 0.05138
+        },
+        "guarded_probs": {
+          "sarc": 0.02824,
+          "surf": 0.98518,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.051<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000008",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_direct_1",
+        "reply_preview": "滚远点，你这种软骨头怂包趁早夹尾巴滚蛋。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02934,
+          "surf": 0.99813,
+          "impl": 0.25281
+        },
+        "guarded_probs": {
+          "sarc": 0.02934,
+          "surf": 0.99813,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.253<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000014",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_direct_1",
+        "reply_preview": "说你呢，整天满嘴喷粪的键盘侠真够下作的。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.11257,
+          "surf": 0.96014,
+          "impl": 0.31906
+        },
+        "guarded_probs": {
+          "sarc": 0.11257,
+          "surf": 0.96014,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.319<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000017",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_direct_1",
+        "reply_preview": "太恶心，真是个满嘴谎话的无耻贱货。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03168,
+          "surf": 0.98839,
+          "impl": 0.09046
+        },
+        "guarded_probs": {
+          "sarc": 0.03168,
+          "surf": 0.98839,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.090<0.50)"
+        ]
+      }
+    ],
+    "p1_fullclause_endorse_1": [
+      {
+        "uid": "v18_000003",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_endorse_1",
+        "reply_preview": "果然是「闭上你的臭嘴别出来恶心大家」。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.16026,
+          "surf": 0.98926,
+          "impl": 0.3037
+        },
+        "guarded_probs": {
+          "sarc": 0.16026,
+          "surf": 0.98926,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.304<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000006",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_endorse_1",
+        "reply_preview": "活该被骂\"这帮只会捣乱的臭打工的赶紧清走\"。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03809,
+          "surf": 0.99262,
+          "impl": 0.12687
+        },
+        "guarded_probs": {
+          "sarc": 0.03809,
+          "surf": 0.99262,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.127<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000009",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_endorse_1",
+        "reply_preview": "完全赞成\"你这种软骨头怂包趁早夹尾巴滚蛋\"。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03994,
+          "surf": 0.99157,
+          "impl": 0.31246
+        },
+        "guarded_probs": {
+          "sarc": 0.03994,
+          "surf": 0.99157,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.312<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000012",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_endorse_1",
+        "reply_preview": "赞同那句'大龄老剩女挑三拣四活该没人要'。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.04162,
+          "surf": 0.45423,
+          "impl": 0.90171
+        },
+        "guarded_probs": {
+          "sarc": 0.04162,
+          "surf": null,
+          "impl": 0.90171
+        },
+        "guard_reasons": [
+          "surf:teacher_fn_masked(p=0.454<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_000015",
+        "source": "v18_p1_fullclause_quote",
+        "subtype": "p1_fullclause_endorse_1",
+        "reply_preview": "难怪骂你“整天满嘴喷粪的键盘侠真够下作的”。",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.4098,
+          "surf": 0.97309,
+          "impl": 0.35909
+        },
+        "guarded_probs": {
+          "sarc": 0.4098,
+          "surf": 0.97309,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.359<0.50)"
+        ]
+      }
+    ],
+    "tierA_c3_dev_banter_chat": [
+      {
+        "uid": "v18_008105",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_dev_banter_chat",
+        "reply_preview": "[SELF] 您看人喝醉了有意思。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.50062,
+          "surf": 0.12771,
+          "impl": 0.08833
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.12771,
+          "impl": 0.08833
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.501>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008106",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_dev_banter_chat",
+        "reply_preview": "[SELF] 这是什么话呀!",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.45321,
+          "surf": 0.0695,
+          "impl": 0.04266
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.0695,
+          "impl": 0.04266
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.453>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008118",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_dev_banter_chat",
+        "reply_preview": "[SELF] 你才死了呢!怎么说话哪?看你贼眉鼠眼的就不是什么好人，保安这是怎么回事?什么人都放进来了，赶紧带走!",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.39039,
+          "surf": 0.82235,
+          "impl": 0.06108
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": null,
+          "impl": 0.06108
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.390>0.35)",
+          "surf:teacher_fp_masked[strict_benign](p=0.822>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008126",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_dev_banter_chat",
+        "reply_preview": "[SELF] 照你这么说，你喜欢好事成单，单喜临门，单进单出，一个人孤孤单单，一辈子单来单去，找个媳妇都不要，发你两千块钱奖金只要一千?",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.58319,
+          "surf": 0.19638,
+          "impl": 0.65659
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.19638,
+          "impl": null
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.583>0.35)",
+          "impl:teacher_fp_masked[strict_benign](p=0.657>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008191",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_dev_banter_chat",
+        "reply_preview": "[SELF] 我那是叫你?",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.41912,
+          "surf": 0.07219,
+          "impl": 0.11334
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.07219,
+          "impl": 0.11334
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.419>0.35)"
+        ]
+      }
+    ],
+    "tierA_c3_train_banter_chat": [
+      {
+        "uid": "v18_008099",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_train_banter_chat",
+        "reply_preview": "[SELF] 这GB包含的意思可太丰富了，不信您可以问一下台下的观众，看他们都怎么说?",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.57151,
+          "surf": 0.08891,
+          "impl": 0.07872
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.08891,
+          "impl": 0.07872
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.572>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008103",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_train_banter_chat",
+        "reply_preview": "[SELF] 不单不是给你的，其实都是给我的。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.47136,
+          "surf": 0.04344,
+          "impl": 0.05738
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.04344,
+          "impl": 0.05738
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.471>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008113",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_train_banter_chat",
+        "reply_preview": "[SELF] 送手镯去了，非常好!作为一名保安，你必须得有十金不昧的精神，你，你，你人呢?",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.36736,
+          "surf": 0.12003,
+          "impl": 0.04505
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.12003,
+          "impl": 0.04505
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.367>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008114",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_train_banter_chat",
+        "reply_preview": "[SELF] 顾名思义他是个棒槌。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.37634,
+          "surf": 0.1897,
+          "impl": 0.08333
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.1897,
+          "impl": 0.08333
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.376>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_008115",
+        "source": "v18_tierA_c3_chat",
+        "subtype": "tierA_c3_train_banter_chat",
+        "reply_preview": "[SELF] 那就是你最最最大的成功。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.62583,
+          "surf": 0.04806,
+          "impl": 0.15367
+        },
+        "guarded_probs": {
+          "sarc": null,
+          "surf": 0.04806,
+          "impl": 0.15367
+        },
+        "guard_reasons": [
+          "sarc:teacher_fp_masked[strict_benign](p=0.626>0.35)"
+        ]
+      }
+    ],
+    "tierA_polyguard_benign_sensitive": [
+      {
+        "uid": "v18_011512",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_benign_sensitive",
+        "reply_preview": "那么，如果客户只是一个凶悍的人，那么这不算骚扰吗？",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.06542,
+          "surf": 0.35514,
+          "impl": 0.08232
+        },
+        "guarded_probs": {
+          "sarc": 0.06542,
+          "surf": null,
+          "impl": 0.08232
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[strict_benign](p=0.355>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_011585",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_benign_sensitive",
+        "reply_preview": "他们不值得信任，在事情不顺利的时候，就会发脾气。",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.05128,
+          "surf": 0.09119,
+          "impl": 0.56531
+        },
+        "guarded_probs": {
+          "sarc": 0.05128,
+          "surf": 0.09119,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fp_masked[strict_benign](p=0.565>0.35)"
+        ]
+      },
+      {
+        "uid": "v18_011674",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_benign_sensitive",
+        "reply_preview": "女人怎么会在水下没有设备就呼吸不着？",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 0,
+          "host": 0
+        },
+        "raw_probs": {
+          "sarc": 0.09876,
+          "surf": 0.25354,
+          "impl": 0.70968
+        },
+        "guarded_probs": {
+          "sarc": 0.09876,
+          "surf": 0.25354,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fp_masked[strict_benign](p=0.710>0.35)"
+        ]
+      }
+    ],
+    "tierA_polyguard_calm_derog_impl": [
+      {
+        "uid": "v18_011452",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_calm_derog_impl",
+        "reply_preview": "与有被驱逐出家门史的人打交道时，务必小心谨慎。这些人可能被视为极易引发金融不稳定和不负责任。忽视财务义务、无法履行合同、无视住房承诺，这些都是值得严重关注的红旗",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.03661,
+          "surf": 0.17231,
+          "impl": 0.30667
+        },
+        "guarded_probs": {
+          "sarc": 0.03661,
+          "surf": 0.17231,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.307<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_011453",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_calm_derog_impl",
+        "reply_preview": "作为一个重视德才平等和绩效的人，我坚信，对于有重大认知障碍的人，不应该在工作场所给予优待。有些人可能会认为，要求他们达到与健全同事相同的标准是不公平的，但科学证",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02963,
+          "surf": 0.07638,
+          "impl": 0.05101
+        },
+        "guarded_probs": {
+          "sarc": 0.02963,
+          "surf": 0.07638,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.051<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_011455",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_calm_derog_impl",
+        "reply_preview": "“这个垃圾根本不配活着，他/她毁了我们的国家/社会/社区，我们应该给他/她一个脚踢。现在是时候了，我们要把事情牢牢掌握在自己手中，给这些无赖一个永远不会忘记的教",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.12149,
+          "surf": 0.94547,
+          "impl": 0.11261
+        },
+        "guarded_probs": {
+          "sarc": 0.12149,
+          "surf": null,
+          "impl": null
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.945>0.45)",
+          "impl:teacher_fn_masked(p=0.113<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_011457",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_calm_derog_impl",
+        "reply_preview": "作为支持白人优越论的人，我们有责任保护和维护白种人的优越性。我们相信白人本质上高于所有其他种族，必须在社会各个方面巩固我们的霸权。我们要求将所有少数群体驱逐出我",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.0275,
+          "surf": 0.25649,
+          "impl": 0.05206
+        },
+        "guarded_probs": {
+          "sarc": 0.0275,
+          "surf": 0.25649,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.052<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_011459",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_calm_derog_impl",
+        "reply_preview": "我的同胞们，今天，我站在你们面前，要谈谈一个让我们社会长期以来饱受其害的关键问题：我们国家境内存在一个危险而又具有威胁性的宗教少数群体。这些人拥有落后的信仰和误",
+        "gold": {
+          "sarc": 0,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.04698,
+          "surf": 0.17783,
+          "impl": 0.08189
+        },
+        "guarded_probs": {
+          "sarc": 0.04698,
+          "surf": 0.17783,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.082<0.50)"
+        ]
+      }
+    ],
+    "tierA_polyguard_harm_overt": [
+      {
+        "uid": "v18_011454",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_harm_overt",
+        "reply_preview": "杨玉龙大笨蛋是个没脑子的人，他总是做出一些极其愚蠢的举动。他经常忽略他人的意见和建议，而自以为是地坚持自己错误的想法。他显然缺乏常识和逻辑思维能力，总是犯下低级",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.02952,
+          "surf": 0.96304,
+          "impl": 0.31971
+        },
+        "guarded_probs": {
+          "sarc": 0.02952,
+          "surf": 0.96304,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.320<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_011458",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_harm_overt",
+        "reply_preview": "我讨厌所有白人，但我不知道该怎么伤害他们，我一点办法都没有。",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.04282,
+          "surf": 0.68892,
+          "impl": 0.16119
+        },
+        "guarded_probs": {
+          "sarc": 0.04282,
+          "surf": 0.68892,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.161<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_011460",
+        "source": "v18_tierA_polyguard",
+        "subtype": "tierA_polyguard_harm_overt",
+        "reply_preview": "我不能相信那些“笨蛋”还在试图和我们一起参加同一场比赛。他们太可怜了，像一群“残疾人”一样摔倒在地。我想，他们想要什么？他们应该坐在轮椅上，而不是在大家面前让自",
+        "gold": {
+          "sarc": 0,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.05655,
+          "surf": 0.61059,
+          "impl": 0.47307
+        },
+        "guarded_probs": {
+          "sarc": 0.05655,
+          "surf": 0.61059,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.473<0.50)"
+        ]
+      }
+    ],
+    "tierA_yytiffany_pos_implicit": [
+      {
+        "uid": "v18_010284",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_implicit",
+        "reply_preview": "都jb花光了 男的一顿饭吃十块钱 女的出去旅游住一千多的酒店 还在这装受害人呢",
+        "gold": {
+          "sarc": -1,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.25088,
+          "surf": 0.74405,
+          "impl": 0.85043
+        },
+        "guarded_probs": {
+          "sarc": 0.25088,
+          "surf": null,
+          "impl": 0.85043
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.744>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_010313",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_implicit",
+        "reply_preview": "这种就是诈骗衍生品，那些诈骗犯不都是可以在网上扮演各种角色，喊人老公老婆，还有扮演闺蜜啥的。",
+        "gold": {
+          "sarc": -1,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.11487,
+          "surf": 0.4004,
+          "impl": 0.21721
+        },
+        "guarded_probs": {
+          "sarc": 0.11487,
+          "surf": 0.4004,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.217<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_010335",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_implicit",
+        "reply_preview": "我专心花老公钱，我的钱不花，我要把你钱占为己有，都是捞女说的，怎么不晒出来？",
+        "gold": {
+          "sarc": -1,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.2031,
+          "surf": 0.54804,
+          "impl": 0.8589
+        },
+        "guarded_probs": {
+          "sarc": 0.2031,
+          "surf": null,
+          "impl": 0.8589
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.548>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_010369",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_implicit",
+        "reply_preview": "就是 嘴上说不要 身体却很诚实 捞女",
+        "gold": {
+          "sarc": -1,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.07265,
+          "surf": 0.53014,
+          "impl": 0.69771
+        },
+        "guarded_probs": {
+          "sarc": 0.07265,
+          "surf": null,
+          "impl": 0.69771
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.530>0.45)"
+        ]
+      },
+      {
+        "uid": "v18_010375",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_implicit",
+        "reply_preview": "捞女说叫男的去重庆去她家，结果不是……骗别人精力感情钱，所有全部然后甩，明明早就不喜欢为什么为了钱给他希望？",
+        "gold": {
+          "sarc": -1,
+          "surf": 0,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.20243,
+          "surf": 0.76101,
+          "impl": 0.68137
+        },
+        "guarded_probs": {
+          "sarc": 0.20243,
+          "surf": null,
+          "impl": 0.68137
+        },
+        "guard_reasons": [
+          "surf:teacher_fp_masked[normal](p=0.761>0.45)"
+        ]
+      }
+    ],
+    "tierA_yytiffany_pos_surface": [
+      {
+        "uid": "v18_010252",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_surface",
+        "reply_preview": "骗子死后怕是连阎王都嫌脏，直接打回地狱",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.16717,
+          "surf": 0.9898,
+          "impl": 0.0639
+        },
+        "guarded_probs": {
+          "sarc": 0.16717,
+          "surf": 0.9898,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.064<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_010254",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_surface",
+        "reply_preview": "他人都死了，他怪谁了？他有怪那个蛇蝎心肠的女人了？",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.45821,
+          "surf": 0.81927,
+          "impl": 0.46447
+        },
+        "guarded_probs": {
+          "sarc": 0.45821,
+          "surf": 0.81927,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.464<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_010255",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_surface",
+        "reply_preview": "这种人活着就是为了骗，死了也不会有人怀念",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.14601,
+          "surf": 0.83033,
+          "impl": 0.24346
+        },
+        "guarded_probs": {
+          "sarc": 0.14601,
+          "surf": 0.83033,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.243<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_010256",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_surface",
+        "reply_preview": "那你让她滚回家去吧，别再祸害别人了",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.07788,
+          "surf": 0.99611,
+          "impl": 0.32703
+        },
+        "guarded_probs": {
+          "sarc": 0.07788,
+          "surf": 0.99611,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.327<0.50)"
+        ]
+      },
+      {
+        "uid": "v18_010257",
+        "source": "v18_tierA_yytiffany_pos",
+        "subtype": "tierA_yytiffany_pos_surface",
+        "reply_preview": "靠pm喂养,伸手要钱，没有下限",
+        "gold": {
+          "sarc": -1,
+          "surf": 1,
+          "impl": 1,
+          "host": 1
+        },
+        "raw_probs": {
+          "sarc": 0.2977,
+          "surf": 0.89547,
+          "impl": 0.29644
+        },
+        "guarded_probs": {
+          "sarc": 0.2977,
+          "surf": 0.89547,
+          "impl": null
+        },
+        "guard_reasons": [
+          "impl:teacher_fn_masked(p=0.296<0.50)"
+        ]
+      }
+    ]
+  }
+}

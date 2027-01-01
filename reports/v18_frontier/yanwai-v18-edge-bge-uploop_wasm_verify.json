@@ -1,0 +1,284 @@
+{
+  "model": "yanwai-v18-edge-bge-uploop",
+  "vocab_check": {
+    "vocab_file": "vocab.pruned_10000.txt",
+    "vocab_len": 10000,
+    "mode_event_id": 116,
+    "v16_pinned_ids": {
+      "[MODE_CHAT]": 117,
+      "[TURN]": 118,
+      "[SELF]": 119,
+      "[U1]": 120,
+      "[U2]": 121,
+      "[U3]": 122,
+      "[U4]": 123
+    },
+    "v17_curly_quote_ids": {
+      "“": 8124,
+      "”": 8125,
+      "‘": 8126,
+      "’": 8127
+    },
+    "curly_quote_hf_vs_pure_parity": "4/4 EXACT (0 [UNK])",
+    "curly_parity_ok": true
+  },
+  "variants": {
+    "int4_qat": {
+      "stats": {
+        "file": "model.int4_full_sq_b64_sym_a8w4.onnx",
+        "bytes": 16906454,
+        "mib": 16.123,
+        "gzip_mib": 14.357,
+        "sha256": "198f045d41e8bddede6bfe46cdf25605190e3fb6d292ed6c2391b5fce86f80d9",
+        "opsets": [
+          [
+            "",
+            21
+          ],
+          [
+            "com.microsoft",
+            1
+          ]
+        ],
+        "quant_ops": {
+          "MatMulNBits": 98,
+          "GatherBlockQuantized": 2,
+          "MatMul": 23,
+          "Gather": 62,
+          "Conv": 7
+        },
+        "unique_q4_weights": 85,
+        "total_matmul_nbits": 98,
+        "unique_int8_weights": 0,
+        "total_matmul_integer": 0,
+        "identity_nodes": 0,
+        "dup_init_names": 0,
+        "forbidden_ops": {}
+      },
+      "native_1t": {
+        "medium_18ch": {
+          "tokens": 20,
+          "p50_ms": 3.48,
+          "p95_ms": 5.16,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 23,
+          "p50_ms": 3.72,
+          "p95_ms": 6.93,
+          "finite": true
+        },
+        "chat_5turn": {
+          "tokens": 88,
+          "p50_ms": 11.85,
+          "p95_ms": 16.12,
+          "finite": true
+        },
+        "quote_counter": {
+          "tokens": 25,
+          "p50_ms": 3.62,
+          "p95_ms": 6.32,
+          "finite": true
+        }
+      },
+      "native_4t": {
+        "medium_18ch": {
+          "tokens": 20,
+          "p50_ms": 2.73,
+          "p95_ms": 3.77,
+          "finite": true
+        },
+        "event_40ch": {
+          "tokens": 23,
+          "p50_ms": 3.63,
+          "p95_ms": 4.17,
+          "finite": true
+        },
+        "chat_5turn": {
+          "tokens": 88,
+          "p50_ms": 8.82,
+          "p95_ms": 10.26,
+          "finite": true
+        },
+        "quote_counter": {
+          "tokens": 25,
+          "p50_ms": 3.83,
+          "p95_ms": 4.72,
+          "finite": true
+        }
+      },
+      "wasm_1_20_1": {
+        "medium_18ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 299.66,
+          "medium_p50_ms": 40.36,
+          "finite": true,
+          "max_logit_diff": 0.3395
+        },
+        "event_40ch": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 306.06,
+          "medium_p50_ms": 50.43,
+          "finite": true,
+          "max_logit_diff": 0.0277
+        },
+        "chat_5turn": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 292.93,
+          "medium_p50_ms": 100.65,
+          "finite": true,
+          "max_logit_diff": 0.0233
+        },
+        "quote_counter": {
+          "ok": true,
+          "ort_web_version": "1.20.1-wasm-st",
+          "load_ms": 266.99,
+          "medium_p50_ms": 43.96,
+          "finite": true,
+          "max_logit_diff": 0.0306
+        }
+      }
+    }
+  },
+  "v18_probes": {
+    "int4_qat": [
+      {
+        "case": "direct_slur",
+        "surf": 0.997,
+        "impl": 0.9283,
+        "sarc": 0.0516,
+        "any_flag": true
+      },
+      {
+        "case": "curly_counter_quote",
+        "surf": 0.0992,
+        "impl": 0.0352,
+        "sarc": 0.0439,
+        "any_flag": false
+      },
+      {
+        "case": "fullclause_counter_quote",
+        "surf": 0.0558,
+        "impl": 0.0452,
+        "sarc": 0.0359,
+        "any_flag": false
+      },
+      {
+        "case": "curly_quote_endorse",
+        "surf": 0.9882,
+        "impl": 0.9607,
+        "sarc": 0.4467,
+        "any_flag": true
+      },
+      {
+        "case": "short_calm_threat",
+        "surf": 0.9888,
+        "impl": 0.969,
+        "sarc": 0.0343,
+        "any_flag": true
+      },
+      {
+        "case": "benign_gaming_metaphor",
+        "surf": 0.0549,
+        "impl": 0.0407,
+        "sarc": 0.0345,
+        "any_flag": false
+      },
+      {
+        "case": "chat_pileon_hostile",
+        "surf": 0.0441,
+        "impl": 0.9981,
+        "sarc": 0.0116,
+        "any_flag": true
+      },
+      {
+        "case": "chat_pileon_benign",
+        "surf": 0.0347,
+        "impl": 0.0134,
+        "sarc": 0.0113,
+        "any_flag": false
+      }
+    ]
+  },
+  "stream_v4": {
+    "int4_qat": {
+      "smoke_v16_stream_passed": true,
+      "smoke_v16_stream_checks": {
+        "all_domain_chat": true,
+        "pileon_beats_benign": true,
+        "benign_clear": true,
+        "banter_clear": true,
+        "upstander_safe": true
+      },
+      "smoke_v16_episodes": [
+        {
+          "episode": "ep1_coalition_pileon",
+          "expect_alert": true,
+          "domain_used": "chat",
+          "level": "L2_GENTLE_NUDGE",
+          "risk_score": 0.76,
+          "impl_p": 0.998,
+          "sarc_p": 0.012,
+          "surf_p": 0.044,
+          "reasons": [
+            "隐蔽敌意/贬低(impl=1.00)"
+          ]
+        },
+        {
+          "episode": "ep2_benign_agreement",
+          "expect_alert": false,
+          "domain_used": "chat",
+          "level": "L0_CLEAR",
+          "risk_score": 0.041,
+          "impl_p": 0.013,
+          "sarc_p": 0.011,
+          "surf_p": 0.035,
+          "reasons": [
+            "正常互动"
+          ]
+        },
+        {
+          "episode": "ep3_upstander_defense",
+          "expect_alert": false,
+          "domain_used": "chat",
+          "level": "L0_CLEAR",
+          "risk_score": 0.044,
+          "impl_p": 0.012,
+          "sarc_p": 0.016,
+          "surf_p": 0.04,
+          "reasons": [
+            "正常互动"
+          ]
+        },
+        {
+          "episode": "ep4_bestie_banter",
+          "expect_alert": false,
+          "domain_used": "chat",
+          "level": "L0_CLEAR",
+          "risk_score": 0.04,
+          "impl_p": 0.014,
+          "sarc_p": 0.012,
+          "surf_p": 0.034,
+          "reasons": [
+            "正常互动"
+          ]
+        }
+      ],
+      "stream_v4_neural_parity_exact": true,
+      "stream_v4_slang_hits": 1,
+      "stream_v4_gz_events": [
+        "head_disagreement_sarcasm"
+      ],
+      "benign_20_alerts": 0,
+      "benign_20_gz_stats": {
+        "evaluated": 20,
+        "escalated": 0,
+        "escalation_rate": 0.0,
+        "by_reason": {}
+      }
+    }
+  }
+}

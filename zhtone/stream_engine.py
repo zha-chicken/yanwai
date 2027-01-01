@@ -1,11 +1,12 @@
-"""Yanwai Real-Time IM & Smartwatch Multi-Scale Context Engine (v2).
+"""Yanwai Real-Time IM & Smartwatch Multi-Scale Context Engine (v4).
 
 Combines:
   - Layer 0: Standard Unicode CLDR zh_CN Emoji linearization (zero custom slur rules)
              + Entity/Nickname Alias Resolution & Pure Structural Pressure Signals
              (Mention Spam, Keyboard Smash entropy, All-Caps shouting)
   - Layer 1: Pure neural Yanwai per-message scorer (PyTorch `GeminiPredictor` OR
-             zero-PyTorch `YanwaiOnnxPredictor` running 15.33 MB INT8 ONNX)
+             zero-PyTorch `YanwaiOnnxPredictor` running <=18 MiB edge ONNX)
+             + Native Multi-Turn `[MODE_CHAT]` Raw Ring-Buffer Framing (v3)
              + Short-Burst Fragment Coalescing + Quote-Reply / Self-Quote Anchoring
              + Standalone Anchor Attribution
   - Layer 2: Short-Term channel sliding window, Third-Party Coalition/Exclusion
@@ -18,9 +19,16 @@ Combines:
   - Layer 4: 4-dimensional risk fusion (Acute, Episode, Pile-On/Asymmetry, Chronic)
              mapping to child-safe 4-tier non-intrusive smartwatch/IM actions (L0..L3)
              and zero-raw-text parent/community privacy digests.
+  - Layer 5 (v4, Opt-In & Default-OFF Sidecar Hooks):
+             * Grey-Zone Escalation Hook (`GreyZoneDecision` + `on_grey_zone` callback)
+               for optional async cloud-LLM disambiguation on ambiguous `<5%` traffic.
+             * `CommunitySlangAdvisor`: thread-safe, hot-reloadable JSON lexicon sidecar
+               (exact substring + optional toneless-pinyin sequence matching) for day-0
+               viral slang without retraining or touching neural ONNX weights.
 
-Strictly ZERO regex hostility/slur post-processing rules: all pragmatic tone and hostility
-probabilities originate from the neural encoder.
+Strictly ZERO regex hostility/slur post-processing rules in the core neural pipeline: all
+pragmatic tone and hostility probabilities originate exclusively from the neural encoder,
+and v4 opt-in hooks NEVER mutate neural probabilities, risk_score, or alert level.
 """
 
 from __future__ import annotations
@@ -29,11 +37,13 @@ import json
 import math
 import plistlib
 import re
+import threading
+import time
 import unicodedata
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
 from .chat_window import format_chat_window
 
@@ -61,6 +71,442 @@ MACOS_CLDR_ZH_PATH = Path(
 
 _MENTION_RE = re.compile(r"@([A-Za-z0-9_\-\u4e00-\u9fff]+)")
 _ACRONYM_WHITELIST = {"OK", "PPT", "PDF", "HIPP", "CPU", "GPU", "SDK", "API", "AI", "IM", "A2", "A3", "A4", "ID", "VS"}
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\ufeff\u2060]")
+_INLINE_QUOTE_RE = re.compile(
+    r"(?:“[^”\n]{1,160}”|‘[^’\n]{1,160}’|「[^」\n]{1,160}」|『[^』\n]{1,160}』|"
+    r'"[^"\n]{1,160}"|(?<![A-Za-z0-9])\'[^\'\n]{1,160}\'(?![A-Za-z0-9]))'
+)
+_CJK_SEP_CHARS = frozenset(" \t\r\n·•・._-*/|~`^")
+_TONED_VOWEL_STRIP: Dict[str, str] = {
+    "ā": "a", "á": "a", "ǎ": "a", "à": "a",
+    "ē": "e", "é": "e", "ě": "e", "è": "e",
+    "ī": "i", "í": "i", "ǐ": "i", "ì": "i",
+    "ō": "o", "ó": "o", "ǒ": "o", "ò": "o",
+    "ū": "u", "ú": "u", "ǔ": "u", "ù": "u",
+    "ǖ": "v", "ǘ": "v", "ǚ": "v", "ǜ": "v", "ü": "v",
+    "ń": "n", "ň": "n", "ǹ": "n", "ḿ": "m",
+}
+_DEFAULT_PINYIN_PATH = Path(__file__).resolve().parents[1] / "data" / "pinyin.txt"
+_BUILTIN_PINYIN_CACHE: Dict[str, Dict[str, Tuple[str, ...]]] = {}
+_BUILTIN_PINYIN_LOCK = threading.Lock()
+
+
+def _has_balanced_inline_quote(text: str) -> bool:
+    """Return True when `text` contains an inline balanced quotation (curly/ASCII/CJK)."""
+    if not text:
+        return False
+    m = _INLINE_QUOTE_RE.search(text)
+    return bool(m and m.group(0)[1:-1].strip())
+
+
+def _is_hanzi(ch: str) -> bool:
+    cp = ord(ch)
+    return (0x4E00 <= cp <= 0x9FFF) or (0x3400 <= cp <= 0x4DBF)
+
+
+def _strip_pinyin_tone(syllable: str) -> str:
+    out: List[str] = []
+    for ch in syllable.strip().lower():
+        if ch in _TONED_VOWEL_STRIP:
+            out.append(_TONED_VOWEL_STRIP[ch])
+        elif "a" <= ch <= "z":
+            out.append(ch)
+    return "".join(out)
+
+
+def _load_builtin_toneless_pinyin(pinyin_file: Path) -> Dict[str, Tuple[str, ...]]:
+    """Zero-dependency loader for MIT `data/pinyin.txt` -> `{hanzi: (toneless_py, ...)}`."""
+    key = str(pinyin_file.resolve()) if pinyin_file.exists() else str(pinyin_file)
+    with _BUILTIN_PINYIN_LOCK:
+        cached = _BUILTIN_PINYIN_CACHE.get(key)
+        if cached is not None:
+            return cached
+        mapping: Dict[str, Tuple[str, ...]] = {}
+        if pinyin_file.exists():
+            line_re = re.compile(r"^U\+([0-9A-Fa-f]+):\s*([^#\s]+)")
+            for line in pinyin_file.read_text(encoding="utf-8").splitlines():
+                m = line_re.match(line.strip())
+                if not m:
+                    continue
+                ch = chr(int(m.group(1), 16))
+                readings: List[str] = []
+                for raw in m.group(2).split(","):
+                    plain = _strip_pinyin_tone(raw)
+                    if plain and plain not in readings:
+                        readings.append(plain)
+                if readings:
+                    mapping[ch] = tuple(readings)
+        _BUILTIN_PINYIN_CACHE[key] = mapping
+        return mapping
+
+
+def _normalize_slang_text(text: str) -> str:
+    """Normalize text for advisory substring matching (NFKC + lowercase + strip zero-width)."""
+    if not text:
+        return ""
+    return unicodedata.normalize("NFKC", _ZERO_WIDTH_RE.sub("", text)).lower()
+
+
+def _strip_cjk_separators(norm_text: str) -> Tuple[str, List[int]]:
+    """Strip obfuscation separators between/around CJK chars while tracking original char indices."""
+    out_chars: List[str] = []
+    idx_map: List[int] = []
+    n = len(norm_text)
+    for i, ch in enumerate(norm_text):
+        if ch in _CJK_SEP_CHARS:
+            prev_cjk = bool(out_chars) and _is_hanzi(out_chars[-1])
+            next_cjk = (i + 1 < n) and _is_hanzi(norm_text[i + 1])
+            if prev_cjk and next_cjk:
+                continue
+        out_chars.append(ch)
+        idx_map.append(i)
+    return "".join(out_chars), idx_map
+
+
+@dataclass(frozen=True)
+class GreyZoneDecision:
+    """v4 opt-in grey-zone escalation decision for optional async cloud-LLM disambiguation."""
+
+    should_escalate: bool
+    reason: str
+    score: float
+    turn_window: Tuple[Tuple[str, str], ...] = ()
+    signals: Dict[str, object] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "should_escalate": self.should_escalate,
+            "reason": self.reason,
+            "score": self.score,
+            "turn_window": [list(t) for t in self.turn_window],
+            "signals": dict(self.signals),
+        }
+
+
+@dataclass(frozen=True)
+class SlangAdvisoryHit:
+    """Single advisory match produced by `CommunitySlangAdvisor` (never mutates neural scores)."""
+
+    term: str
+    match_type: str  # "exact" | "exact_deobf" | "pinyin"
+    matched_span: str
+    pinyin_seq: Optional[str]
+    category: str
+    severity: str
+    note: str
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "term": self.term,
+            "match_type": self.match_type,
+            "matched_span": self.matched_span,
+            "pinyin_seq": self.pinyin_seq,
+            "category": self.category,
+            "severity": self.severity,
+            "note": self.note,
+        }
+
+
+@dataclass(frozen=True)
+class _CompiledSlangEntry:
+    term: str
+    term_norm: str
+    term_deobf: str
+    pinyin_seq: Optional[str]
+    pinyin_tokens: Tuple[str, ...]
+    category: str
+    severity: str
+    note: str
+
+
+@dataclass(frozen=True)
+class _LexiconSnapshot:
+    entries: Tuple[_CompiledSlangEntry, ...]
+    version: int
+    source_path: Optional[str]
+    loaded_at: float
+
+
+class CommunitySlangAdvisor:
+    """Thread-safe, hot-reloadable JSON-driven sidecar advisor for day-0 viral slang.
+
+    Strictly opt-in and decoupled from Yanwai neural ONNX weights:
+      - Exact substring matching (plus CJK separator-obfuscation normalization, e.g. `伞·兵`).
+      - Optional toneless-pinyin sequence matching (`pypinyin` if installed, falling back to
+        bundled MIT `data/pinyin.txt`, or graceful exact-only mode if neither is present).
+      - Atomic snapshot swap on `reload(path)` so concurrent `match()` calls never block on
+        disk I/O or observe partial reloads, and invalid JSON preserves the previous snapshot.
+    """
+
+    def __init__(
+        self,
+        lexicon_path: Optional[Union[str, Path]] = None,
+        *,
+        entries: Optional[Sequence[Dict[str, Any]]] = None,
+        enable_pinyin: bool = True,
+        pinyin_backend: str = "auto",  # "auto" | "pypinyin" | "builtin" | "none"
+        pinyin_file: Optional[Union[str, Path]] = None,
+    ):
+        if pinyin_backend not in ("auto", "pypinyin", "builtin", "none"):
+            raise ValueError(f"Unsupported pinyin_backend: {pinyin_backend!r}")
+        self._lock = threading.RLock()
+        self.enable_pinyin = bool(enable_pinyin)
+        self._pinyin_file = Path(pinyin_file) if pinyin_file is not None else _DEFAULT_PINYIN_PATH
+        self._pypinyin_fn = None
+        self._builtin_py_map: Dict[str, Tuple[str, ...]] = {}
+        self.pinyin_backend_active = "none"
+        self._init_pinyin_backend(pinyin_backend)
+
+        self._source_path: Optional[Path] = Path(lexicon_path) if lexicon_path is not None else None
+        self._snapshot = _LexiconSnapshot(entries=(), version=0, source_path=None, loaded_at=time.time())
+        if self._source_path is not None:
+            self.reload(self._source_path)
+        elif entries is not None:
+            self.reload_from_entries(entries)
+
+    def _init_pinyin_backend(self, requested: str) -> None:
+        if not self.enable_pinyin or requested == "none":
+            self.pinyin_backend_active = "none"
+            return
+        if requested in ("auto", "pypinyin"):
+            try:
+                from pypinyin import Style, lazy_pinyin  # type: ignore
+
+                self._pypinyin_fn = lambda s: [
+                    _strip_pinyin_tone(x) for x in lazy_pinyin(s, style=Style.NORMAL, errors="ignore")
+                ]
+                self.pinyin_backend_active = "pypinyin"
+                return
+            except Exception:
+                if requested == "pypinyin":
+                    self.pinyin_backend_active = "none"
+                    return
+        if requested in ("auto", "builtin") and self._pinyin_file.exists():
+            self._builtin_py_map = _load_builtin_toneless_pinyin(self._pinyin_file)
+            if self._builtin_py_map:
+                self.pinyin_backend_active = "builtin"
+                return
+        self.pinyin_backend_active = "none"
+
+    @staticmethod
+    def _compile_entries(raw_entries: Sequence[Dict[str, Any]]) -> Tuple[_CompiledSlangEntry, ...]:
+        compiled: List[_CompiledSlangEntry] = []
+        for idx, item in enumerate(raw_entries):
+            if not isinstance(item, dict):
+                raise ValueError(f"Lexicon entry #{idx} must be a JSON object")
+            term = str(item.get("term", "")).strip()
+            if not term:
+                raise ValueError(f"Lexicon entry #{idx} is missing non-empty 'term'")
+            term_norm = _normalize_slang_text(term)
+            term_deobf, _ = _strip_cjk_separators(term_norm)
+            raw_py = item.get("pinyin_seq")
+            py_seq_clean: Optional[str] = None
+            py_tokens: Tuple[str, ...] = ()
+            if raw_py is not None and str(raw_py).strip():
+                toks = [
+                    _strip_pinyin_tone(t)
+                    for t in re.split(r"[\s,_-]+", str(raw_py).strip())
+                    if _strip_pinyin_tone(t)
+                ]
+                if toks:
+                    py_tokens = tuple(toks)
+                    py_seq_clean = " ".join(toks)
+            compiled.append(
+                _CompiledSlangEntry(
+                    term=term,
+                    term_norm=term_norm,
+                    term_deobf=term_deobf,
+                    pinyin_seq=py_seq_clean,
+                    pinyin_tokens=py_tokens,
+                    category=str(item.get("category", "community_slang")).strip() or "community_slang",
+                    severity=str(item.get("severity", "low")).strip() or "low",
+                    note=str(item.get("note", "")).strip(),
+                )
+            )
+        return tuple(compiled)
+
+    def reload(self, path: Optional[Union[str, Path]] = None) -> int:
+        """Atomically load/reload JSON slang lexicon from `path` (or previously loaded path).
+
+        Returns the new monotonic lexicon version. If parsing or validation fails, the
+        currently active snapshot remains untouched.
+        """
+        target = Path(path) if path is not None else self._source_path
+        if target is None:
+            raise ValueError("No lexicon path specified for CommunitySlangAdvisor.reload()")
+        raw = json.loads(target.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            raw_entries = raw.get("entries")
+            if not isinstance(raw_entries, list):
+                raise ValueError("JSON object lexicon must contain an 'entries' list")
+        elif isinstance(raw, list):
+            raw_entries = raw
+        else:
+            raise ValueError("Lexicon JSON must be an array or an object containing 'entries'")
+        compiled = self._compile_entries(raw_entries)
+        with self._lock:
+            new_ver = self._snapshot.version + 1
+            self._source_path = target
+            self._snapshot = _LexiconSnapshot(
+                entries=compiled,
+                version=new_ver,
+                source_path=str(target),
+                loaded_at=time.time(),
+            )
+            return new_ver
+
+    def reload_from_entries(self, entries: Sequence[Dict[str, Any]]) -> int:
+        """Atomically replace the active lexicon from an in-memory sequence of entry dicts."""
+        compiled = self._compile_entries(entries)
+        with self._lock:
+            new_ver = self._snapshot.version + 1
+            self._snapshot = _LexiconSnapshot(
+                entries=compiled,
+                version=new_ver,
+                source_path=self._snapshot.source_path,
+                loaded_at=time.time(),
+            )
+            return new_ver
+
+    @property
+    def version(self) -> int:
+        return self._snapshot.version
+
+    @property
+    def entry_count(self) -> int:
+        return len(self._snapshot.entries)
+
+    def _extract_hanzi_pinyin_runs(self, text: str) -> List[List[Tuple[Tuple[str, ...], int]]]:
+        """Extract contiguous Hanzi runs as `[(possible_toneless_readings, orig_char_idx), ...]`.
+
+        Bridges single obfuscation separators (`·`, `.`, space) inside a phrase, while
+        splitting at sentence punctuation so unrelated clauses never spuriously merge.
+        """
+        runs: List[List[Tuple[Tuple[str, ...], int]]] = []
+        cur_chars: List[Tuple[str, int]] = []
+        sep_streak = 0
+
+        def _flush() -> None:
+            nonlocal cur_chars
+            if not cur_chars:
+                return
+            if self.pinyin_backend_active == "pypinyin" and self._pypinyin_fn is not None:
+                hanzi_str = "".join(c for c, _ in cur_chars)
+                pys = self._pypinyin_fn(hanzi_str)
+                if len(pys) == len(cur_chars):
+                    runs.append([((p,), idx) for p, (_, idx) in zip(pys, cur_chars)])
+                else:
+                    # Fallback char-by-char if pypinyin skipped any rare codepoint
+                    row: List[Tuple[Tuple[str, ...], int]] = []
+                    for c, idx in cur_chars:
+                        p = self._pypinyin_fn(c)
+                        row.append((tuple(p) if p else (), idx))
+                    runs.append(row)
+            elif self.pinyin_backend_active == "builtin":
+                runs.append([(self._builtin_py_map.get(c, ()), idx) for c, idx in cur_chars])
+            cur_chars = []
+
+        for idx, ch in enumerate(text):
+            if _is_hanzi(ch):
+                cur_chars.append((ch, idx))
+                sep_streak = 0
+            elif ch in _CJK_SEP_CHARS and cur_chars and sep_streak < 1:
+                sep_streak += 1
+            else:
+                _flush()
+                sep_streak = 0
+        _flush()
+        return runs
+
+    @staticmethod
+    def _match_pinyin_in_runs(
+        target_tokens: Tuple[str, ...],
+        runs: Sequence[Sequence[Tuple[Tuple[str, ...], int]]],
+        orig_text: str,
+    ) -> Optional[str]:
+        m = len(target_tokens)
+        if m < 2:
+            return None
+        for run in runs:
+            n = len(run)
+            if n < m:
+                continue
+            for i in range(n - m + 1):
+                ok = True
+                for k in range(m):
+                    if target_tokens[k] not in run[i + k][0]:
+                        ok = False
+                        break
+                if ok:
+                    start_idx = run[i][1]
+                    end_idx = run[i + m - 1][1] + 1
+                    return orig_text[start_idx:end_idx]
+        return None
+
+    def match(self, text: str) -> List[SlangAdvisoryHit]:
+        """Return advisory hits for `text` against the current immutable lexicon snapshot."""
+        if not text or not text.strip():
+            return []
+        snap = self._snapshot
+        if not snap.entries:
+            return []
+
+        norm = _normalize_slang_text(text)
+        deobf, deobf_map = _strip_cjk_separators(norm)
+        runs: Optional[List[List[Tuple[Tuple[str, ...], int]]]] = None
+        hits: List[SlangAdvisoryHit] = []
+
+        for entry in snap.entries:
+            pos = norm.find(entry.term_norm)
+            if pos >= 0:
+                hits.append(
+                    SlangAdvisoryHit(
+                        term=entry.term,
+                        match_type="exact",
+                        matched_span=norm[pos : pos + len(entry.term_norm)],
+                        pinyin_seq=entry.pinyin_seq,
+                        category=entry.category,
+                        severity=entry.severity,
+                        note=entry.note,
+                    )
+                )
+                continue
+
+            if entry.term_deobf and len(entry.term_deobf) >= 2:
+                dpos = deobf.find(entry.term_deobf)
+                if dpos >= 0:
+                    orig_start = deobf_map[dpos]
+                    orig_end = deobf_map[dpos + len(entry.term_deobf) - 1] + 1
+                    hits.append(
+                        SlangAdvisoryHit(
+                            term=entry.term,
+                            match_type="exact_deobf",
+                            matched_span=norm[orig_start:orig_end],
+                            pinyin_seq=entry.pinyin_seq,
+                            category=entry.category,
+                            severity=entry.severity,
+                            note=entry.note,
+                        )
+                    )
+                    continue
+
+            if self.enable_pinyin and self.pinyin_backend_active != "none" and len(entry.pinyin_tokens) >= 2:
+                if runs is None:
+                    runs = self._extract_hanzi_pinyin_runs(text)
+                span = self._match_pinyin_in_runs(entry.pinyin_tokens, runs, text)
+                if span is not None:
+                    hits.append(
+                        SlangAdvisoryHit(
+                            term=entry.term,
+                            match_type="pinyin",
+                            matched_span=span,
+                            pinyin_seq=entry.pinyin_seq,
+                            category=entry.category,
+                            severity=entry.severity,
+                            note=entry.note,
+                        )
+                    )
+        return hits
 
 
 def load_system_cldr_zh_map() -> Dict[str, str]:
@@ -296,6 +742,29 @@ class StreamDecision:
     # v2 structured outputs (defaulted for full backward compatibility)
     role_attribution: Dict[str, object] = field(default_factory=dict)
     guardian_action: Dict[str, object] = field(default_factory=dict)
+    # v4 opt-in hybrid sidecar outputs (NEVER mutate neural scores, risk_score, or level!)
+    escalation: Optional[GreyZoneDecision] = None
+    advisory_hits: List[Dict[str, object]] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, object]:
+        return {
+            "msg_id": self.msg_id,
+            "channel_id": self.channel_id,
+            "sender_id": self.sender_id,
+            "target_id": self.target_id,
+            "domain_used": self.domain_used,
+            "level": self.level,
+            "risk_score": self.risk_score,
+            "components": dict(self.components),
+            "neural": dict(self.neural),
+            "relationship": dict(self.relationship),
+            "episode": dict(self.episode),
+            "reasons": list(self.reasons),
+            "role_attribution": dict(self.role_attribution),
+            "guardian_action": dict(self.guardian_action),
+            "escalation": self.escalation.to_dict() if self.escalation is not None else None,
+            "advisory_hits": [dict(h) for h in self.advisory_hits],
+        }
 
 
 EVENT_SEVERITY = {
@@ -319,7 +788,7 @@ def _clip_ctx(text: str, max_chars: int = 48) -> str:
 
 
 class YanwaiStreamEngine:
-    """Stateful 4-layer Real-Time IM & Smartwatch Multi-Scale Context & Role-Attribution Engine (v2)."""
+    """Stateful 4-layer Real-Time IM & Smartwatch Multi-Scale Context & Role-Attribution Engine (v4)."""
 
     def __init__(
         self,
@@ -335,6 +804,11 @@ class YanwaiStreamEngine:
         emoji_map: Optional[Dict[str, str]] = None,
         use_v16_chat_window: Optional[bool] = None,
         v16_chat_max_turns: int = 6,
+        # v4 opt-in hybrid sidecar hooks (100% default-OFF, zero neural mutation!)
+        enable_grey_zone: bool = False,
+        grey_zone_band: Tuple[float, float] = (0.30, 0.70),
+        on_grey_zone: Optional[Callable[[GreyZoneDecision], Any]] = None,
+        slang_advisor: Optional[CommunitySlangAdvisor] = None,
     ):
         self.pred = predictor
         self.window_size = window_size
@@ -349,6 +823,24 @@ class YanwaiStreamEngine:
         else:
             self.use_v16_chat_window = bool(use_v16_chat_window)
         self.v16_chat_max_turns = max(2, int(v16_chat_max_turns))
+
+        # v4 hybrid sidecar configuration
+        if len(grey_zone_band) != 2:
+            raise ValueError("grey_zone_band must be a (low, high) 2-tuple")
+        gz_lo, gz_hi = float(grey_zone_band[0]), float(grey_zone_band[1])
+        if not (0.0 <= gz_lo < gz_hi <= 1.0):
+            raise ValueError(f"Invalid grey_zone_band={grey_zone_band!r}: require 0.0 <= low < high <= 1.0")
+        if on_grey_zone is not None and not callable(on_grey_zone):
+            raise TypeError("on_grey_zone must be callable or None")
+        self.grey_zone_band: Tuple[float, float] = (gz_lo, gz_hi)
+        self.on_grey_zone: Optional[Callable[[GreyZoneDecision], Any]] = on_grey_zone
+        self.enable_grey_zone: bool = bool(enable_grey_zone or (on_grey_zone is not None))
+        self.slang_advisor: Optional[CommunitySlangAdvisor] = slang_advisor
+        self._grey_zone_stats: Dict[str, Any] = {
+            "evaluated": 0,
+            "escalated": 0,
+            "by_reason": {},
+        }
 
         native_cldr = bool(getattr(predictor, "cldr_emoji", False))
         self.linearizer = EmojiLinearizer(emoji_map) if (enable_cldr_emoji and not native_cldr) else None
@@ -369,6 +861,124 @@ class YanwaiStreamEngine:
         self.third_party_focus: Dict[Tuple[str, str], Tuple[str, float]] = {}
         # v2: Channel-level peak risk & event counters for zero-raw-text digest
         self.channel_stats: Dict[str, Dict[str, Any]] = {}
+
+    def set_slang_advisor(self, advisor: Optional[CommunitySlangAdvisor]) -> None:
+        """Attach, swap, or detach an opt-in `CommunitySlangAdvisor` without restarting the stream."""
+        self.slang_advisor = advisor
+
+    def get_grey_zone_stats(self) -> Dict[str, Any]:
+        """Return grey-zone escalation telemetry counters (evaluated, escalated, escalation_rate, by_reason)."""
+        ev = int(self._grey_zone_stats["evaluated"])
+        esc = int(self._grey_zone_stats["escalated"])
+        return {
+            "evaluated": ev,
+            "escalated": esc,
+            "escalation_rate": round(esc / ev, 4) if ev > 0 else 0.0,
+            "by_reason": dict(self._grey_zone_stats["by_reason"]),
+        }
+
+    def _get_predictor_threshold(
+        self,
+        head: str,
+        domain: str,
+        *,
+        profile: str = "balanced",
+        default: float = 0.50,
+    ) -> float:
+        meta = getattr(self.pred, "meta", None) or {}
+        hd = (meta.get("thresholds") or {}).get(head) or {}
+        cands = (domain, "social", "dialogue", "standalone") if domain == "chat" else (domain, "standalone")
+        for cand in cands:
+            if cand in hd and profile in hd[cand]:
+                return float(hd[cand][profile])
+        return default
+
+    def _evaluate_grey_zone(
+        self,
+        *,
+        msg: IMMessage,
+        sender_id: str,
+        domain: str,
+        surf_p: float,
+        impl_p: float,
+        sarc_p: float,
+        is_non_semantic: bool,
+        history: Sequence[ScoredTurn],
+    ) -> GreyZoneDecision:
+        lo, hi = self.grey_zone_band
+        h_th = self._get_predictor_threshold("hostility", domain, default=0.50)
+        f_th = self._get_predictor_threshold("surface_hostile", domain, default=0.50)
+        has_quote = _has_balanced_inline_quote(msg.text)
+        peak_host = max(surf_p, impl_p)
+        peak_all = max(surf_p, impl_p, sarc_p)
+
+        recent_turns = [
+            (t.msg.sender_id, t.msg.text)
+            for t in list(history)[-self.v16_chat_max_turns :]
+            if (msg.timestamp - t.msg.timestamp) <= self.episode_window_sec and (t.msg.text or "").strip()
+        ]
+        if not recent_turns and (msg.text or "").strip():
+            recent_turns = [(sender_id, msg.text)]
+        turn_window = tuple(recent_turns)
+
+        if is_non_semantic:
+            should_escalate = False
+            reason = "non_semantic"
+            score = 0.0
+        elif has_quote and (
+            (surf_p >= 0.45 and impl_p <= 0.42 and (surf_p - impl_p) >= 0.25)
+            or (lo <= peak_host < hi)
+        ):
+            should_escalate = True
+            reason = "quoted_counter_ambiguous"
+            score = peak_host
+        elif peak_host >= hi:
+            should_escalate = False
+            reason = "high_confidence_hostile"
+            score = peak_host
+        elif sarc_p >= max(0.70, hi) and surf_p < f_th and impl_p < h_th:
+            should_escalate = True
+            reason = "head_disagreement_sarcasm"
+            score = sarc_p
+        elif lo <= peak_all < hi:
+            should_escalate = True
+            reason = "grey_zone_band"
+            score = peak_all
+        elif sarc_p >= hi:
+            should_escalate = False
+            reason = "high_confidence_sarcasm_hostile"
+            score = peak_all
+        else:
+            should_escalate = False
+            reason = "clear"
+            score = peak_all
+
+        gz = GreyZoneDecision(
+            should_escalate=should_escalate,
+            reason=reason,
+            score=round(float(score), 4),
+            turn_window=turn_window,
+            signals={
+                "msg_id": msg.msg_id,
+                "channel_id": msg.channel_id,
+                "domain": domain,
+                "surface_hostile": round(float(surf_p), 4),
+                "implied_hostility": round(float(impl_p), 4),
+                "sarcasm": round(float(sarc_p), 4),
+                "has_quote": has_quote,
+                "band": [round(lo, 4), round(hi, 4)],
+                "hostility_threshold": round(h_th, 4),
+                "surface_threshold": round(f_th, 4),
+            },
+        )
+        self._grey_zone_stats["evaluated"] += 1
+        if should_escalate:
+            self._grey_zone_stats["escalated"] += 1
+            by_r = self._grey_zone_stats["by_reason"]
+            by_r[reason] = by_r.get(reason, 0) + 1
+            if self.on_grey_zone is not None:
+                self.on_grey_zone(gz)
+        return gz
 
     def register_alias(self, user_id: str, aliases: Iterable[str]):
         """Register real names / nicknames / handles for a participant (e.g. `星云` <-> `阿明`)."""
@@ -1210,6 +1820,24 @@ class YanwaiStreamEngine:
             surf_p=surf_p,
         )
 
+        # Layer 5 (v4 opt-in hybrid sidecar hooks — strictly additive, ZERO mutation of neural/risk/level!)
+        escalation: Optional[GreyZoneDecision] = None
+        if self.enable_grey_zone:
+            escalation = self._evaluate_grey_zone(
+                msg=msg,
+                sender_id=sender_id,
+                domain=domain,
+                surf_p=surf_p,
+                impl_p=impl_p,
+                sarc_p=sarc_p,
+                is_non_semantic=is_non_semantic,
+                history=history,
+            )
+
+        advisory_hits: List[Dict[str, object]] = []
+        if self.slang_advisor is not None:
+            advisory_hits = [h.to_dict() for h in self.slang_advisor.match(msg.text)]
+
         return StreamDecision(
             msg_id=msg.msg_id,
             channel_id=msg.channel_id,
@@ -1260,6 +1888,8 @@ class YanwaiStreamEngine:
                 "inbound_hostile_bursts": sender_role_st.inbound_hostile_bursts,
             },
             guardian_action=guardian_action,
+            escalation=escalation,
+            advisory_hits=advisory_hits,
         )
 
     def summarize_channel(self, channel_id: str) -> Dict[str, object]:

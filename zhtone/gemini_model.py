@@ -331,12 +331,14 @@ class PhoneticSequenceEncoder(nn.Module):
         extra_fuzzy_v11: bool = False,
         v13_pool: bool = False,
         compact_buffers: bool = False,
+        use_v18_k5: bool = False,
     ):
         super().__init__()
         self.d_model = d_model
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
         self.v13_pool = bool(v13_pool)
+        self.use_v18_k5 = bool(use_v18_k5)
 
         # Static Mandarin fuzzy-phonology peer tables (no external runtime dependencies)
         f_init = list(range(NUM_INITIALS))
@@ -370,6 +372,16 @@ class PhoneticSequenceEncoder(nn.Module):
         self.conv2 = nn.Conv1d(d_model, c_ch, kernel_size=2)
         self.conv3 = nn.Conv1d(d_model, c_ch, kernel_size=3)
         self.conv4 = nn.Conv1d(d_model, c_ch, kernel_size=4)
+        if self.use_v18_k5:
+            # fv=18: Lightweight depthwise k=5 (5-syllable) + low-rank pointwise residual (~9 KiB ONNX!)
+            # Zero-init conv5_pw2 guarantees 0.00e+00 fv=17->fv=18 step-0 identity; conv5_gate=0.5 avoids 0*0 saddle.
+            k5_r = 24 if d_model <= 192 else 32
+            self.conv5_dw = nn.Conv1d(d_model, d_model, kernel_size=5, groups=d_model)
+            self.conv5_pw1 = nn.Linear(d_model, k5_r)
+            self.conv5_pw2 = nn.Linear(k5_r, d_model)
+            nn.init.zeros_(self.conv5_pw2.weight)
+            nn.init.zeros_(self.conv5_pw2.bias)
+            self.conv5_gate = nn.Parameter(torch.tensor(0.5))
         self.conv_norm = nn.LayerNorm(d_model)
         self.conv_drop = nn.Dropout(dropout)
 
@@ -417,12 +429,14 @@ class PhoneticSequenceEncoder(nn.Module):
             active_hanzi = active_hanzi | ascii_mask
         py_r_mask = r_mask & active_hanzi
         if self.training:
-            # Stronger tone dropout + 12% Mandarin fuzzy initial/final jitter purely in phonetic stream
+            # Stronger tone dropout + Mandarin fuzzy initial/final jitter purely in phonetic stream
             py_h_r = r_mask & hanzi_mask
-            td = py_h_r & (torch.rand(pt.shape, device=pt.device) < 0.45)
+            td_p = 0.50 if self.use_v18_k5 else 0.45
+            fz_p = 0.16 if self.use_v18_k5 else 0.12
+            td = py_h_r & (torch.rand(pt.shape, device=pt.device) < td_p)
             pt_eff = pt.masked_fill(td, 0)
-            fi_swap = py_h_r & (torch.rand(pi.shape, device=pi.device) < 0.12)
-            ff_swap = py_h_r & (torch.rand(pf.shape, device=pf.device) < 0.12)
+            fi_swap = py_h_r & (torch.rand(pi.shape, device=pi.device) < fz_p)
+            ff_swap = py_h_r & (torch.rand(pf.shape, device=pf.device) < fz_p)
             pi_eff = torch.where(fi_swap, self.fuzzy_init_peer[pi].long(), pi)
             pf_eff = torch.where(ff_swap, self.fuzzy_final_peer[pf].long(), pf)
         else:
@@ -443,7 +457,12 @@ class PhoneticSequenceEncoder(nn.Module):
         c3 = self.conv3(F.pad(xt, (1, 1)))
         c4 = self.conv4(F.pad(xt, (1, 2)))
         c_cat = torch.cat([c1, c2, c3, c4], dim=1).transpose(1, 2)
-        x = self.conv_norm(x + self.conv_drop(F.gelu(c_cat))) * m_f
+        conv_res = self.conv_drop(F.gelu(c_cat))
+        if self.use_v18_k5:
+            c5_dw = self.conv5_dw(F.pad(xt, (2, 2))).transpose(1, 2)
+            c5 = self.conv5_pw2(F.gelu(self.conv5_pw1(c5_dw)))
+            conv_res = conv_res + torch.tanh(self.conv5_gate).to(x.dtype) * self.conv_drop(c5)
+        x = self.conv_norm(x + conv_res) * m_f
 
         # Manual multi-head self-attention restricted to active reply tokens
         has_any = py_r_mask.any(dim=1, keepdim=True)
@@ -501,6 +520,8 @@ class GeminiToneNet(nn.Module):
         v15_uploop_steps: int = 2,
         use_v16_speaker_contrast: bool = True,
         use_v17_quote_attr: bool = True,
+        use_v18_quote_py_suppress: bool = True,
+        use_v18_k5_py: bool = True,
     ):
         super().__init__()
         config.output_hidden_states = True
@@ -535,6 +556,7 @@ class GeminiToneNet(nn.Module):
         self.is_v15 = self.feature_version >= 15
         self.is_v16 = self.feature_version >= 16
         self.is_v17 = self.feature_version >= 17
+        self.is_v18 = self.feature_version >= 18
         self.use_v13_glyph = bool(self.is_v13 and use_v13_glyph)
         self.use_v13_ascii = bool(self.is_v13 and use_v13_ascii)
         self.use_v13_dyn_gate = bool(self.is_v13 and use_v13_dyn_gate)
@@ -562,10 +584,15 @@ class GeminiToneNet(nn.Module):
             and self.has_surface_head
             and self.reply_pure_surf
         )
+        self.use_v18_quote_py_suppress = bool(
+            self.is_v18 and use_v18_quote_py_suppress and self.use_v17_quote_attr and self.has_dual_phonetic
+        )
+        self.use_v18_k5_py = bool(self.is_v18 and use_v18_k5_py and self.has_dual_phonetic)
         self.py_d_model = int(py_d_model) if py_d_model is not None else (192 if (self.is_v13 and h <= 312) else 256)
         self.last_hint = None
         self.last_r1_sarc_logits = None
         self.last_r1_logits = None
+        self.last_py_pooled = None
 
         buf_dtype = torch.int16 if self.is_v13 else torch.long
 
@@ -640,6 +667,7 @@ class GeminiToneNet(nn.Module):
                 extra_fuzzy_v11=self.feature_version >= 11,
                 v13_pool=self.use_v13_dyn_gate,
                 compact_buffers=self.is_v13,
+                use_v18_k5=self.use_v18_k5_py,
             )
             self.py_to_surf = nn.Sequential(
                 nn.Linear(py_out_dim, head_dim),
@@ -892,6 +920,12 @@ class GeminiToneNet(nn.Module):
             nn.init.zeros_(self.v17_quote_proj[-1].bias)
             self.v17_quote_surf_gate = nn.Parameter(torch.tensor(0.5))
             self.v17_quote_host_gate = nn.Parameter(torch.tensor(0.5))
+            if self.use_v18_quote_py_suppress:
+                # fv=18: Reply-pure scalar gate attenuating additive py_fl boost ONLY on condemning quotes!
+                # Zero-init guarantees py_quote_scale == 1.0 at step 0 (0.00e+00 fv=17->fv=18 parity) and on non-quoted text!
+                self.v18_quote_py_suppress = nn.Linear(q_d, 1)
+                nn.init.zeros_(self.v18_quote_py_suppress.weight)
+                nn.init.zeros_(self.v18_quote_py_suppress.bias)
 
     def sync_uploop_layernorms(self) -> None:
         """Seed Proposal-2 r=2 per-step LayerNorms from bert.encoder.layer.{1,2} LayerNorms."""
@@ -1430,6 +1464,10 @@ class GeminiToneNet(nn.Module):
                 )
                 py_pooled = py_pooled.to(h.dtype)
                 has_py_reply = has_py_reply.to(h.dtype)
+                if record_aux and self.training and return_aux:
+                    self.last_py_pooled = py_pooled
+                elif record_aux:
+                    self.last_py_pooled = None
                 py_surf_h = self.py_to_surf(py_pooled) * has_py_reply
                 py_host_h = self.py_to_host(py_pooled) * has_py_reply
                 if self.use_v14_nonneg_py:
@@ -1446,6 +1484,7 @@ class GeminiToneNet(nn.Module):
                 surf_h = self.surf_proj(torch.cat([base, att_h, sarc_h], dim=-1))
 
             q_host_delta = None
+            py_quote_scale = None
             if self.use_v17_quote_attr and v17_quote is not None:
                 # Strictly reply-pure (r_mask == types==0 & non-special & non-v16-role), opset-17 native (ZERO CumSum!)
                 q_tok_m = r_mask & (v17_quote > 0)
@@ -1459,12 +1498,20 @@ class GeminiToneNet(nn.Module):
                 adj_f = q_adj_m.unsqueeze(-1).to(h.dtype)
                 q_adj_pool = (h * adj_f).sum(dim=1) / adj_f.sum(dim=1).clamp(min=1.0)
                 q_feat = torch.cat([q_mark_pool, q_adj_pool, r_attn - q_mark_pool], dim=-1)
-                q_surf_delta, q_host_delta = (self.v17_quote_proj(q_feat) * has_quote).chunk(2, dim=-1)
+                q_mid = self.v17_quote_proj[3](
+                    self.v17_quote_proj[2](self.v17_quote_proj[1](self.v17_quote_proj[0](q_feat)))
+                )
+                q_surf_delta, q_host_delta = (self.v17_quote_proj[4](q_mid) * has_quote).chunk(2, dim=-1)
                 surf_h = surf_h + torch.tanh(self.v17_quote_surf_gate).to(h.dtype) * q_surf_delta
+                if self.use_v18_quote_py_suppress:
+                    q_py_raw = self.v18_quote_py_suppress(q_mid)  # [B, 1]
+                    py_quote_scale = (1.0 - 0.90 * torch.tanh(q_py_raw).to(h.dtype) * has_quote).clamp(min=0.10, max=1.25)
             dyn_sf = None
             if self.has_dual_phonetic:
                 if self.use_v13_dyn_gate:
                     dyn_sf = torch.sigmoid(self.py_surf_dyn_gate(torch.cat([r_attn, py_pooled], dim=-1))).to(h.dtype)
+                    if py_quote_scale is not None:
+                        dyn_sf = dyn_sf * py_quote_scale
                     if self.use_v14_nonneg_py:
                         # Non-negative phonetic evidence gate: ZERO whenever py_surf_raw <= 0 (cures #271 negative veto)
                         py_pos_ev = torch.relu(py_surf_raw).to(h.dtype)
@@ -1473,7 +1520,10 @@ class GeminiToneNet(nn.Module):
                     else:
                         surf_h = surf_h + (torch.tanh(self.py_surf_gate).to(h.dtype) * dyn_sf) * py_surf_h
                 else:
-                    surf_h = surf_h + torch.tanh(self.py_surf_gate).to(h.dtype) * py_surf_h
+                    py_sf_mul = torch.tanh(self.py_surf_gate).to(h.dtype)
+                    if py_quote_scale is not None:
+                        py_sf_mul = py_sf_mul * py_quote_scale
+                    surf_h = surf_h + py_sf_mul * py_surf_h
 
             if self.has_prob_skip:
                 att_p = torch.softmax(att_emo_logits.float(), dim=-1).detach().to(h.dtype)
@@ -1608,6 +1658,8 @@ class GeminiPredictor:
             v15_uploop_steps=self.meta.get("v15_uploop_steps", 2),
             use_v16_speaker_contrast=self.meta.get("use_v16_speaker_contrast", True),
             use_v17_quote_attr=self.meta.get("use_v17_quote_attr", True),
+            use_v18_quote_py_suppress=self.meta.get("use_v18_quote_py_suppress", True),
+            use_v18_k5_py=self.meta.get("use_v18_k5_py", True),
         )
         self.net.load_state_dict(load_file(str(self.folder / "model.safetensors")), strict=True)
         self.net.to(self.device).eval()

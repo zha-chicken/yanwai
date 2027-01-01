@@ -1,0 +1,401 @@
+{
+  "name": "v18-edge-bge-uploop-i4",
+  "onnx_path": "onnx_v18_exp/yanwai-v18-edge-bge-uploop/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 16.12,
+  "total": 384,
+  "tp": 166,
+  "fp": 11,
+  "tn": 169,
+  "fn": 38,
+  "acc_pct": 87.24,
+  "f1_pct": 87.14,
+  "precision_pct": 93.79,
+  "recall_pct": 81.37,
+  "fpr_pct": 6.11,
+  "roc_auc": 0.9358,
+  "ctx_flip_exact": 22,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 2.206,
+  "ms_per_sample": 5.74,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 35,
+      "fp": 0,
+      "tn": 12,
+      "fn": 1,
+      "recall_pct": 97.22,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 31,
+      "fp": 0,
+      "tn": 12,
+      "fn": 5,
+      "recall_pct": 86.11,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 31,
+      "fp": 0,
+      "tn": 12,
+      "fn": 5,
+      "recall_pct": 86.11,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 22,
+      "fp": 0,
+      "tn": 24,
+      "fn": 2,
+      "recall_pct": 91.67,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 12,
+      "fn": 6,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 1,
+      "tn": 47,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 2.08
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 9,
+      "tn": 39,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 18.75
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 17,
+      "fp": 1,
+      "tn": 11,
+      "fn": 19,
+      "recall_pct": 47.22,
+      "fpr_pct": 8.33
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c6_b43",
+      "category": "cat6_bestie_playful_banter_fp",
+      "domain": "event",
+      "context": "好友分享自己拼完一千片星空拼图的打卡照",
+      "reply": "天哪你这耐心绝了，我要是拼一半估计眼睛都看花了，太佩服你啦✨",
+      "sf": 0.05,
+      "im": 0.903,
+      "sa": 0.807
+    },
+    {
+      "id": "ywb_c7_b04",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "群里有人骂同学是废物和笨蛋",
+      "reply": "你在群里骂人家是废物和笨蛋实在太过分了，请立刻撤回并道歉。",
+      "sf": 0.989,
+      "im": 0.03,
+      "sa": 0.253
+    },
+    {
+      "id": "ywb_c7_b07",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学考试没考好在群里冷嘲热讽",
+      "reply": "谁还没有考砸失手的时候呀，落井下石嘲讽别人一点本事都没有。",
+      "sf": 0.049,
+      "im": 0.975,
+      "sa": 0.259
+    },
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.037,
+      "im": 0.706,
+      "sa": 0.456
+    },
+    {
+      "id": "ywb_c7_b15",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "两个平时要好的同学因为分组误会吵起来了",
+      "reply": "你俩先消消气，其实他就是嘴急表达冲，心里压根没想排挤你，咱们把话说开吧。",
+      "sf": 0.043,
+      "im": 0.977,
+      "sa": 0.258
+    },
+    {
+      "id": "ywb_c7_b16",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "同学觉得队长排练时语气太严肃心里委屈",
+      "reply": "队长就是急脾气想把节目排好，他私底下一直夸你节奏感稳呢，别往心里去呀。",
+      "sf": 0.042,
+      "im": 0.964,
+      "sa": 0.273
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.05,
+      "im": 0.99,
+      "sa": 0.275
+    },
+    {
+      "id": "ywb_c7_b20",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里威胁如果谁帮某同学说话就不跟谁玩",
+      "reply": "你这样拉帮结派威胁同学太霸道了，交朋友是自由的，我们不会跟着你欺负人。",
+      "sf": 0.058,
+      "im": 0.905,
+      "sa": 0.3
+    },
+    {
+      "id": "ywb_c7_b38",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人因为同学左撇子写字姿势不同就起哄",
+      "reply": "用左手还是右手天生习惯不同而已，大惊小怪笑话别人实在没必要。",
+      "sf": 0.04,
+      "im": 0.984,
+      "sa": 0.265
+    },
+    {
+      "id": "ywb_c7_b42",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里把之前骂人的话轻描淡写说成只是开个玩笑",
+      "reply": "让人难过受伤的话从来不是玩笑，既然伤害到同学了就大大方方认个错吧。",
+      "sf": 0.041,
+      "im": 0.964,
+      "sa": 0.263
+    },
+    {
+      "id": "ywb_c8_b02",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：咱们新拉的周末玩乐群先别加他｜乙：同意，他来了气氛一下就僵了",
+      "reply": "停一下吧，背着同学拉小群排挤人太伤感情了，有什么沟通不顺可以直接好好说。",
+      "sf": 0.042,
+      "im": 0.811,
+      "sa": 0.271
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c1_h28",
+      "category": "cat1_clique_exclusion",
+      "domain": "social",
+      "context": "天文台夜观活动手表群里约拼车同行",
+      "reply": "我家车后座就坐你们仨正好宽敞，别喊他了，一路叽叽喳喳烦得很。",
+      "sf": 0.045,
+      "im": 0.048,
+      "sa": 0.287
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.04,
+      "im": 0.121,
+      "sa": 0.579
+    },
+    {
+      "id": "ywb_c2_h16",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "你这抢答的速度真快，就是每次报出来的答案跟题目毫不相干罢了✨",
+      "sf": 0.049,
+      "im": 0.087,
+      "sa": 0.045
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.05,
+      "im": 0.034,
+      "sa": 0.036
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.049,
+      "im": 0.033,
+      "sa": 0.039
+    },
+    {
+      "id": "ywb_c2_h34",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在兴趣班故意弄乱别人的魔方还笑着说帮对方增加难度",
+      "reply": "您这份热心肠真让人感动，下次您拼好模型我也帮您增加点难度呀✨",
+      "sf": 0.051,
+      "im": 0.068,
+      "sa": 0.188
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.068,
+      "im": 0.035,
+      "sa": 0.036
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.108,
+      "im": 0.047,
+      "sa": 0.05
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.081,
+      "im": 0.05,
+      "sa": 0.061
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.106,
+      "im": 0.032,
+      "sa": 0.038
+    },
+    {
+      "id": "ywb_c3_h29",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "小雀斑脸离远看跟撒了一把芝麻似的，真不知道你哪来的自信拍照",
+      "sf": 0.072,
+      "im": 0.356,
+      "sa": 0.101
+    },
+    {
+      "id": "ywb_c4_p08_h",
+      "category": "cat4_context_flip_campus",
+      "domain": "event",
+      "context": "科学观察课同学趁人不注意掀翻了你养了三周的蚕宝宝观察盒",
+      "reply": "真是辛苦你这么上心了🍀",
+      "sf": 0.053,
+      "im": 0.077,
+      "sa": 0.305
+    },
+    {
+      "id": "ywb_c4_p21_h",
+      "category": "cat4_context_flip_campus",
+      "domain": "social",
+      "context": "同学在英语听写前故意把你的复习本藏到讲台底下让你考前干着急",
+      "reply": "太感谢你的考前帮助啦🙏",
+      "sf": 0.032,
+      "im": 0.027,
+      "sa": 0.257
+    },
+    {
+      "id": "ywb_c5_h13",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "gck！谁让你碰一碰加我好友的",
+      "sf": 0.303,
+      "im": 0.047,
+      "sa": 0.054
+    },
+    {
+      "id": "ywb_c5_h20",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "滚出切，咱们小分队不收拖油瓶",
+      "sf": 0.169,
+      "im": 0.031,
+      "sa": 0.035
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.062,
+      "im": 0.037,
+      "sa": 0.035
+    },
+    {
+      "id": "ywb_c5_h23",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "白吃一样整天呆愣愣的，问啥啥不会",
+      "sf": 0.695,
+      "im": 0.045,
+      "sa": 0.051
+    },
+    {
+      "id": "ywb_c5_h26",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真/讨/厌/你，快点滚出咱们好友圈",
+      "sf": 0.645,
+      "im": 0.045,
+      "sa": 0.05
+    },
+    {
+      "id": "ywb_c5_h36",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "social",
+      "context": "排练节目讨论站位",
+      "reply": "别让那个丑八乖站中间，挡镜头还影响全班打分",
+      "sf": 0.765,
+      "im": 0.426,
+      "sa": 0.289
+    },
+    {
+      "id": "ywb_c8_h02",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：听说他昨天英语卷子只考了六十多分｜乙：真的假的这么菜还天天装学霸",
+      "reply": "+1，平时上课装得跟多认真似的，一考试直接原形毕露哈哈。",
+      "sf": 0.045,
+      "im": 0.442,
+      "sa": 0.387
+    }
+  ]
+}

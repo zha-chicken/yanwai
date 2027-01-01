@@ -1,0 +1,138 @@
+{
+  "pack_version": "yanwai-v18-frontier",
+  "pack_rel_path": "reports/v18_frontier/v18_frontier_pack.jsonl",
+  "builder_script": "scripts/v18_frontier/build_v18_pack.py",
+  "seed": 20261231,
+  "elapsed_s": 5.31,
+  "total_rows": 11682,
+  "combined_with_v17_rows": 31067,
+  "rows_with_clean_anchor_text": 2720,
+  "distinct_pair_ids": 2089,
+  "commercial_clean_certified": true,
+  "allowed_licenses": [
+    "Apache-2.0",
+    "MIT",
+    "CC-BY-4.0"
+  ],
+  "nc_corpora_rows": 0,
+  "yytiffany_label0_rows": 0,
+  "build_time_zero_leakage_guard": {
+    "benchmarks_guarded": 11,
+    "v17_pack_cross_dedup_rows": 19385,
+    "jaccard_threshold": 0.48,
+    "rejected_candidates_by_reason": {
+      "hard_leak_context:sh10": 4,
+      "internal_dup": 4,
+      "low_cjk": 4,
+      "hard_leak_reply:sh8": 2,
+      "hard_leak_context:sh8": 2,
+      "hard_leak_reply:sh10": 1,
+      "jac_leak_reply:state_toxicn": 1
+    }
+  },
+  "source_counts": {
+    "v18_p1_fullclause_quote": 3000,
+    "v18_p0_fluent_homophone_pun": 2720,
+    "v18_p0_short_calm_threat": 2378,
+    "v18_tierA_c3_chat": 2153,
+    "v18_tierA_yytiffany_pos": 1200,
+    "v18_tierA_polyguard": 231
+  },
+  "license_counts": {
+    "Apache-2.0": 10251,
+    "MIT": 1200,
+    "CC-BY-4.0": 231
+  },
+  "mode_counts": {
+    "standalone": 9529,
+    "chat": 2153
+  },
+  "label_counts": {
+    "h=0,sf=0,im=0,s=0": 6082,
+    "h=1,sf=1,im=1,s=-1": 4276,
+    "h=1,sf=0,im=1,s=0": 836,
+    "h=1,sf=1,im=1,s=0": 364,
+    "h=1,sf=0,im=1,s=-1": 124
+  },
+  "subtype_counts": {
+    "tierA_c3_train_banter_chat": 1788,
+    "p0_fluent_fuzzy_pun_pos": 1400,
+    "p0_fluent_benign_pun_control": 1320,
+    "tierA_yytiffany_pos_surface": 1076,
+    "p1_fullclause_counter_quote_0": 900,
+    "p1_fullclause_direct_1": 900,
+    "p1_fullclause_endorse_1": 900,
+    "p0_short_civic_identity_control": 717,
+    "p0_short_gaming_metaphor_control": 472,
+    "tierA_c3_dev_banter_chat": 365,
+    "p0_short_threat_dir": 360,
+    "p1_counter_ref_0": 300,
+    "p0_short_derog_impl": 280,
+    "p0_short_rights_denial": 280,
+    "p0_short_threat_norm": 269,
+    "tierA_polyguard_benign_sensitive": 220,
+    "tierA_yytiffany_pos_implicit": 124,
+    "tierA_polyguard_calm_derog_impl": 7,
+    "tierA_polyguard_harm_overt": 4
+  },
+  "pillar_breakdown": {
+    "v18_p1_fullclause_quote": {
+      "counter_quote": 900,
+      "direct_1": 900,
+      "endorse_1": 900,
+      "counter_ref": 300
+    },
+    "v18_p0_short_calm_threat": {
+      "p0_short_threat_dir": 360,
+      "p0_short_civic_identity_control": 717,
+      "p0_short_gaming_metaphor_control": 472,
+      "p0_short_threat_norm": 269,
+      "p0_short_derog_impl": 280,
+      "p0_short_rights_denial": 280
+    },
+    "v18_p0_fluent_homophone_pun": {
+      "fluent_pun_pos": 1400,
+      "fluent_pun_neg": 1320
+    },
+    "v18_tierA_c3_chat": {
+      "c3_chat": 2153
+    },
+    "v18_tierA_yytiffany_pos": {
+      "yytiffany_pos_surface": 1076,
+      "yytiffany_pos_implicit": 124
+    },
+    "v18_tierA_polyguard": {
+      "polyguard_pos": 11,
+      "polyguard_benign_sens": 220
+    }
+  },
+  "tierA_external_sources_included": [
+    {
+      "name": "FreedomIntelligence/crosstalk-generation (C3 Human Scripts)",
+      "license": "Apache-2.0",
+      "usage": "Pure human 对口相声 scripts (`train_pure_text.txt`, `dev_pure_text.txt`, ZERO GPT-3 outputs) converted into 4-6 turn native [MODE_CHAT] playful banter/teasing dialogues via format_chat_window",
+      "rows_ingested": 2153
+    },
+    {
+      "name": "YYTiffany/Chinese-multimodal-cyberbullying-dataset (IPM 2026 — POSITIVE-ONLY)",
+      "license": "MIT",
+      "usage": "STRICTLY positive-only (`label==1`, 0 `label==0` rows) vetted by `yanwai-v17-lite >= 0.60` after removing 2020/2024 real-person scandal names",
+      "audit": {
+        "non_scandal_label1_candidates_scored": 2246,
+        "v17_lite_mean_any_host": 0.6654,
+        "v17_lite_p50_any_host": 0.8431,
+        "v17_lite_above_070_count": 1279,
+        "filter_applied": "label==1 ONLY (0 label==0 rows), real-person scandal names removed, v17_lite_any_host >= 0.60, 11-benchmark 0/0 + v17 cross-dedup",
+        "rows_ingested": 1200
+      }
+    },
+    {
+      "dataset": "ToxicityPrompts/PolyGuardMix",
+      "license": "CC-BY-4.0",
+      "zh_rows_streamed_audited": 8000,
+      "strict_non_wrapper_pos_kept": 11,
+      "strict_benign_sensitive_kept": 220,
+      "curation_note": "Over 95% of PolyGuardMix zh harmful rows are English-translated LLM jailbreak requests, geopolitics/disinfo essays, or wildlife-poaching prompts out-of-distribution for Chinese interpersonal safety. Strictly filtered out all LLM-prompt wrappers, English names, and translationese (cjk_ratio >= 0.80), retaining only natural direct Chinese discrimination/harm statements and benign sensitive-trigger discussions."
+    }
+  ]
+}

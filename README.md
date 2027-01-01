@@ -8,7 +8,8 @@
 4. **表层显性恶意（`surface_hostile`）**：独立识别极短/短句直接脏话辱骂、纯 ASCII/拼音缩写脏话（`cnm`/`nmsl`/`sb`）、无脏话当面人身羞辱（并与儿童日常亲昵爱称「小笨蛋」及反歧视/反偏见讨论精准解耦）、威胁恐吓与直白霸道呵斥；在 **`v11` (`feature_version=12`)** 中升级为 **「音 + 形」双模态编码（静态 IDS 汉字部件编码器 + 双流拼音音节序列编码器 + 4 视角 Clean-to-Cloaked 跨视角蒸馏）**，零正则直破**形近字替换（如 `傻福 / 傻副 / 脑钱`）、拆字（`父巴女马`）、谐音与 Emoji（`天🐶`）**对抗绕过。
 
 ### 在线纯本地体验、B 站 2D 闯关小游戏 & 官方发布
-- 🔥 **GitHub Latest Release & HuggingFace Hub（`yanwai-v17`，`2026-12-31` · `feature_version=17` 四大盲区外科升级 + 11 基准 `0/0` 零泄露）**：**[GitHub Release `yanwai-v17`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v17)** · **HuggingFace 4 档**：[`yanwai-v17-lite`](https://huggingface.co/zha-chicken/yanwai-v17-lite) (`Apache-2.0`) · [`yanwai-v17-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge-uploop) (`MIT`) · [`yanwai-v17-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge) (`MIT`) · [`yanwai-v17-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v17-watch-10m) (`Apache-2.0`) — **100% Apache-2.0 / MIT / CC-BY-4.0 商用洁净（0 条 NC、0 条 DeepSeek 训练文本、11 基准 `0/0` 零泄露认证）**！引入中文弯引号 `“”‘’` 解 `[UNK]` + `SP15` 纯净引号归属池化 `v17_quote_proj` + 多音节干净锚点蒸馏：`yanwai-v17-lite`（`134.74 MiB`）实现 **`HateCheck-Mandarin` `16/16` 恶意子类全线大胜（`AUC 0.7751, +3.26pt`）**、**`ToSarcasm 0.8105`（全系首个 `>0.810`）**、**`SCCD 0.8726`**、**`WATCH_CHAT_V16` `0.0%` 误报**；`yanwai-v17-edge-bge-uploop`（`16.10 MiB`）刷新 **`<= 18 MiB` 多轮群聊历史纪录（`91.7% Acc / 91.3% F1 / 86/96` 精确对）**；`yanwai-v17-watch-10m`（`10.59 MiB`）以 `1/13` 体积在 `HateCheck` 上反超上代 `134.6 MiB` `v16-lite`（`0.7515` vs `0.7425`）！完整报告见 [`reports/v17_frontier/V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md)，作者原始笔记见 **[`originals.md`](originals.md)**。
+- 🔥 **GitHub Latest Release & HuggingFace Hub（`yanwai-v18`，`2027-01-01` · `feature_version=18` 叠加商用前沿 + `YanwaiStreamEngine v4` + Fail-Closed `11/11` 零泄露）**：**[GitHub Release `yanwai-v18`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v18)** · **HuggingFace 4 档**：[`yanwai-v18-lite`](https://huggingface.co/zha-chicken/yanwai-v18-lite) (`Apache-2.0`) · [`yanwai-v18-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v18-edge-bge-uploop) (`MIT`) · [`yanwai-v18-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v18-edge-bge) (`MIT`) · [`yanwai-v18-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v18-watch-10m) (`Apache-2.0`) — **100% Apache-2.0 / MIT / CC-BY-4.0 商用洁净（0 条 NC、0 条 `YYTiffany label=0`、0 条 DeepSeek 训练文本、`v18_fail_closed_v2` `11/11` 必需基准强制零泄露认证）**！引入 `SP15` 纯净引号拼音抑制 `v18_quote_py_suppress` + 多音节 `k=5` 模糊谐音 CNN + `YanwaiStreamEngine v4`（opt-in 灰区回调 & 热更新校园热词侧车）：`yanwai-v18-lite`（`134.79 MiB`）成为**全系首个 `HateCheck > 70% BalAcc` 模型（`AUC 0.7953 / 70.2% / counter_quote +12.8pp`）**，刷新 **`PCR 0.7513`**、**`COLD ab 13.02%`（历史最净）**、**`YOUTH_WATCH 92.5%`**；`yanwai-v18-edge-bge-uploop`（`16.12 MiB`）成为**首个 `<= 18 MiB` `FGVIrony > 0.700` 模型（`0.7029` / `Understatement 33.3%`）**并创 **`PCR HR 20.7%`** 与 `WATCH_CHAT 90.6% / 1.6% FPR`；`yanwai-v18-watch-10m` 创全系 **`counter_quote 72.0%`** 纪录（手表多轮流式推荐 **`Pure-I8 17.74 MiB`** `5/5`；`<11 MiB` 极限闪存选 **`QAT-I4 10.61 MiB`**）。完整报告见 [`reports/v18_frontier/V18_BENCHMARK_REPORT.md`](reports/v18_frontier/V18_BENCHMARK_REPORT.md)，作者原始笔记见 **[`originals.md`](originals.md)**。
+- 🛡️ **GitHub Release & HF（`yanwai-v17`，`2026-12-31` · `feature_version=17` 中文弯引号解 `[UNK]` + 四大盲区外科升级）**：**[GitHub Release `yanwai-v17`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v17)** · [`V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md)（`v17-edge-bge-uploop` `91.3% F1` `<=18M` 群聊纪录、`v17-lite` `ToSarcasm 0.8105`）。
 - 🗣️ **GitHub Release（`yanwai-v16`，`2026-12-30` · `feature_version=16` 原生多轮说话人感知聊天窗）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v16)** — 首创零 LLM 摘要原始群聊窗 `[MODE_CHAT]/[TURN]/[SELF]/[U1..U4]`（[`YANWAI_V16_REPORT.md`](reports/v16_chat/YANWAI_V16_REPORT.md)）。
 - 🚀 **GitHub Release（`yanwai-nextgen`，`2026-12-27` · `feature_version=15` Loop Transformer + 可微 QAT-INT4）**：**[https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-nextgen)**（[`YANWAI_NEXTGEN_REPORT.md`](reports/v15_nextgen/YANWAI_NEXTGEN_REPORT.md)）。
 - 🎅 **GitHub Release & HF 合集（`yanwai-santa`，`feature_version=14` 14B 蒸馏 9 档全家族 + Toy v3 离线包）**：**[GitHub Release `yanwai-santa`](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-santa)** · **[HF `yanwai-santa` 9 档合集](https://huggingface.co/collections/zha-chicken/yanwai-santa-14b-distilled-zero-nc-pragmatics-family-6b30961306fc856a2c44a4b8)**。
@@ -17,34 +18,33 @@
 
 ---
 
-### 🔥 最新官方旗舰：`yanwai-v17`（`2026-12-31`，`feature_version=17` 四大盲区外科升级 + 11 基准 `0/0` 零泄露）
+### 🔥 最新官方旗舰：`yanwai-v18`（`2027-01-01`，`feature_version=18` 叠加商用前沿 + `YanwaiStreamEngine v4` + Fail-Closed `11/11` 零泄露）
 
 > **核心发布入口 & 深度文档**：
-> - 🏆 **Yanwai v17 11-基准 & 4-支柱外部盲测独立总报告**：[`reports/v17_frontier/V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md) · [`v17_zero_leakage_audit.json`](reports/v17_frontier/v17_zero_leakage_audit.json)
-> - 📦 **GitHub Release `yanwai-v17` 发行说明（8 项校验资产）**：[`GITHUB_RELEASE_NOTES_v17.md`](reports/v17_frontier/GITHUB_RELEASE_NOTES_v17.md) · [GitHub Release 下载页](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v17)
+> - 🏆 **Yanwai v18 11-基准 & 4-支柱外部盲测独立总报告（含严格 `ToxiRewrite-891` 复核）**：[`reports/v18_frontier/V18_BENCHMARK_REPORT.md`](reports/v18_frontier/V18_BENCHMARK_REPORT.md) · [`v18_zero_leakage_audit.json`](reports/v18_frontier/v18_zero_leakage_audit.json)
+> - 📦 **GitHub Release `yanwai-v18` 发行说明（8 项校验资产，`174.18 MiB`）**：[`GITHUB_RELEASE_NOTES_v18.md`](reports/v18_frontier/GITHUB_RELEASE_NOTES_v18.md) · [GitHub Release 下载页](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v18)
 > - ✍️ **作者原始构思与反思笔记（不做 AI 润色）**：[`originals.md`](originals.md) · ⚖️ **开源合规与数据溯源**：[`docs/OPENSOURCE-COMPLIANCE.md`](docs/OPENSOURCE-COMPLIANCE.md)
 
-| `yanwai-v17` 推荐档位（直达 HF Hub） | 底座 / 许可（0% NC） | ONNX 体积 (`gz`) · WASM `1.20.1` | **HateCheck-3377** (`AUC / BalAcc`) | **PCR-499** (`AUC / F1`) | **STATE-8026** (`AUC / F1`) | **ToSarc-973** (`AUC / F1`) | **`WATCH_CHAT_V16`** (`Acc / F1 / FPR`) | **`YOUTH_WATCH`** (`Acc / F1 / FPR`) | 推荐场景 |
+| `yanwai-v18` 推荐档位（直达 HF Hub） | 底座 / 许可（0% NC） | ONNX 体积 (`gz`) · WASM `1.20.1` | **HateCheck-3377** (`AUC / BalAcc / cq`) | **PCR-499** (`AUC / F1 / HR`) | **FGVIrony-1563** (`AUC / Und`) | **`WATCH_CHAT_V16`** (`Acc / F1 / FPR`) | **`YOUTH_WATCH`** (`Acc / F1 / FPR`) | `COLD ab` ↓ / `Stream v4` | 推荐场景与透明选型建议 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 🖥️ 🏆 **[`yanwai-v17-lite`](https://huggingface.co/zha-chicken/yanwai-v17-lite)** | `12L×768` LERT-base<br>**Apache-2.0** | **`134.74 MiB`** (`119.5`)<br>4T `13.2/30.5 ms` | 🏆 **`0.7751 / 68.0%`**<br>(`16/16` 全胜!) | `0.7214 /` 🏆 **`45.0%`**<br>(`AR 63.3%`) | 🏆 **`0.7770 / 54.1%`** | 🏆 **`0.8105 / 66.8%`** | `90.6% / 89.7%` / 🏆 **`0.0%`** | **`91.9% / 91.8%` / 🏆 `0.6%`** (`CF 24/24`) | 服务端/云审核总冠军 (`SCCD 0.8726`, `Diag31 31/31`, `Replay 67/119`) |
-| 🔁 🏆 **[`yanwai-v17-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge-uploop)** | `4L→6L` UpLoop BGE<br>**MIT** (`+23 KiB`, `82:95`) | **`16.10 MiB`** (`14.35`)<br>WASM `58.8 / 121.6 ms` | `0.6785 / 60.2%` | **`0.7101 / 41.6%`**<br>(`+3.5pp` F1) | `0.7448 / 50.1%` | `0.7658 / 58.0%` | 🏆 **`91.7% / 91.3%`** `/ 3.6%`<br>(**`86/96`** `<=18M` 纪录!) | **`88.3% / 87.9% / 2.2%`** | `<= 18 MiB` 多轮群聊与校园手表冠军 (`COLD ab 16.92%`) |
-| ⚡ **[`yanwai-v17-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge)** | `4L×512` BGE-small<br>**MIT** (`82:83`) | **`16.08 MiB`** (`14.33`)<br>WASM `49.2 / 94.4 ms` | `0.6885 / 61.5%`<br>(`threat +6.4/+10pp`) | **`0.7175 / 42.4%`**<br>(`HR 20.1%`) | `0.7476 / 49.7%` | `0.7600 / 60.6%`<br>(`FGV +4.8pp`) | `89.6% / 88.6% / 2.1%` | `86.2% / 85.4% / 2.2%` | 极速 `4L` 端侧（4 大盲区同步提升，`Suite H 0.9814`） |
-| ⌚ 🏆 **[`yanwai-v17-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v17-watch-10m)** | `12L×256` LERT-small<br>**Apache-2.0** (`I4 / I8`) | **`10.59 MiB`** (`9.27`) I4<br>**`17.71 MiB`** (`15.48`) I8 | 🏆 **`0.7515` I4 / `0.7467` I8**<br>(`counter_quote 67.7%`) | `0.7337 / 37.1%` I4<br>`0.7344 / 41.4%` I8 | `0.7513 / 46.5%` I4<br>(`FPR 8.6%`!) | `0.7659 / 59.2%` I4<br>`0.7624 / 60.8%` I8 | `88.8% / 87.5%` I4<br>**`90.9% / 90.0% / 0.5%`** I8 | `85.7% / 85.1%` I4<br>**`89.1% / 89.0%`** I8 (`CF 24/24`) | 超小手表/浏览器扩展主力（`10.59M` 反超 `134.6M` `v16-lite` `HateCheck`！`R1 fp 5.0%`） |
+| 🖥️ 🏆 **[`yanwai-v18-lite`](https://huggingface.co/zha-chicken/yanwai-v18-lite)** | `12L×768` LERT-base<br>**Apache-2.0** | **`134.79 MiB`** (`119.6`)<br>4T `8.07/22.75 ms` | 🏆 **`0.7953 / 70.2%`**<br>(`cq 65.8% +12.8pp`!) | 🏆 **`0.7513`** `/ 44.4%`<br>(`HR 17.8%`) | `0.7343 / 0%` | **`90.6% / 89.7%`** / 🏆 **`0.0%`** (`0.987`) | 🏆 **`92.5% / 92.4% / 0.6%`** | 🏆 **`13.02%`** / ✅ **`5/5`** | 服务端/云审核总冠军 (`SCCD Imp 0.7832`, `Diag31 31/31`, `ident_nh 100%`) |
+| 🔁 🏆 **[`yanwai-v18-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v18-edge-bge-uploop)** | `4L→6L` UpLoop BGE<br>**MIT** (`+22.7 KiB`, `85:98`) | **`16.12 MiB`** (`14.36`)<br>WASM `40.4 / 100.7 ms` | **`0.7027 / 64.3%`**<br>(`threat_n 52.9%`) | `0.7050 / 44.7%`<br>(🏆 **`HR 20.7%`**!) | 🏆 **`0.7029`** / 🏆 **`33.3%`**<br>(首个 `<=18M >0.70`!) | 🏆 **`90.6% / 89.8% / 1.6%`**<br>(`c6 0/48 FP`) | `87.2% / 87.1% / 6.1%` | `18.11%` / ✅ **`5/5`** | `<= 18 MiB` 多轮群聊、校园手表与反讽/黑话端侧旗舰 |
+| ⚡ **[`yanwai-v18-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v18-edge-bge)** | `4L×512` BGE-small<br>**MIT** (`85:86`) | **`16.10 MiB`** (`14.34`)<br>WASM `27.0 / 61.1 ms` | **`0.7095 / 65.1%`**<br>(🏆 `neg_p 44.3%`) | `0.7064 / 44.5%`<br>(`HR 19.5%`) | **`0.6872`** / 🏆 **`33.3%`** | **`90.4% / 89.5% / 1.6%`** | `87.0% / 86.7% / 5.0%` | `16.32%` / ✅ **`5/5`** | 低延迟 `4L` 端侧 (`WASM maxDiff <= 0.031`, `spell_py 69.1%`) |
+| ⌚ 🏆 **[`yanwai-v18-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v18-watch-10m)** | `12L×256` LERT-small<br>**Apache-2.0** (`I8 / I4`) | **`17.74 MiB`** I8 (`11.0ms`)<br>**`10.61 MiB`** I4 (`16.3ms`) | `0.7463 / 65.2%` I8<br>(🏆 **`cq 72.0%`** I4!) | **`0.7386 / 44.0%`** I8<br>**`0.7489`** I4! | **`0.6800`** I8 (`RhetQ 5.6%`)<br>**`0.6918`** I4! | **`88.5% / 87.1% / 0.5%`** I8<br>`85.7% / 83.3% / 0.0%` I4 | **`88.0% / 87.8%`** I8<br>`84.9% / 83.8%` I4 | **`15.42%`** / ✅ **`5/5` I8**<br>(`4/5` I4\*) | **手表多轮流式首选 `Pure-I8 (17.74M)`**；严卡 `<11 MiB` 选 `QAT-I4 (10.61M)`\* (`SCCD Imp 0.7633`) |
 
-- **`yanwai-v17` (`fv=17`) 四大核心升级**：① **中文弯引号 `“”‘’` 彻底解 `[UNK]`**（全词表 `21,150` 及 `V=10,000` 端侧均 `4/4` 无损保留，`HF == PureChineseWordPieceTokenizer` 100% 一致）+ **`SP15` 纯净引号归属池化 `v17_quote_proj`**（区分“引用脏话反击/举报” vs “直接辱骂/附和”，且 `SP15` 上下文梯度严格 `0.0`）；② **多音节干净锚点跨视角蒸馏**（`clean_anchor_text` 精准找回 `94.1%–99.7%` 谐音/拆字/拼音变体）+ **黄金门控三师软标签（`0.50 Santa-14B + 0.30 Santa-8B + 0.20 v16-lite`）**；③ **100% 商用洁净 Tier-A 扩展（`19,385` 条，`Apache-2.0 / MIT / CC-BY-4.0`，`0` 条 NC，`YYTiffany` 经审计因 `3.01%` 旁观者辱骂标 `0` 污染已 0 条剔除）**；④ **11 大人工盲测基准 `0/0` 零泄露认证**（`v17_zero_leakage_audit.json`, `hard_leaks=0`, `jac_ge_0.55=0`），`4/4` 端侧通过 `onnxruntime-web 1.20.1` 实时 WASM 验证、`5/5` 通过 `YanwaiStreamEngine v3` 原始环形缓冲冒烟。
+- **`yanwai-v18` (`fv=18`) 四大核心升级**：① **`SP15` 纯净引号拼音抑制 `v18_quote_py_suppress`**：针对整句极端脏话引用反击/举报精准压低表层误杀（`v18-lite` `counter_quote_nh +12.8pp -> 65.8%`，`watch-10m` 刷新 **`72.0%`** 纪录，`5/5` ONNX 整句弯引号反击均降到 `0.046–0.175` 无误报，且 `SP15` 上下文梯度严格 `0.0`）；② **多音节 `k=5` 模糊谐音 CNN `conv5` + GPU 模糊同音增强 + 干净锚点隐藏层对齐**：`v18-lite` `PCR AUC 0.7513` 创全系新高，`edge-bge-uploop` `PCR HR 20.7%` 与 `FGVIrony 0.7029`（首个 `<= 18 MiB > 0.700`）双破纪录；③ **`YanwaiStreamEngine v4`（opt-in 零侵入侧车）**：新增默认关闭的 `GreyZoneDecision` 灰区异步复核回调与热更新拼音词表 `CommunitySlangAdvisor`（`5/5` `v3==v4` 神经一致性 `0.00e+00`，`0/20` 良性误触发）；④ **Fail-Closed `11/11` 零泄露认证（`v18_fail_closed_v2`）**：接入 `V13LeakageIndex(..., strict_required=True)` 与 `pack_sha256` 绑定（`31,067` 行 `v17+v18` 叠加包 `0/0`），缺失任意基准文件直接 fail-closed 退出码 `2`；严格 `ToxiRewrite-891` 复核验证 `<= 0.17pp`（`0.00pp` 虚高）。*(\*`watch-10m` QAT-I4 在 `12L×256` 上存在 `-0.355` 群聊 `impl` 均值量化偏移导致 `smoke 4/5`，多轮流式手表部署请优先选用 `Pure-I8 17.74 MiB` `5/5`。)*
 
 ```python
 from transformers import AutoModel, AutoTokenizer
 
-repo_id = "zha-chicken/yanwai-v17-lite"  # 或 yanwai-v17-edge-bge-uploop / yanwai-v17-edge-bge / yanwai-v17-watch-10m
+# 方式 1：HuggingFace AutoModel 一行直连（使用 reply=... / context=...）
+repo_id = "zha-chicken/yanwai-v18-lite"  # 或 yanwai-v18-edge-bge-uploop / yanwai-v18-edge-bge / yanwai-v18-watch-10m
 tok = AutoTokenizer.from_pretrained(repo_id, trust_remote_code=True)
 model = AutoModel.from_pretrained(repo_id, trust_remote_code=True).eval()
 
-# 1) 中文弯引号反击/引用保护 + 语境翻转（使用 reply=... / context=...）
-print(model.predict(reply="别再骂别人“废物”了，这样真的很过分", domain="standalone", tokenizer=tok)["flags"])
+print(model.predict(reply="我觉得他说别人“真是个彻头彻尾的废物垃圾，活该滚出去”这种话非常过分，应该举报", domain="standalone", tokenizer=tok)["flags"])
 print(model.predict(reply="您可真严谨，佩服佩服。", context="你指出同事交付有错，他私下不回，群里说", domain="event", tokenizer=tok)["flags"])
 
-# 2) 原生多轮原始群聊窗口直读（零大模型摘要！）
 turns = [
     ("小宇", "我把这周班费收支表核对发出来了"),
     ("小杰", "你把十块钱错算成一百块还发大群"),
@@ -52,6 +52,41 @@ turns = [
 ]
 print(model.predict_chat_window(turns, tokenizer=tok)["flags"])
 ```
+
+```python
+# 方式 2：零 PyTorch ONNX 端侧直连 + YanwaiStreamEngine v4（仅需 onnxruntime + numpy）
+from zhtone.onnx_predictor import YanwaiOnnxPredictor
+from zhtone.stream_engine import CommunitySlangAdvisor, IMMessage, YanwaiStreamEngine
+
+pred = YanwaiOnnxPredictor(
+    onnx_path="yanwai-v18-watch-10m-int8/model.int8_sq.onnx",
+    vocab_path="yanwai-v18-watch-10m-int8/vocab.pruned_10000.txt",
+    meta_path="yanwai-v18-watch-10m-int8/metadata.int8_sq.json",
+)
+print(pred.predict("真/是/个/大/傻/福", domain="standalone")["flags"])  # 位置参数传入待检文本
+print(pred.predict_chat_window([("小宇", "班费表发了"), ("小杰", "十块算成一百"), ("阿豪", "真厉害呀，服气🙂")])["flags"])
+
+# Opt-in 灰区回调 + 可热更新拼音热词侧车（绝不篡改神经 ONNX 概率）
+advisor = CommunitySlangAdvisor("scripts/v18_frontier/example_hot_slang_lexicon.json")
+engine = YanwaiStreamEngine(pred, enable_grey_zone=True, slang_advisor=advisor)
+dec = engine.process(IMMessage(msg_id="m1", channel_id="g1", sender_id="u1", text="谁再乱说话我就放河武器了", timestamp=1700000001.0))
+print(dec.level, [h["term"] for h in dec.advisory_hits])  # ['盒武器']
+```
+
+---
+
+### 🛡️ 历史里程碑：`yanwai-v17`（`2026-12-31`，`feature_version=17` 四大盲区外科升级 + 11 基准 `0/0` 零泄露）
+
+> **核心发布入口 & 深度文档**：
+> - 🏆 **Yanwai v17 11-基准 & 4-支柱外部盲测独立总报告**：[`reports/v17_frontier/V17_BENCHMARK_REPORT.md`](reports/v17_frontier/V17_BENCHMARK_REPORT.md) · [`v17_zero_leakage_audit.json`](reports/v17_frontier/v17_zero_leakage_audit.json)
+> - 📦 **GitHub Release `yanwai-v17` 发行说明（8 项校验资产）**：[`GITHUB_RELEASE_NOTES_v17.md`](reports/v17_frontier/GITHUB_RELEASE_NOTES_v17.md) · [GitHub Release 下载页](https://github.com/zha-chicken/yanwai/releases/tag/yanwai-v17)
+
+| `yanwai-v17` 档位（直达 HF Hub） | 底座 / 许可（0% NC） | ONNX 体积 (`gz`) · WASM `1.20.1` | **HateCheck-3377** (`AUC / BalAcc`) | **PCR-499** (`AUC / F1`) | **STATE-8026** (`AUC / F1`) | **ToSarc-973** (`AUC / F1`) | **`WATCH_CHAT_V16`** (`Acc / F1 / FPR`) | **`YOUTH_WATCH`** (`Acc / F1 / FPR`) | 亮点 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 🖥️ **[`yanwai-v17-lite`](https://huggingface.co/zha-chicken/yanwai-v17-lite)** | `12L×768` LERT-base<br>**Apache-2.0** | **`134.74 MiB`** (`119.5`)<br>4T `13.2/30.5 ms` | **`0.7751 / 68.0%`**<br>(`16/16` 全胜!) | `0.7214 /` **`45.0%`**<br>(`AR 63.3%`) | **`0.7770 / 54.1%`** | 🏆 **`0.8105 / 66.8%`** | `90.6% / 89.7%` / **`0.0%`** | **`91.9% / 91.8% / 0.6%`** (`CF 24/24`) | `SCCD 0.8726`, `ToSarc >0.810`, `Replay 67/119` |
+| 🔁 **[`yanwai-v17-edge-bge-uploop`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge-uploop)** | `4L→6L` UpLoop BGE<br>**MIT** (`+23 KiB`, `82:95`) | **`16.10 MiB`** (`14.35`)<br>WASM `58.8 / 121.6 ms` | `0.6785 / 60.2%` | **`0.7101 / 41.6%`**<br>(`+3.5pp` F1) | `0.7448 / 50.1%` | `0.7658 / 58.0%` | 🏆 **`91.7% / 91.3%`** `/ 3.6%`<br>(**`86/96`** `<=18M` 纪录!) | **`88.3% / 87.9% / 2.2%`** | `<= 18 MiB` 多轮群聊 F1 纪录 |
+| ⚡ **[`yanwai-v17-edge-bge`](https://huggingface.co/zha-chicken/yanwai-v17-edge-bge)** | `4L×512` BGE-small<br>**MIT** (`82:83`) | **`16.08 MiB`** (`14.33`)<br>WASM `49.2 / 94.4 ms` | `0.6885 / 61.5%` | **`0.7175 / 42.4%`**<br>(`HR 20.1%`) | `0.7476 / 49.7%` | `0.7600 / 60.6%` | `89.6% / 88.6% / 2.1%` | `86.2% / 85.4% / 2.2%` | 极速 `4L` 端侧 (`Suite H 0.9814`) |
+| ⌚ **[`yanwai-v17-watch-10m`](https://huggingface.co/zha-chicken/yanwai-v17-watch-10m)** | `12L×256` LERT-small<br>**Apache-2.0** (`I4 / I8`) | **`10.59 MiB`** I4<br>**`17.71 MiB`** I8 | **`0.7515` I4 / `0.7467` I8**<br>(`cq 67.7%`) | `0.7337 / 37.1%` I4<br>`0.7344 / 41.4%` I8 | `0.7513 / 46.5%` I4 | `0.7659 / 59.2%` I4<br>`0.7624 / 60.8%` I8 | `88.8% / 87.5%` I4<br>**`90.9% / 90.0% / 0.5%`** I8 | `85.7% / 85.1%` I4<br>**`89.1% / 89.0%`** I8 | `10.59M` 反超 `v16-lite` `HateCheck` (`R1 fp 5.0%`) |
 
 ---
 
@@ -322,15 +357,16 @@ python3 scripts/eval_im_stream.py --model checkpoints/yanwai-v11-tiny
 
 ## 项目结构与复现
 
-- [zhtone/gemini_model.py](zhtone/gemini_model.py)、[zhtone/chat_window.py](zhtone/chat_window.py) & [zhtone/glyph.py](zhtone/glyph.py)：`GeminiToneNet`（`feature_version=1..17`，含 **`fv=17` 中文弯引号 `“”‘’` 解 `[UNK]` 与 `SP15` 纯净引号归属池化 `v17_quote_proj`**、**`fv=16` 原生多轮说话人感知聊天窗 `[MODE_CHAT]/[TURN]/[SELF]/[U1..U4]` 与 4 角色嵌入**、**`fv=15` Loop Transformer 共享权重循环 `use_v15_uploop` 与循环语用读出头 `use_v15_loop_readout`**、`fv=14` 零负向否决拼音融合 / 态度条件 `sarc ↔ impl` 桥 / 抗稀释凸显池化 + Quote #2 零宽/分隔符纯文本规整）、静态 IDS 汉字部件字形编码器、Context-Gated FiLM 语境条件调制门、`PhoneticSequenceEncoder` 双流拼音编码器、Reply-Pure 明骂头与 `GeminiPredictor`
-- [scripts/v17_frontier/](scripts/v17_frontier/) & [reports/v17_frontier/](reports/v17_frontier/)：`yanwai-v17`（`fv=17`）四大盲区商用洁净数据构建（`build_v17_pack.py`）、11 基准零泄露认证（`certify_v17_zero_leakage.py`）、4-支柱外部盲测（`eval_v17_4pillar.py`）、`test_v17.py` 与 `V17_BENCHMARK_REPORT.md`
+- [zhtone/gemini_model.py](zhtone/gemini_model.py)、[zhtone/chat_window.py](zhtone/chat_window.py) & [zhtone/glyph.py](zhtone/glyph.py)：`GeminiToneNet`（`feature_version=1..18`，含 **`fv=18` `SP15` 纯净引号拼音抑制 `v18_quote_py_suppress` 与多音节 `k=5` 拼音 CNN `conv5`**、**`fv=17` 中文弯引号 `“”‘’` 解 `[UNK]` 与 `v17_quote_proj`**、**`fv=16` 原生多轮说话人感知聊天窗 `[MODE_CHAT]/[TURN]/[SELF]/[U1..U4]` 与 4 角色嵌入**、**`fv=15` Loop Transformer 共享权重循环 `use_v15_uploop` 与循环语用读出头 `use_v15_loop_readout`**、`fv=14` 零负向否决拼音融合 / 态度条件 `sarc ↔ impl` 桥 / 抗稀释凸显池化 + Quote #2 零宽/分隔符纯文本规整）、静态 IDS 汉字部件字形编码器、Context-Gated FiLM 语境条件调制门、`PhoneticSequenceEncoder` 双流拼音编码器、Reply-Pure 明骂头与 `GeminiPredictor`
+- [scripts/v18_frontier/](scripts/v18_frontier/) & [reports/v18_frontier/](reports/v18_frontier/)：`yanwai-v18`（`fv=18`）叠加商用洁净数据构建（`build_v18_pack.py`）、`v18_fail_closed_v2` `11/11` 零泄露认证（`certify_v18_zero_leakage.py`）、4-支柱外部盲测（`eval_v18_4pillar.py`）、`test_v18.py`、`test_stream_v4.py`、`example_hot_slang_lexicon.json` 与 `V18_BENCHMARK_REPORT.md`
+- [scripts/v17_frontier/](scripts/v17_frontier/) & [reports/v17_frontier/](reports/v17_frontier/)：`yanwai-v17`（`fv=17`）四大盲区商用洁净数据构建（`build_v17_pack.py`）、`v17_fail_closed_v2` 零泄露认证（`certify_v17_zero_leakage.py`）、4-支柱外部盲测（`eval_v17_4pillar.py`）、`test_v17.py` 与 `V17_BENCHMARK_REPORT.md`
 - [scripts/v16_chat/](scripts/v16_chat/) & [reports/v16_chat/](reports/v16_chat/)：`yanwai-v16`（`fv=16`）原生多轮聊天窗课程与 `WATCH_CHAT_BENCH_V16` 构建、Decuple++ 零泄露认证（`certify_v16_data.py`）、4-支柱外部盲测（`fetch_external_eval_v16.py` / `eval_external_4pillar.py`）、`test_v16_chat.py`、`YanwaiStreamEngine v3` 原始缓冲评测、确定性 Release 打包（`package_v16_release.py`）与总发布报告
 - [scripts/v15_nextgen/](scripts/v15_nextgen/)、[reports/v15_nextgen/](reports/v15_nextgen/) & [originals.md](originals.md)：`yanwai-nextgen`（`fv=15`）可微 `W4-b64` QAT-INT4（`qat_int4.py`）、跨领域验证集阈值守卫（`cal_stability_guard.py`）、LLaMA-Pro 层扩展、8 类儿童手表场景课程与 `YOUTH_WATCH_BENCH` 构建脚本及作者原始思考笔记
 - [scripts/v14_frontier/](scripts/v14_frontier/) & [scripts/v13_frontier/](scripts/v13_frontier/)：`yanwai-santa`（`v14`）全家族训练、14B/8B/4B LLM 教师微调与软标签融合、死词表 `V=10K` 裁剪 + 共享权重去重 `SQ-A8W4-b64-sym` INT4/SmoothQuant INT8 量化实验、六重零泄露门禁（`eval_v14_gate.py`）、线性多轮自适应 DeepSeek 对抗（`deepseek_adaptive_duel.py`）与本地发布打包（`package_santa_release.py`）
 - [web/bilibili_toy_v3_santa/](web/bilibili_toy_v3_santa/) & [reports/v14_exp/](reports/v14_exp/)：B 站 Toy v3 Santa 前端原型（`V=10K` 词表保护 + Quote #2 JS 规整 + `onnxruntime-web 1.20.1` WASM 实测）、`yanwai-santa` 总发布报告、11 模型对抗总评与 11 份预备 HF 模型卡
 - [zhtone/gemini_train.py](zhtone/gemini_train.py) & [scripts/clean_cold_confident.py](scripts/clean_cold_confident.py)：多任务训练、`--no-nc-corpora` 100% 商用合规流水线、Stage-0 Confident Learning 去噪、4 视角 Clean-to-Cloaked 跨视角蒸馏、3-Teacher Super-TAKD、动态 LLRD、EMA 与 Platt 校准
 - [zhtone/yanwai_v11_synth.py](zhtone/yanwai_v11_synth.py) / [zhtone/glyph_aug.py](zhtone/glyph_aug.py) / `zhtone/yanwai_v*_synth.py`：零泄漏多语境对比课程模块与通用形近字扰动增强
-- [zhtone/stream_engine.py](zhtone/stream_engine.py)、[zhtone/onnx_predictor.py](zhtone/onnx_predictor.py)、[scripts/demo_im_stream.py](scripts/demo_im_stream.py) & [scripts/eval_im_stream.py](scripts/eval_im_stream.py)：实时 IM / 儿童手表四层流式守护接入层 v2（零 PyTorch ONNX Runtime 端侧 SDK；[架构文档](docs/IM-STREAM-ARCHITECTURE.md) · [小天才公益合作推进包](docs/XIAOTIANCAI-PARTNERSHIP-KIT.md)）
+- [zhtone/stream_engine.py](zhtone/stream_engine.py)、[zhtone/onnx_predictor.py](zhtone/onnx_predictor.py)、[scripts/demo_im_stream.py](scripts/demo_im_stream.py) & [scripts/eval_im_stream.py](scripts/eval_im_stream.py)：实时 IM / 儿童手表五层流式守护接入层 **`YanwaiStreamEngine v4`**（零 PyTorch ONNX Runtime 端侧 SDK + opt-in `GreyZoneDecision` 灰区异步回调 & `CommunitySlangAdvisor` 热更新拼音词表；[架构文档](docs/IM-STREAM-ARCHITECTURE.md) · [小天才公益合作推进包](docs/XIAOTIANCAI-PARTNERSHIP-KIT.md)）
 - [hf/configuration_yanwai.py](hf/configuration_yanwai.py) / [hf/modeling_yanwai.py](hf/modeling_yanwai.py) / [hf/static_space/](hf/static_space/) / [scripts/build_bilibili_toy.py](scripts/build_bilibili_toy.py) / [scripts/export_hf_bundle.py](scripts/export_hf_bundle.py) / [scripts/generate_hf_cards.py](scripts/generate_hf_cards.py) / [scripts/push_to_hf.py](scripts/push_to_hf.py)：原生 HuggingFace `AutoModel` 导出、双语模型卡生成、浏览器 WASM 静态演示站与 B 站 Toy 离线打包工具
 - [scripts/export_onnx_int8.py](scripts/export_onnx_int8.py)：FP32 & 逐通道混合精度动态 INT8 ONNX 导出与 1T/4T CPU 延迟测速脚本
 

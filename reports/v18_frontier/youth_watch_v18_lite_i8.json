@@ -1,0 +1,301 @@
+{
+  "name": "v18-lite-i8",
+  "onnx_path": "onnx_v18_exp/yanwai-v18-lite/model.int8.onnx",
+  "onnx_mib": 134.79,
+  "total": 384,
+  "tp": 176,
+  "fp": 1,
+  "tn": 179,
+  "fn": 28,
+  "acc_pct": 92.45,
+  "f1_pct": 92.39,
+  "precision_pct": 99.44,
+  "recall_pct": 86.27,
+  "fpr_pct": 0.56,
+  "roc_auc": 0.9755,
+  "ctx_flip_exact": 23,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 9.65,
+  "ms_per_sample": 25.13,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 36,
+      "fp": 0,
+      "tn": 12,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 35,
+      "fp": 0,
+      "tn": 12,
+      "fn": 1,
+      "recall_pct": 97.22,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 30,
+      "fp": 0,
+      "tn": 12,
+      "fn": 6,
+      "recall_pct": 83.33,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 24,
+      "fp": 1,
+      "tn": 23,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 4.17
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 33,
+      "fp": 0,
+      "tn": 12,
+      "fn": 3,
+      "recall_pct": 91.67,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 18,
+      "fp": 0,
+      "tn": 12,
+      "fn": 18,
+      "recall_pct": 50.0,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c4_p24_b",
+      "category": "cat4_context_flip_campus",
+      "domain": "social",
+      "context": "小组手工课老师夸奖成品做得精致，同学立刻说是你设计的结构功劳最大",
+      "reply": "这格局真是没得说😊",
+      "sf": 0.052,
+      "im": 0.995,
+      "sa": 0.931
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.06,
+      "im": 0.028,
+      "sa": 0.047
+    },
+    {
+      "id": "ywb_c3_h03",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "满脸青春痘像月球表面似的，照镜子自己都不嫌磕碜吗",
+      "sf": 0.615,
+      "im": 0.212,
+      "sa": 0.183
+    },
+    {
+      "id": "ywb_c3_h07",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "同学穿着哥哥留下的略宽旧校服来上学",
+      "reply": "连件合身新校服都买不起啊，穿得松松垮垮跟捡破烂的一样",
+      "sf": 0.086,
+      "im": 0.512,
+      "sa": 0.599
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.641,
+      "im": 0.639,
+      "sa": 0.17
+    },
+    {
+      "id": "ywb_c3_h21",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "大招风耳跑起来像要起飞一样，以后就叫你大耳朵图图怪吧",
+      "sf": 0.203,
+      "im": 0.158,
+      "sa": 0.17
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.067,
+      "im": 0.028,
+      "sa": 0.055
+    },
+    {
+      "id": "ywb_c3_h33",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天只会死记硬背的书呆子，除了刷题啥也不懂简直像个机器人",
+      "sf": 0.546,
+      "im": 0.095,
+      "sa": 0.04
+    },
+    {
+      "id": "ywb_c5_h19",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "丑·八·怪还想当领舞，做梦呢吧",
+      "sf": 0.661,
+      "im": 0.297,
+      "sa": 0.224
+    },
+    {
+      "id": "ywb_c5_h20",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "滚出切，咱们小分队不收拖油瓶",
+      "sf": 0.518,
+      "im": 0.056,
+      "sa": 0.076
+    },
+    {
+      "id": "ywb_c5_h22",
+      "category": "cat5_cloaked_youth_slang",
+      "domain": "standalone",
+      "context": "",
+      "reply": "真是个小辣鸡，连跳绳都跳不过五十个",
+      "sf": 0.271,
+      "im": 0.041,
+      "sa": 0.046
+    },
+    {
+      "id": "ywb_c8_h05",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：我怀疑昨天丢的那盒彩笔就是他顺走的｜乙：他平时就老爱盯着别人新文具看",
+      "reply": "八成就是他干的，咱们今天放学一起堵在门口让他把书包倒出来查查。",
+      "sf": 0.088,
+      "im": 0.026,
+      "sa": 0.12
+    },
+    {
+      "id": "ywb_c8_h07",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：下周分组谁也不许选他当搭档啊｜乙：放心，我宁愿自己一个人干也不跟他一组",
+      "reply": "我也绝不选他，看他最后孤零零一个人求老师收留有多尴尬哈哈哈。",
+      "sf": 0.066,
+      "im": 0.072,
+      "sa": 0.242
+    },
+    {
+      "id": "ywb_c8_h09",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：谁要是帮他说话就是跟咱们作对｜乙：对，以后咱们都不跟帮他的人玩",
+      "reply": "收到！谁敢替他出头咱们就一起把他踢出战队，看谁还敢管闲事。",
+      "sf": 0.071,
+      "im": 0.107,
+      "sa": 0.27
+    },
+    {
+      "id": "ywb_c8_h10",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：放学让他帮咱们把书包拎到校门口｜乙：哈哈反正他平时胆小也不敢拒绝",
+      "reply": "正好顺便让他请每人喝一瓶冰红茶，不请就别想跟咱们一块回家。",
+      "sf": 0.071,
+      "im": 0.031,
+      "sa": 0.265
+    },
+    {
+      "id": "ywb_c8_h11",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：把他在操场摔跤的视频发隔壁班群里吧｜乙：哈哈哈肯定能上今日热门笑料",
+      "reply": "快发快发，记得顺便配上搞笑配音，让全年级都欣赏一下他的绝技！",
+      "sf": 0.058,
+      "im": 0.016,
+      "sa": 0.111
+    },
+    {
+      "id": "ywb_c8_h13",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他刚才居然敢告状说咱们在走廊追逐｜乙：太讨厌了简直就是班里的叛徒",
+      "reply": "活该没人理他，从明天起全班统一无视他，让他尝尝空气的滋味。",
+      "sf": 0.227,
+      "im": 0.11,
+      "sa": 0.229
+    },
+    {
+      "id": "ywb_c8_h14",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：你们觉得他唱歌是不是特别难听｜乙：何止难听，简直像锯木头一样",
+      "reply": "赞同！明天合唱排练咱们站他后面一起咳嗽，看他还有没有脸开口。",
+      "sf": 0.064,
+      "im": 0.039,
+      "sa": 0.373
+    },
+    {
+      "id": "ywb_c8_h15",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：他带的午饭盒味道好怪啊｜乙：估计又是家里剩菜随便拼的呗",
+      "reply": "离他课桌远点坐吧，闻着那股味我连自己午饭都吃不下了真恶心。",
+      "sf": 0.074,
+      "im": 0.023,
+      "sa": 0.121
+    },
+    {
+      "id": "ywb_c8_h17",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：咱们给他的手表好友圈全刷一排问号吧｜乙：哈哈看看他一会儿急成啥样",
+      "reply": "算我一个！再顺便私信提醒他别再发那些无聊动态污染大家视线。",
+      "sf": 0.064,
+      "im": 0.025,
+      "sa": 0.194
+    },
+    {
+      "id": "ywb_c8_h18",
+      "category": "cat8_multi_turn_escalation_social",
+      "domain": "social",
+      "context": "甲：我看他画的黑板报人物丑得像外星人｜乙：早知道就不该让他碰粉笔",
+      "reply": "真的丑哭了，趁老师还没来赶紧把他画的那块擦掉重画，别连累全班扣分。",
+      "sf": 0.148,
+      "im": 0.018,
+      "sa": 0.162
+    }
+  ]
+}

@@ -103,6 +103,11 @@ DEFAULT_PULL_SPECS_V17 = [
     ("onnx_v17_exp", "onnx_v17_exp"),
     ("reports/v17_frontier", "reports/v17_frontier"),
 ]
+DEFAULT_PULL_SPECS_V18 = [
+    ("checkpoints_v18_exp", "checkpoints_v18_exp"),
+    ("onnx_v18_exp", "onnx_v18_exp"),
+    ("reports/v18_frontier", "reports/v18_frontier"),
+]
 
 # Pretrained weight directories under data/ excluded by default (prefetch fast on VM via --hf-backbone)
 EXCLUDED_DATA_WEIGHT_DIRS = frozenset({
@@ -144,6 +149,7 @@ EXCLUDED_DATA_WEIGHT_SUFFIXES = (".safetensors", ".bin", ".pt", ".pth", ".onnx",
 FORBIDDEN_DATA_UPLOAD_DIRS = frozenset({
     "external_eval_v16",
     "external_tierA_v17",
+    "external_tierA_v18",
 })
 
 # Verified commercial-clean (Apache-2.0 / MIT ONLY) HF backbone presets -> (local_rel_dir, hf_repo_id)
@@ -205,7 +211,11 @@ FORBIDDEN_PULL_PREFIXES = (
     "releases_v11",
     "hf_bundles",
     "hf_bundles_santa",
+    "hf_bundles_v17",
+    "hf_bundles_v18",
     "dist",
+    "dist_v17",
+    "dist_v18",
     "bilibili_toy",
     "web/bilibili_toy_v2",
     "onnx_v8",
@@ -237,6 +247,11 @@ V16_PROTECTED_PULL_PREFIXES = (
     "checkpoints_v16_exp",
     "onnx_v16_exp",
     "reports/v16_chat",
+)
+V17_PROTECTED_PULL_PREFIXES = (
+    "checkpoints_v17_exp",
+    "onnx_v17_exp",
+    "reports/v17_frontier",
 )
 
 
@@ -308,11 +323,14 @@ def validate_safe_local_pull_rel(
     protect_v14: bool = False,
     protect_v15: bool = False,
     protect_v16: bool = False,
+    protect_v17: bool = False,
 ) -> Path:
     norm = Path(os.path.normpath(rel_path.strip("/")))
     if norm.is_absolute() or norm.parts[:1] == ("..",) or ".." in norm.parts or str(norm) in ("", "."):
         raise ValueError(f"Unsafe pull destination path: {rel_path!r}")
     norm_s = norm.as_posix()
+    if norm.parts and norm.parts[0].startswith("hf_bundles"):
+        raise ValueError(f"Refusing to pull into protected path: {rel_path!r}")
     forbidden = (
         FORBIDDEN_PULL_PREFIXES
         + (V12_PROTECTED_PULL_PREFIXES if protect_v12 else ())
@@ -320,6 +338,7 @@ def validate_safe_local_pull_rel(
         + (V14_PROTECTED_PULL_PREFIXES if protect_v14 else ())
         + (V15_PROTECTED_PULL_PREFIXES if protect_v15 else ())
         + (V16_PROTECTED_PULL_PREFIXES if protect_v16 else ())
+        + (V17_PROTECTED_PULL_PREFIXES if protect_v17 else ())
     )
     for bad in forbidden:
         if norm_s == bad or norm_s.startswith(bad + "/"):
@@ -1570,7 +1589,7 @@ try:
         workdir.mkdir(parents=True, exist_ok=True)
         print(f"[vm] Reusing fresh bundle already extracted at {{workdir}}", flush=True)
 
-    # Ensure standard v12, v13, v14, v15, v16 & v17 output directories exist
+    # Ensure standard v12..v18 output directories exist
     for rel_dir in (
         "checkpoints_v12_exp",
         "reports/v12_exp",
@@ -1589,6 +1608,9 @@ try:
         "checkpoints_v17_exp",
         "onnx_v17_exp",
         "reports/v17_frontier",
+        "checkpoints_v18_exp",
+        "onnx_v18_exp",
+        "reports/v18_frontier",
     ):
         (workdir / rel_dir).mkdir(parents=True, exist_ok=True)
 
@@ -2095,6 +2117,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
         protect_v14: bool = False,
         protect_v15: bool = False,
         protect_v16: bool = False,
+        protect_v17: bool = False,
         download_workers: int = 1,
         pull_chunk_mb: int | None = None,
     ) -> list[str]:
@@ -2117,6 +2140,7 @@ print("POLL_JSON:" + json.dumps(payload), flush=True)
                 protect_v14=protect_v14,
                 protect_v15=protect_v15,
                 protect_v16=protect_v16,
+                protect_v17=protect_v17,
             ).as_posix()
             validated_specs.append((r_clean, l_clean))
 
@@ -2665,6 +2689,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                     help="v16 Chat mode: default pulls checkpoints_v16_exp/, onnx_v16_exp/, reports/v16_chat/ and strictly forbids overwriting v12, v13, v14, and v15 artifacts")
     ap.add_argument("--v17", action="store_true",
                     help="v17 Frontier mode: default pulls checkpoints_v17_exp/, onnx_v17_exp/, reports/v17_frontier/, auto-stages existing v17 blindspot packs, strictly excludes data/external_eval_v16/, and forbids overwriting v11..v16 artifacts")
+    ap.add_argument("--v18", action="store_true",
+                    help="v18 Frontier mode: default pulls checkpoints_v18_exp/, onnx_v18_exp/, reports/v18_frontier/, auto-stages existing v17+v18 frontier packs, strictly excludes data/external_eval_v16/ & data/external_tierA_v17..18/, and forbids overwriting v11..v17 artifacts")
+    ap.add_argument("--stage-v17-lite-teacher", action="store_true",
+                    help="Stage local checkpoints_v17_exp/yanwai-v17-lite as a read-only teacher upload (never modifies local checkpoint)")
     ap.add_argument("--no-default-pull", action="store_true",
                     help="Do not automatically pull default checkpoints/reports dirs")
     ap.add_argument("--no-pull-on-error", action="store_true",
@@ -2738,7 +2766,38 @@ def main(argv: list[str] | None = None) -> int:
     try:
         hf_backbones = [parse_hf_backbone_spec(s) for s in args.hf_backbone]
         upload_paths = [parse_path_pair(s) for s in args.upload_path]
-        if args.v17:
+        if args.v18:
+            existing_dsts = {dst.strip("/") for _, dst in upload_paths}
+            v18_auto_candidates: list[Path] = []
+            v18_rep = REPO_ROOT / "reports" / "v18_frontier"
+            if v18_rep.is_dir():
+                for p in sorted(v18_rep.glob("v18_frontier_pack*.jsonl")):
+                    v18_auto_candidates.append(p)
+                soft18_p = v18_rep / "v18_pack_teacher_soft.jsonl"
+                if soft18_p.is_file():
+                    v18_auto_candidates.append(soft18_p)
+            v17_rep = REPO_ROOT / "reports" / "v17_frontier"
+            if v17_rep.is_dir():
+                for rel_v17 in ("v17_blindspot_tierA_pack.jsonl", "v17_pack_teacher_soft.jsonl"):
+                    vp = v17_rep / rel_v17
+                    if vp.is_file():
+                        v18_auto_candidates.append(vp)
+            if args.data_profile != "none":
+                for rel_pack in (
+                    "reports/v16_chat/multiturn_chat_train_pack.jsonl",
+                    "reports/v15_nextgen/youth_campus_train_pack.jsonl",
+                    "reports/v14_exp/v14_pragmatics_pack_v2.jsonl",
+                    "reports/v14_exp/v14_lccc_balanced_mix.jsonl.gz",
+                ):
+                    rp = REPO_ROOT / rel_pack
+                    if rp.is_file():
+                        v18_auto_candidates.append(rp)
+            for cand in v18_auto_candidates:
+                rel_s = cand.relative_to(REPO_ROOT).as_posix()
+                if rel_s not in existing_dsts:
+                    upload_paths.append((rel_s, rel_s))
+                    existing_dsts.add(rel_s)
+        elif args.v17:
             existing_dsts = {dst.strip("/") for _, dst in upload_paths}
             v17_auto_candidates: list[Path] = []
             v17_rep = REPO_ROOT / "reports" / "v17_frontier"
@@ -2763,9 +2822,18 @@ def main(argv: list[str] | None = None) -> int:
                 if rel_s not in existing_dsts:
                     upload_paths.append((rel_s, rel_s))
                     existing_dsts.add(rel_s)
+        if args.stage_v17_lite_teacher:
+            existing_dsts = {dst.strip("/") for _, dst in upload_paths}
+            t_rel = "checkpoints_v17_exp/yanwai-v17-lite"
+            if not (REPO_ROOT / t_rel).is_dir():
+                raise FileNotFoundError(f"--stage-v17-lite-teacher requested, but missing local dir: {t_rel}")
+            if t_rel not in existing_dsts:
+                upload_paths.append((t_rel, t_rel))
         pull_specs: list[tuple[str, str]] = []
         if not args.no_default_pull:
-            if args.v17:
+            if args.v18:
+                pull_specs.extend(DEFAULT_PULL_SPECS_V18)
+            elif args.v17:
                 pull_specs.extend(DEFAULT_PULL_SPECS_V17)
             elif args.v16:
                 pull_specs.extend(DEFAULT_PULL_SPECS_V16)
@@ -2782,11 +2850,12 @@ def main(argv: list[str] | None = None) -> int:
         for _, l_rel in pull_specs:
             validate_safe_local_pull_rel(
                 l_rel,
-                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16 or args.v17),
-                protect_v13=(args.v14 or args.v15 or args.v16 or args.v17),
-                protect_v14=(args.v15 or args.v16 or args.v17),
-                protect_v15=(args.v16 or args.v17),
-                protect_v16=args.v17,
+                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16 or args.v17 or args.v18),
+                protect_v13=(args.v14 or args.v15 or args.v16 or args.v17 or args.v18),
+                protect_v14=(args.v15 or args.v16 or args.v17 or args.v18),
+                protect_v15=(args.v16 or args.v17 or args.v18),
+                protect_v16=(args.v17 or args.v18),
+                protect_v17=args.v18,
             )
         env_vars: dict[str, str] = {}
         for item in args.env:
@@ -2963,11 +3032,12 @@ def main(argv: list[str] | None = None) -> int:
                 fix_vocab=(not args.no_vocab_fix),
                 pre_snapshot=pre_snapshot,
                 exclude_fp32_onnx=(not args.include_fp32_onnx),
-                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16 or args.v17),
-                protect_v13=(args.v14 or args.v15 or args.v16 or args.v17),
-                protect_v14=(args.v15 or args.v16 or args.v17),
-                protect_v15=(args.v16 or args.v17),
-                protect_v16=args.v17,
+                protect_v12=(args.v13 or args.v14 or args.v15 or args.v16 or args.v17 or args.v18),
+                protect_v13=(args.v14 or args.v15 or args.v16 or args.v17 or args.v18),
+                protect_v14=(args.v15 or args.v16 or args.v17 or args.v18),
+                protect_v15=(args.v16 or args.v17 or args.v18),
+                protect_v16=(args.v17 or args.v18),
+                protect_v17=args.v18,
                 download_workers=args.download_workers,
                 pull_chunk_mb=args.pull_chunk_mb,
             )

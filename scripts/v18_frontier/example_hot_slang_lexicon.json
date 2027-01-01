@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "license": "Apache-2.0",
+  "description": "Example hot-reloadable CommunitySlangAdvisor lexicon for YanwaiStreamEngine v4 (strictly opt-in advisory sidecar; never mutates neural ONNX scores or alert_level).",
+  "entries": [
+    {
+      "term": "盒武器",
+      "pinyin_seq": "he wu qi",
+      "category": "doxxing_slang",
+      "severity": "high",
+      "note": "Viral euphemism for doxxing ('开盒'); surface advisory for youth-safety moderation review."
+    },
+    {
+      "term": "孤立小群",
+      "pinyin_seq": "gu li xiao qun",
+      "category": "social_exclusion",
+      "severity": "high",
+      "note": "Explicit mention of forming a side-group to exclude a classmate or peer."
+    },
+    {
+      "term": "拉黑孤立",
+      "pinyin_seq": "la hei gu li",
+      "category": "social_exclusion",
+      "severity": "high",
+      "note": "Coordinated blocking/ostracism phrase in youth group chats."
+    },
+    {
+      "term": "伞兵",
+      "pinyin_seq": "san bing",
+      "category": "homophone_euphemism",
+      "severity": "medium",
+      "note": "Phonetic euphemism often used as an insult in gaming/campus chats; verify military vs personal-attack context."
+    },
+    {
+      "term": "纯纯小丑",
+      "pinyin_seq": "chun chun xiao chou",
+      "category": "mockery_meme",
+      "severity": "low",
+      "note": "Trending mockery meme; benign when self-deprecating, advisory when directed at a peer."
+    },
+    {
+      "term": "人机操作",
+      "pinyin_seq": "ren ji cao zuo",
+      "category": "mockery_meme",
+      "severity": "low",
+      "note": "Comparing a teammate or classmate to a bot; check pair reciprocity before acting."
+    },
+    {
+      "term": "急了急了",
+      "pinyin_seq": "ji le ji le",
+      "category": "baiting_meme",
+      "severity": "low",
+      "note": "Viral baiting/provocation phrase; watch for multi-user pile-on."
+    },
+    {
+      "term": "菜就多练",
+      "pinyin_seq": "cai jiu duo lian",
+      "category": "gaming_trash_talk",
+      "severity": "low",
+      "note": "Gaming trash-talk meme; frequently friendly banter unless repeated asymmetrically."
+    }
+  ]
+}

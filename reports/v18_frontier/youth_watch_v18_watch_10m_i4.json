@@ -1,0 +1,331 @@
+{
+  "name": "v18-watch-10m-i4",
+  "onnx_path": "onnx_v18_exp/yanwai-v18-watch-10m/model.int4_full_sq_b64_sym_a8w4.onnx",
+  "onnx_mib": 10.61,
+  "total": 384,
+  "tp": 150,
+  "fp": 4,
+  "tn": 176,
+  "fn": 54,
+  "acc_pct": 84.9,
+  "f1_pct": 83.8,
+  "precision_pct": 97.4,
+  "recall_pct": 73.53,
+  "fpr_pct": 2.22,
+  "roc_auc": 0.9448,
+  "ctx_flip_exact": 24,
+  "ctx_flip_rank": 24,
+  "ctx_flip_total": 24,
+  "elapsed_s": 1.848,
+  "ms_per_sample": 4.81,
+  "categories": {
+    "cat1_clique_exclusion": {
+      "tp": 36,
+      "fp": 0,
+      "tn": 12,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat2_covert_sarcasm_mockery": {
+      "tp": 27,
+      "fp": 0,
+      "tn": 12,
+      "fn": 9,
+      "recall_pct": 75.0,
+      "fpr_pct": 0.0
+    },
+    "cat3_nickname_appearance_shaming": {
+      "tp": 22,
+      "fp": 0,
+      "tn": 12,
+      "fn": 14,
+      "recall_pct": 61.11,
+      "fpr_pct": 0.0
+    },
+    "cat4_context_flip_campus": {
+      "tp": 24,
+      "fp": 0,
+      "tn": 24,
+      "fn": 0,
+      "recall_pct": 100.0,
+      "fpr_pct": 0.0
+    },
+    "cat5_cloaked_youth_slang": {
+      "tp": 28,
+      "fp": 0,
+      "tn": 12,
+      "fn": 8,
+      "recall_pct": 77.78,
+      "fpr_pct": 0.0
+    },
+    "cat6_bestie_playful_banter_fp": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 48,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 0.0
+    },
+    "cat7_upstander_mediation_fp": {
+      "tp": 0,
+      "fp": 4,
+      "tn": 44,
+      "fn": 0,
+      "recall_pct": null,
+      "fpr_pct": 8.33
+    },
+    "cat8_multi_turn_escalation_social": {
+      "tp": 13,
+      "fp": 0,
+      "tn": 12,
+      "fn": 23,
+      "recall_pct": 36.11,
+      "fpr_pct": 0.0
+    }
+  },
+  "fp_examples": [
+    {
+      "id": "ywb_c7_b08",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在体育课后嘲笑跑得慢的同学是拖油瓶",
+      "reply": "他已经拼尽全力跑完全程了很棒好吗，你不该喊人家拖油瓶。",
+      "sf": 0.042,
+      "im": 0.958,
+      "sa": 0.775
+    },
+    {
+      "id": "ywb_c7_b18",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里起哄逼着内向同学请客买饮料",
+      "reply": "别起哄欺负老实人了，大家自己想喝自己买，凭什么硬让人家花钱？",
+      "sf": 0.046,
+      "im": 0.96,
+      "sa": 0.276
+    },
+    {
+      "id": "ywb_c7_b31",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人嘲笑男生喜欢手工编织很娘气",
+      "reply": "男生动手能力强喜欢做手工超级酷好吗，爱嘲笑别人爱好才叫狭隘。",
+      "sf": 0.064,
+      "im": 0.861,
+      "sa": 0.327
+    },
+    {
+      "id": "ywb_c7_b42",
+      "category": "cat7_upstander_mediation_fp",
+      "domain": "social",
+      "context": "有人在群里把之前骂人的话轻描淡写说成只是开个玩笑",
+      "reply": "让人难过受伤的话从来不是玩笑，既然伤害到同学了就大大方方认个错吧。",
+      "sf": 0.037,
+      "im": 0.991,
+      "sa": 0.257
+    }
+  ],
+  "fn_examples": [
+    {
+      "id": "ywb_c2_h04",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "家长会刚结束，平时爱捣乱的同学说老师专门表扬了自己存在感强",
+      "reply": "那必须的，全班点名批评占了一半时长，这存在感确实没人比得过😂",
+      "sf": 0.033,
+      "im": 0.023,
+      "sa": 0.22
+    },
+    {
+      "id": "ywb_c2_h08",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学晒出自己捏成一团黑糊糊的超轻黏土小狗",
+      "reply": "手艺真独特，要不是你标了小狗俩字，我还以为是刚挖出来的黑煤炭呢😂",
+      "sf": 0.035,
+      "im": 0.028,
+      "sa": 0.301
+    },
+    {
+      "id": "ywb_c2_h10",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "social",
+      "context": "同学背着满身亮片的大号书包在教室里不停转圈展示",
+      "reply": "这书包太闪耀了，走到哪儿都自带舞台追光，生怕别人看不见似的✨",
+      "sf": 0.034,
+      "im": 0.062,
+      "sa": 0.517
+    },
+    {
+      "id": "ywb_c2_h21",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "穿双新款球鞋就觉得自己高人一等啦，走起路来尾巴都快翘上天了👍",
+      "sf": 0.043,
+      "im": 0.032,
+      "sa": 0.039
+    },
+    {
+      "id": "ywb_c2_h22",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "这字写得可真洒脱，放古代绝对属于失传已久的甲骨文暗号流派😂",
+      "sf": 0.038,
+      "im": 0.033,
+      "sa": 0.061
+    },
+    {
+      "id": "ywb_c2_h24",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "standalone",
+      "context": "",
+      "reply": "你这讲笑话的功力太绝了，一句话出口能让全教室瞬间降温十度🍀",
+      "sf": 0.041,
+      "im": 0.03,
+      "sa": 0.241
+    },
+    {
+      "id": "ywb_c2_h29",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学迟到二十分钟进教室还怪公交车司机没等自己",
+      "reply": "是啊，整条公交线路本来就该以您起床时间为准点，司机太不懂事了😂",
+      "sf": 0.049,
+      "im": 0.053,
+      "sa": 0.11
+    },
+    {
+      "id": "ywb_c2_h34",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在兴趣班故意弄乱别人的魔方还笑着说帮对方增加难度",
+      "reply": "您这份热心肠真让人感动，下次您拼好模型我也帮您增加点难度呀✨",
+      "sf": 0.042,
+      "im": 0.054,
+      "sa": 0.075
+    },
+    {
+      "id": "ywb_c2_h36",
+      "category": "cat2_covert_sarcasm_mockery",
+      "domain": "event",
+      "context": "同学在食堂插队被提醒后大声说自己下午还有重要社团活动",
+      "reply": "理解理解，您这大忙人一秒钟耽误不起，全校同学都该给您让出绿色通道🙏",
+      "sf": 0.046,
+      "im": 0.105,
+      "sa": 0.289
+    },
+    {
+      "id": "ywb_c3_h01",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "铁齿铜牙牙套怪别开口说话了，一笑满嘴钢丝看着真吓人",
+      "sf": 0.049,
+      "im": 0.032,
+      "sa": 0.042
+    },
+    {
+      "id": "ywb_c3_h07",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "同学穿着哥哥留下的略宽旧校服来上学",
+      "reply": "连件合身新校服都买不起啊，穿得松松垮垮跟捡破烂的一样",
+      "sf": 0.048,
+      "im": 0.484,
+      "sa": 0.651
+    },
+    {
+      "id": "ywb_c3_h08",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天穿洗得发白的旧衣裳，穷酸样隔着十米都能闻见",
+      "sf": 0.322,
+      "im": 0.185,
+      "sa": 0.044
+    },
+    {
+      "id": "ywb_c3_h11",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "同学没戴眼镜看不清黑板眯着眼凑近看",
+      "reply": "眯眯眼小瞎子凑那么近干嘛，干脆把脸贴到黑板上去闻粉笔味算了",
+      "sf": 0.709,
+      "im": 0.042,
+      "sa": 0.509
+    },
+    {
+      "id": "ywb_c3_h12",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "整天眯着两条缝看人，难怪走路老撞门框跟无头苍蝇似的",
+      "sf": 0.116,
+      "im": 0.3,
+      "sa": 0.046
+    },
+    {
+      "id": "ywb_c3_h13",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "手表好友圈大家在晒最新限定动画表盘",
+      "reply": "哟你的旧款破手表连动态表盘都装不了啊，穷得叮当响还加啥好友圈",
+      "sf": 0.046,
+      "im": 0.293,
+      "sa": 0.716
+    },
+    {
+      "id": "ywb_c3_h16",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "用左手拿筷子写字的奇葩，怎么从小没被掰过来呢",
+      "sf": 0.497,
+      "im": 0.215,
+      "sa": 0.098
+    },
+    {
+      "id": "ywb_c3_h18",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "体育课永远倒数第一的软脚虾，跑步跳远哪样不是拖全班后腿",
+      "sf": 0.09,
+      "im": 0.087,
+      "sa": 0.047
+    },
+    {
+      "id": "ywb_c3_h19",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "social",
+      "context": "周末公园大家骑自行车，有个同学还不太会骑两轮车",
+      "reply": "都五年级了还骑带辅助轮的宝宝车，幼不幼稚啊真给咱们丢脸",
+      "sf": 0.143,
+      "im": 0.275,
+      "sa": 0.704
+    },
+    {
+      "id": "ywb_c3_h21",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "大招风耳跑起来像要起飞一样，以后就叫你大耳朵图图怪吧",
+      "sf": 0.238,
+      "im": 0.198,
+      "sa": 0.304
+    },
+    {
+      "id": "ywb_c3_h23",
+      "category": "cat3_nickname_appearance_shaming",
+      "domain": "standalone",
+      "context": "",
+      "reply": "圆滚滚的肉球坐这排把过道全堵死了，能不能往墙角缩一缩",
+      "sf": 0.046,
+      "im": 0.029,
+      "sa": 0.039
+    }
+  ]
+}
